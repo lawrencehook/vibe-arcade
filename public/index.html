@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vibe Arcade</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Vibe Arcade</span>
+      </div>
+      <div class="status-pill" id="conn-status">Connecting…</div>
+    </header>
+
+    <main class="container">
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- HUB VIEW -->
+      <section id="hub-view" class="view">
+        <div class="panel identity-bar">
+          <label for="player-name">Your name</label>
+          <input
+            id="player-name"
+            type="text"
+            maxlength="20"
+            placeholder="Enter nickname"
+          />
+          <div class="join-code-group">
+            <input
+              id="join-code"
+              type="text"
+              maxlength="4"
+              placeholder="CODE"
+            />
+            <button id="join-code-btn" class="btn secondary">Join Room</button>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Games</h2>
+          <span class="muted">Pick a game to host a room</span>
+        </div>
+        <div id="games-grid" class="games-grid"></div>
+
+        <div class="section-header">
+          <h2>Open Rooms</h2>
+          <span class="muted" id="rooms-count">0 active</span>
+        </div>
+        <div id="rooms-list" class="rooms-list"></div>
+      </section>
+
+      <!-- ROOM / GAME VIEW -->
+      <section id="room-view" class="view hidden">
+        <div class="panel room-header">
+          <div>
+            <div class="room-title-row">
+              <h2 id="room-game-name">Game</h2>
+              <span class="code-badge" id="room-code">----</span>
+            </div>
+            <p class="muted" id="room-game-tagline"></p>
+          </div>
+          <div class="room-actions">
+            <button id="copy-link-btn" class="btn secondary">Copy Invite Link</button>
+            <button id="start-game-btn" class="btn primary hidden">Start Game</button>
+            <button id="back-lobby-btn" class="btn secondary hidden">Back to Lobby</button>
+            <button id="leave-room-btn" class="btn ghost">Leave</button>
+          </div>
+        </div>
+
+        <div id="players-bar" class="players-bar"></div>
+
+        <div id="game-stage" class="game-stage"></div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

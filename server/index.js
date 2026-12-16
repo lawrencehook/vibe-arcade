@@ -1,0 +1,377 @@
+import http from "node:http";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { WebSocketServer } from "ws";
+import { getGame, getGameList } from "./games/index.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, "..", "public");
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "0.0.0.0";
+
+const app = express();
+app.use(express.static(PUBLIC_DIR));
+
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, rooms: rooms.size, games: getGameList().length });
+});
+
+app.get("/api/games", (_req, res) => {
+  res.json({ games: getGameList() });
+});
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server });
+
+// State
+const rooms = new Map(); // code -> room
+const clients = new Map(); // ws -> { id, name, roomCode }
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateRoomCode() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let code = "";
+    for (let i = 0; i < 4; i++) {
+      code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    }
+    if (!rooms.has(code)) return code;
+  }
+  return crypto.randomBytes(2).toString("hex").toUpperCase();
+}
+
+function sanitizeName(raw) {
+  const cleaned = String(raw || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 20);
+  return cleaned || `Gremlin-${Math.floor(100 + Math.random() * 900)}`;
+}
+
+function send(ws, msg) {
+  if (ws.readyState === 1) {
+    ws.send(JSON.stringify(msg));
+  }
+}
+
+function getLobbyRooms() {
+  return [...rooms.values()].map((r) => ({
+    code: r.code,
+    gameId: r.gameId,
+    gameName: r.game.name,
+    status: r.status,
+    playerCount: r.players.length,
+    maxPlayers: r.game.maxPlayers,
+    dropIn: Boolean(r.game.dropIn),
+    hostName: r.players.find((p) => p.id === r.hostId)?.name || "",
+  }));
+}
+
+function broadcastLobby() {
+  const payload = { type: "lobby_rooms", rooms: getLobbyRooms() };
+  for (const [ws, client] of clients.entries()) {
+    if (!client.roomCode) {
+      send(ws, payload);
+    }
+  }
+}
+
+function roomHelpers(room) {
+  return {
+    broadcastRoom: () => broadcastRoomState(room),
+    broadcastEvent: (event) => {
+      for (const p of room.players) {
+        send(p.ws, { type: "game_event", event });
+      }
+    },
+    endGame: (summary = null) => {
+      room.status = "finished";
+      room.summary = summary;
+      stopRoomTicker(room);
+      broadcastRoomState(room);
+      broadcastLobby();
+    },
+  };
+}
+
+function stopRoomTicker(room) {
+  if (room.timer) {
+    clearInterval(room.timer);
+    room.timer = null;
+  }
+}
+
+function startRoomTicker(room) {
+  stopRoomTicker(room);
+  if (room.game.tickMs && typeof room.game.onTick === "function") {
+    const helpers = roomHelpers(room);
+    room.timer = setInterval(() => {
+      if (room.status !== "playing") return;
+      room.game.onTick(room, helpers);
+    }, room.game.tickMs);
+  }
+}
+
+function broadcastRoomState(room) {
+  for (const viewer of room.players) {
+    const gameState =
+      room.state && typeof room.game.serialize === "function"
+        ? room.game.serialize(room, viewer.id)
+        : room.state;
+
+    send(viewer.ws, {
+      type: "room_state",
+      room: {
+        code: room.code,
+        gameId: room.gameId,
+        gameName: room.game.name,
+        gameTagline: room.game.tagline,
+        minPlayers: room.game.minPlayers,
+        maxPlayers: room.game.maxPlayers,
+        status: room.status,
+        hostId: room.hostId,
+        players: room.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          color: p.color,
+        })),
+        summary: room.summary || null,
+        gameState,
+      },
+    });
+  }
+}
+
+const PLAYER_COLORS = [
+  "#ff6b6b",
+  "#4ecdc4",
+  "#ffd93d",
+  "#a78bfa",
+  "#fb923c",
+  "#38bdf8",
+  "#4ade80",
+  "#f472b6",
+];
+
+function pickColor(room) {
+  const used = new Set(room.players.map((p) => p.color));
+  return (
+    PLAYER_COLORS.find((c) => !used.has(c)) ||
+    PLAYER_COLORS[room.players.length % PLAYER_COLORS.length]
+  );
+}
+
+function leaveCurrentRoom(ws) {
+  const client = clients.get(ws);
+  if (!client || !client.roomCode) return;
+
+  const room = rooms.get(client.roomCode);
+  client.roomCode = null;
+  if (!room) return;
+
+  const leaving = room.players.find((p) => p.id === client.id);
+  room.players = room.players.filter((p) => p.id !== client.id);
+
+  if (leaving && typeof room.game.onLeave === "function") {
+    room.game.onLeave(room, leaving, roomHelpers(room));
+  }
+
+  if (room.players.length === 0) {
+    if (room.persistent) {
+      room.hostId = null;
+    } else {
+      stopRoomTicker(room);
+      rooms.delete(room.code);
+    }
+  } else {
+    if (room.hostId === client.id) {
+      room.hostId = room.players[0].id;
+    }
+    broadcastRoomState(room);
+  }
+
+  broadcastLobby();
+}
+
+wss.on("connection", (ws) => {
+  const client = {
+    id: crypto.randomUUID(),
+    name: sanitizeName(""),
+    roomCode: null,
+  };
+  clients.set(ws, client);
+
+  send(ws, {
+    type: "hello",
+    playerId: client.id,
+    games: getGameList(),
+    rooms: getLobbyRooms(),
+  });
+
+  ws.on("message", (raw) => {
+    let msg;
+    try {
+      msg = JSON.parse(String(raw));
+    } catch {
+      return;
+    }
+
+    switch (msg.type) {
+      case "create_room": {
+        const game = getGame(msg.gameId);
+        if (!game) {
+          return send(ws, { type: "error", message: "Unknown game." });
+        }
+        leaveCurrentRoom(ws);
+        client.name = sanitizeName(msg.playerName);
+        const code = generateRoomCode();
+        const room = {
+          code,
+          gameId: game.id,
+          game,
+          status: "lobby",
+          hostId: client.id,
+          players: [],
+          state: null,
+          summary: null,
+          timer: null,
+        };
+        room.players.push({
+          id: client.id,
+          name: client.name,
+          color: pickColor(room),
+          ws,
+        });
+        rooms.set(code, room);
+        client.roomCode = code;
+        broadcastRoomState(room);
+        broadcastLobby();
+        break;
+      }
+
+      case "join_room": {
+        const code = String(msg.code || "")
+          .trim()
+          .toUpperCase();
+        const room = rooms.get(code);
+        if (!room) {
+          return send(ws, { type: "error", message: `Room ${code} not found.` });
+        }
+        if (room.players.length >= room.game.maxPlayers) {
+          return send(ws, { type: "error", message: "Room is full." });
+        }
+        if (room.status === "playing" && !room.game.dropIn) {
+          return send(ws, {
+            type: "error",
+            message: "Game already in progress.",
+          });
+        }
+        leaveCurrentRoom(ws);
+        client.name = sanitizeName(msg.playerName);
+        const player = {
+          id: client.id,
+          name: client.name,
+          color: pickColor(room),
+          ws,
+        };
+        room.players.push(player);
+        if (!room.hostId) {
+          room.hostId = player.id;
+        }
+        client.roomCode = code;
+        if (room.status === "playing" && typeof room.game.onJoin === "function") {
+          room.game.onJoin(room, player, roomHelpers(room));
+        }
+        broadcastRoomState(room);
+        broadcastLobby();
+        break;
+      }
+
+      case "leave_room": {
+        leaveCurrentRoom(ws);
+        send(ws, { type: "left_room", rooms: getLobbyRooms() });
+        break;
+      }
+
+      case "start_game": {
+        const room = rooms.get(client.roomCode);
+        if (!room || room.hostId !== client.id) return;
+        if (room.players.length < room.game.minPlayers) {
+          return send(ws, {
+            type: "error",
+            message: `Need at least ${room.game.minPlayers} player(s) to start.`,
+          });
+        }
+        room.status = "playing";
+        room.summary = null;
+        room.state = room.game.createState(room);
+        if (typeof room.game.onStart === "function") {
+          room.game.onStart(room, roomHelpers(room));
+        }
+        startRoomTicker(room);
+        broadcastRoomState(room);
+        broadcastLobby();
+        break;
+      }
+
+      case "return_to_lobby": {
+        const room = rooms.get(client.roomCode);
+        if (!room || room.hostId !== client.id) return;
+        stopRoomTicker(room);
+        room.status = "lobby";
+        room.state = null;
+        room.summary = null;
+        broadcastRoomState(room);
+        broadcastLobby();
+        break;
+      }
+
+      case "game_action": {
+        const room = rooms.get(client.roomCode);
+        if (!room || room.status !== "playing") return;
+        const player = room.players.find((p) => p.id === client.id);
+        if (!player || typeof room.game.onAction !== "function") return;
+        room.game.onAction(room, player, msg.action || {}, roomHelpers(room));
+        break;
+      }
+    }
+  });
+
+  ws.on("close", () => {
+    leaveCurrentRoom(ws);
+    clients.delete(ws);
+  });
+});
+
+// Seed a persistent drop-in room for the flagship grid game so visitors can jump right in
+function seedDefaultRoom() {
+  const sprawl = getGame("sprawl");
+  if (!sprawl) return;
+  const room = {
+    code: "MAIN",
+    gameId: sprawl.id,
+    game: sprawl,
+    status: "playing",
+    persistent: true,
+    hostId: null,
+    players: [],
+    state: null,
+    summary: null,
+    timer: null,
+  };
+  room.state = sprawl.createState(room);
+  if (typeof sprawl.onStart === "function") {
+    sprawl.onStart(room, roomHelpers(room));
+  }
+  startRoomTicker(room);
+  rooms.set("MAIN", room);
+}
+
+seedDefaultRoom();
+
+server.listen(PORT, HOST, () => {
+  console.log(`Vibe Arcade listening on http://${HOST}:${PORT}`);
+});
