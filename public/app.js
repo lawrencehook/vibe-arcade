@@ -25,7 +25,7 @@ function showToast(message) {
   toastEl.textContent = message;
   toastEl.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3200);
+  toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2800);
 }
 
 function send(msg) {
@@ -34,16 +34,29 @@ function send(msg) {
   }
 }
 
+function getPersistentPlayerId() {
+  let pid = localStorage.getItem("hub_player_id");
+  if (!pid || !/^[a-zA-Z0-9_-]{8,64}$/.test(pid)) {
+    pid =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem("hub_player_id", pid);
+  }
+  return pid;
+}
+
 function connect() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   const basePath = location.pathname.endsWith("/")
     ? location.pathname
     : location.pathname.replace(/\/[^/]*$/, "/");
-  const ws = new WebSocket(`${proto}//${location.host}${basePath}`);
+  const pid = encodeURIComponent(getPersistentPlayerId());
+  const ws = new WebSocket(`${proto}//${location.host}${basePath}?pid=${pid}`);
   state.ws = ws;
 
   ws.addEventListener("open", () => {
-    connStatus.textContent = "Connected";
+    connStatus.textContent = "Live";
     connStatus.classList.add("ok");
   });
 
@@ -74,7 +87,7 @@ function connect() {
       }
       case "lobby_rooms":
         state.rooms = msg.rooms || [];
-        if (!state.room) renderRooms();
+        if (!state.room) renderHub();
         break;
       case "room_state":
         state.room = msg.room;
@@ -112,13 +125,22 @@ function updateUrlRoom(code) {
 function renderHub() {
   $("hub-view").classList.remove("hidden");
   $("room-view").classList.add("hidden");
+  $("leave-room-btn").classList.add("hidden");
+  $("room-crumb").classList.add("hidden");
+  $("brand-block").classList.remove("hidden");
+  $("start-game-btn").classList.add("hidden");
+  $("back-lobby-btn").classList.add("hidden");
+  $("topbar-center").innerHTML = "";
 
   const grid = $("games-grid");
   grid.innerHTML = "";
   if (state.games.length === 0) {
-    grid.innerHTML = `<div class="panel muted">No games registered yet—ready to plug in Game #1!</div>`;
+    grid.innerHTML = `<div class="panel muted">No games registered yet.</div>`;
   } else {
     for (const g of state.games) {
+      const liveMain = state.rooms.find(
+        (r) => r.code === "MAIN" && r.gameId === g.id
+      );
       const card = document.createElement("div");
       card.className = "game-card";
       card.innerHTML = `
@@ -126,10 +148,18 @@ function renderHub() {
         <p>${escapeHtml(g.tagline)}</p>
         <div class="game-meta">
           <span>${g.minPlayers}–${g.maxPlayers} players</span>
-          <button class="btn primary">Create Room</button>
+          <div style="display:flex;gap:8px">
+            ${liveMain ? `<button class="btn primary sm join-main-btn">Play Live City (${liveMain.playerCount})</button>` : ""}
+            <button class="btn ${liveMain ? "secondary" : "primary"} sm create-btn">New Room</button>
+          </div>
         </div>
       `;
-      card.querySelector("button").addEventListener("click", () => {
+      if (liveMain) {
+        card.querySelector(".join-main-btn").addEventListener("click", () => {
+          send({ type: "join_room", code: "MAIN", playerName: nameInput.value });
+        });
+      }
+      card.querySelector(".create-btn").addEventListener("click", () => {
         send({
           type: "create_room",
           gameId: g.id,
@@ -149,7 +179,7 @@ function renderRooms() {
   list.innerHTML = "";
 
   if (state.rooms.length === 0) {
-    list.innerHTML = `<div class="panel muted">No open rooms right now. Create one above!</div>`;
+    list.innerHTML = `<div class="panel muted">No open rooms right now.</div>`;
     return;
   }
 
@@ -162,9 +192,9 @@ function renderRooms() {
       <div>
         <span class="code-badge">${escapeHtml(r.code)}</span>
         <strong style="margin-left:10px">${escapeHtml(r.gameName)}</strong>
-        <span class="muted" style="margin-left:8px">Host: ${escapeHtml(r.hostName)} • ${r.playerCount}/${r.maxPlayers} • ${escapeHtml(r.status)}</span>
+        <span class="muted" style="margin-left:8px">${r.playerCount}/${r.maxPlayers} online • ${escapeHtml(r.status)}</span>
       </div>
-      <button class="btn secondary" ${canJoin ? "" : "disabled"}>Join</button>
+      <button class="btn secondary sm" ${canJoin ? "" : "disabled"}>Join</button>
     `;
     row.querySelector("button").addEventListener("click", () => {
       send({ type: "join_room", code: r.code, playerName: nameInput.value });
@@ -179,6 +209,7 @@ function unmountGame() {
   }
   state.mountedModule = null;
   state.mountedGameId = null;
+  $("topbar-center").innerHTML = "";
 }
 
 async function renderRoom() {
@@ -187,44 +218,47 @@ async function renderRoom() {
 
   $("hub-view").classList.add("hidden");
   $("room-view").classList.remove("hidden");
+  $("leave-room-btn").classList.remove("hidden");
+  $("room-crumb").classList.remove("hidden");
+  $("brand-block").classList.add("hidden");
   updateUrlRoom(room.code);
 
   $("room-game-name").textContent = room.gameName;
-  $("room-game-tagline").textContent = room.gameTagline;
   $("room-code").textContent = room.code;
 
   const isHost = room.hostId === state.playerId;
   const startBtn = $("start-game-btn");
   const backBtn = $("back-lobby-btn");
 
-  startBtn.classList.toggle("hidden", !(isHost && room.status !== "playing"));
+  startBtn.classList.toggle(
+    "hidden",
+    !(isHost && !room.persistent && room.status !== "playing")
+  );
   startBtn.textContent = room.status === "finished" ? "Play Again" : "Start Game";
-  backBtn.classList.toggle("hidden", !(isHost && room.status !== "lobby"));
+  backBtn.classList.toggle(
+    "hidden",
+    !(isHost && !room.persistent && room.status !== "lobby")
+  );
 
   const playersBar = $("players-bar");
   playersBar.innerHTML = "";
   for (const p of room.players) {
-    const chip = document.createElement("div");
-    chip.className = "player-chip";
-    const tags = [];
-    if (p.id === room.hostId) tags.push("Host");
-    if (p.id === state.playerId) tags.push("You");
-    chip.innerHTML = `
-      <span class="player-swatch" style="background:${p.color}"></span>
-      <span>${escapeHtml(p.name)}</span>
-      ${tags.length ? `<span class="muted">(${tags.join(", ")})</span>` : ""}
-    `;
-    playersBar.appendChild(chip);
+    const dot = document.createElement("span");
+    dot.className = "player-dot";
+    dot.style.background = p.color;
+    dot.textContent = (p.name || "?").slice(0, 1).toUpperCase();
+    dot.title = `${p.name}${p.id === state.playerId ? " (You)" : ""}${p.id === room.hostId ? " • Host" : ""}`;
+    playersBar.appendChild(dot);
   }
 
   const stage = $("game-stage");
   if (room.status === "lobby") {
     unmountGame();
     stage.innerHTML = `
-      <div style="text-align:center;max-width:440px">
-        <h3 style="margin-top:0">Waiting in Lobby</h3>
-        <p class="muted">Share room code <span class="code-badge">${escapeHtml(room.code)}</span> or click <strong>Copy Invite Link</strong> to invite friends.</p>
-        <p class="muted">${isHost ? "Click <strong>Start Game</strong> whenever you're ready." : "Waiting for host to start…"}</p>
+      <div class="lobby-wait">
+        <h3 style="margin-top:0">${escapeHtml(room.gameName)}</h3>
+        <p class="muted">Room <span class="code-badge">${escapeHtml(room.code)}</span> — click the code above to copy the invite link.</p>
+        <p class="muted">${isHost ? "Click <strong>Start Game</strong> in the top right when ready." : "Waiting for host to start…"}</p>
       </div>
     `;
     return;
@@ -238,6 +272,7 @@ async function renderRoom() {
     state.mountedModule = mod.createClient();
     state.mountedModule.mount(stage, {
       playerId: state.playerId,
+      topbarCenter: $("topbar-center"),
       sendAction: (action) => send({ type: "game_action", action }),
     });
   }

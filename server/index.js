@@ -131,6 +131,7 @@ function broadcastRoomState(room) {
         gameTagline: room.game.tagline,
         minPlayers: room.game.minPlayers,
         maxPlayers: room.game.maxPlayers,
+        persistent: Boolean(room.persistent),
         status: room.status,
         hostId: room.hostId,
         players: room.players.map((p) => ({
@@ -156,7 +157,14 @@ const PLAYER_COLORS = [
   "#f472b6",
 ];
 
-function pickColor(room) {
+function sanitizePlayerId(raw) {
+  const s = String(raw || "").trim();
+  if (/^[a-zA-Z0-9_-]{8,64}$/.test(s)) return s;
+  return crypto.randomUUID();
+}
+
+function pickColor(room, preferredColor = null) {
+  if (preferredColor) return preferredColor;
   const used = new Set(room.players.map((p) => p.color));
   return (
     PLAYER_COLORS.find((c) => !used.has(c)) ||
@@ -196,9 +204,17 @@ function leaveCurrentRoom(ws) {
   broadcastLobby();
 }
 
-wss.on("connection", (ws) => {
+wss.on("connection", (ws, req) => {
+  let requestedId = null;
+  try {
+    const parsed = new URL(req.url || "/", "http://localhost");
+    requestedId = parsed.searchParams.get("pid");
+  } catch {
+    requestedId = null;
+  }
+
   const client = {
-    id: crypto.randomUUID(),
+    id: sanitizePlayerId(requestedId),
     name: sanitizeName(""),
     roomCode: null,
   };
@@ -271,10 +287,20 @@ wss.on("connection", (ws) => {
         }
         leaveCurrentRoom(ws);
         client.name = sanitizeName(msg.playerName);
+        // If a stale socket with the same playerId is still in this room (e.g. fast reload), replace it
+        const existingIdx = room.players.findIndex((p) => p.id === client.id);
+        let prevColor = room.state?.builders?.[client.id]?.color || null;
+        if (existingIdx !== -1) {
+          const oldPlayer = room.players[existingIdx];
+          prevColor = oldPlayer.color || prevColor;
+          const oldClient = clients.get(oldPlayer.ws);
+          if (oldClient) oldClient.roomCode = null;
+          room.players.splice(existingIdx, 1);
+        }
         const player = {
           id: client.id,
           name: client.name,
-          color: pickColor(room),
+          color: pickColor(room, prevColor),
           ws,
         };
         room.players.push(player);
@@ -298,7 +324,7 @@ wss.on("connection", (ws) => {
 
       case "start_game": {
         const room = rooms.get(client.roomCode);
-        if (!room || room.hostId !== client.id) return;
+        if (!room || room.hostId !== client.id || room.persistent) return;
         if (room.players.length < room.game.minPlayers) {
           return send(ws, {
             type: "error",
@@ -319,7 +345,7 @@ wss.on("connection", (ws) => {
 
       case "return_to_lobby": {
         const room = rooms.get(client.roomCode);
-        if (!room || room.hostId !== client.id) return;
+        if (!room || room.hostId !== client.id || room.persistent) return;
         stopRoomTicker(room);
         room.status = "lobby";
         room.state = null;
