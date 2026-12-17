@@ -32,6 +32,7 @@ export const STARFALL_MIN_INTERVAL = 12; // ~18-36s wide jitter so neither AI no
 export const STARFALL_MAX_INTERVAL = 24;
 export const STARFALL_TELEGRAPH_TICKS = 3;
 export const TRADE_EMBARGO_TICKS = 6; // ~9s embargo after severing a Trade Link (prevents endgame unplug/replug yo-yo)
+export const HUMAN_IDLE_TIMEOUT_MS = 45_000; // Pause room if no human acts for 45s (or 0 humans online)
 
 const TOOLS = {
   build: { allowWater: false, cost: 1 },
@@ -246,6 +247,10 @@ function resetRoundState(room, rng = Math.random, now = Date.now()) {
     ticksRemaining: ROUND_DURATION_TICKS,
     podiumTicksLeft: 0,
     roundStarted: false,
+    humanEngagedThisRound: false,
+    lastHumanActionAt: 0,
+    paused: true,
+    pauseReason: "waiting",
     winner: null,
     winReason: null,
     winTiebreak: null,
@@ -1669,11 +1674,59 @@ export const sprawlGame = {
     const state = room.state;
     if (!state) return;
     delete state.cursors[player.id];
+    if (room.players.length === 0) {
+      state.paused = true;
+      state.pauseReason = "empty";
+    }
     recomputeWorld(room);
   },
 
   onTick(room, helpers) {
-    const changed = stepSimulationTick(room, (ev) => helpers.broadcastEvent(ev));
+    const state = room.state;
+    if (!state) return;
+    const now = Date.now();
+
+    // Pause simulation completely when no humans are connected
+    if (room.players.length === 0) {
+      if (!state.paused || state.pauseReason !== "empty") {
+        state.paused = true;
+        state.pauseReason = "empty";
+      }
+      return;
+    }
+
+    // Allow Podium countdown to finish cleanly, then reset into calm waiting state
+    if (state.phase === "podium") {
+      const changed = stepSimulationTick(room, (ev) => helpers.broadcastEvent(ev), now);
+      if (changed) helpers.broadcastRoom();
+      return;
+    }
+
+    // Fresh round waits calmly until a human makes their first move (prevents idle tabs looping bots!)
+    if (!state.humanEngagedThisRound) {
+      if (!state.paused || state.pauseReason !== "waiting") {
+        state.paused = true;
+        state.pauseReason = "waiting";
+        helpers.broadcastRoom();
+      }
+      return;
+    }
+
+    // Pause if all connected humans have been inactive for HUMAN_IDLE_TIMEOUT_MS
+    if (now - (state.lastHumanActionAt || 0) > HUMAN_IDLE_TIMEOUT_MS) {
+      if (!state.paused || state.pauseReason !== "idle") {
+        state.paused = true;
+        state.pauseReason = "idle";
+        helpers.broadcastRoom();
+      }
+      return;
+    }
+
+    if (state.paused) {
+      state.paused = false;
+      state.pauseReason = null;
+    }
+    const changed = stepSimulationTick(room, (ev) => helpers.broadcastEvent(ev), now);
     if (changed) helpers.broadcastRoom();
   },
 
@@ -1700,6 +1753,36 @@ export const sprawlGame = {
         delete state.cursors[player.id];
       }
       helpers.broadcastEvent({ kind: "cursors", cursors: state.cursors });
+      return;
+    }
+
+    // Any deliberate human action (place, next_round, set_difficulty, toggle_bot) refreshes activity
+    const now = Date.now();
+    if (action.type === "place") {
+      const wasPaused = state.paused;
+      const wasIdlePause = wasPaused && state.pauseReason === "idle";
+      if (wasIdlePause) {
+        // Clicking anywhere while idle-paused refreshes charges and resumes
+        state.paused = false;
+        state.pauseReason = null;
+        state.lastHumanActionAt = now;
+        for (const b of Object.values(state.builders)) {
+          b.lastChargeAt = now;
+        }
+      }
+      const ok = applyPlaceAction(room, player.id, action, (ev) => helpers.broadcastEvent(ev), now);
+      if (ok) {
+        state.humanEngagedThisRound = true;
+        state.lastHumanActionAt = now;
+        if (state.paused) {
+          state.paused = false;
+          state.pauseReason = null;
+          for (const b of Object.values(state.builders)) {
+            b.lastChargeAt = now;
+          }
+        }
+      }
+      if (ok || wasIdlePause) helpers.broadcastRoom();
       return;
     }
 
@@ -1747,11 +1830,6 @@ export const sprawlGame = {
       helpers.broadcastRoom();
       return;
     }
-
-    if (action.type === "place") {
-      const ok = applyPlaceAction(room, player.id, action, (ev) => helpers.broadcastEvent(ev));
-      if (ok) helpers.broadcastRoom();
-    }
   },
 
   serialize(room, viewerPlayerId) {
@@ -1778,6 +1856,8 @@ export const sprawlGame = {
       round: state.round,
       phase: state.phase,
       roundStarted: state.roundStarted,
+      paused: Boolean(state.paused),
+      pauseReason: state.pauseReason || null,
       secondsLeft: Math.ceil((state.ticksRemaining * TICK_MS) / 1000),
       podiumSecondsLeft: Math.ceil((state.podiumTicksLeft * TICK_MS) / 1000),
       winScore: WIN_SCORE,

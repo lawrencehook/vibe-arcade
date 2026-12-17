@@ -149,6 +149,10 @@ export function createClient() {
   }
 
   function liveCharges() {
+    const gs = latestRoom?.gameState;
+    if (gs?.paused) {
+      return { count: Math.min(chargeSnap.max, chargeSnap.charges), progress: 0 };
+    }
     const nowServer = Date.now() + serverOffsetMs;
     if (chargeSnap.charges >= chargeSnap.max) {
       return { count: chargeSnap.max, progress: 1 };
@@ -709,10 +713,14 @@ export function createClient() {
     if (!gs) return;
 
     if (hudClockEl) {
-      const urgent = gs.roundStarted && gs.secondsLeft <= 20 && gs.phase === "playing";
-      hudClockEl.className = `hud-clock ${urgent ? "urgent" : ""}`;
-      hudClockEl.textContent = gs.roundStarted ? formatClock(gs.secondsLeft) : "3:00";
-      hudClockEl.title = `Round ${gs.round || 1} — First to ${gs.winScore} 👑 or highest at 0:00 wins`;
+      const pausedIdle = gs.paused && gs.pauseReason === "idle" && gs.phase === "playing";
+      const urgent = !gs.paused && gs.roundStarted && gs.secondsLeft <= 20 && gs.phase === "playing";
+      hudClockEl.className = `hud-clock ${urgent ? "urgent" : pausedIdle ? "paused" : ""}`;
+      const clk = gs.roundStarted ? formatClock(gs.secondsLeft) : "3:00";
+      hudClockEl.textContent = pausedIdle ? `⏸ ${clk}` : clk;
+      hudClockEl.title = pausedIdle
+        ? "Paused due to inactivity — click any tile to resume"
+        : `Round ${gs.round || 1} — First to ${gs.winScore} 👑 or highest at 0:00 wins`;
     }
 
     if (hudGoalEl) {
@@ -789,7 +797,13 @@ export function createClient() {
     }
 
     if (starAlertEl) {
-      if (gs.pendingStar && gs.phase === "playing") {
+      if (gs.phase === "playing" && gs.paused && gs.pauseReason === "waiting") {
+        starAlertEl.textContent = "🏛 Click any dry land tile to start the round";
+        starAlertEl.className = "star-alert waiting";
+      } else if (gs.phase === "playing" && gs.paused && gs.pauseReason === "idle") {
+        starAlertEl.textContent = "⏸ Paused (idle) — place any tile to resume";
+        starAlertEl.className = "star-alert paused";
+      } else if (gs.pendingStar && gs.phase === "playing") {
         starAlertEl.textContent = "★ Starfall incoming — connect a Road (+20)!";
         starAlertEl.className = "star-alert";
       } else if (gs.starSoon && gs.phase === "playing") {
@@ -1610,6 +1624,7 @@ export function createClient() {
           .sprawl-top-hud { display: flex; align-items: center; gap: 10px; }
           .hud-clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; font-weight: 700; padding: 3px 8px; border-radius: 7px; background: #1b2433; border: 1px solid #2b3950; color: #e2e8f0; }
           .hud-clock.urgent { color: #f87171; border-color: rgba(248, 113, 113, 0.65); }
+          .hud-clock.paused { color: #94a3b8; border-color: #334155; }
           .goal-wrap { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 118px; cursor: default; }
           .goal-meta { display: flex; align-items: baseline; gap: 4px; font-size: 0.82rem; line-height: 1; }
           .goal-rank { font-size: 0.72rem; color: #fbbf24; font-weight: 700; }
@@ -1633,6 +1648,8 @@ export function createClient() {
           .diff-apex { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.12); }
           .star-alert { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(24, 20, 8, 0.92); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.6); border-radius: 999px; padding: 5px 14px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 12; pointer-events: none; animation: starPulse 1s ease-in-out infinite alternate; }
           .star-alert.soon { background: rgba(15, 21, 32, 0.9); color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); animation: none; }
+          .star-alert.waiting { background: rgba(15, 23, 42, 0.92); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); animation: none; }
+          .star-alert.paused { background: rgba(15, 21, 32, 0.92); color: #cbd5e1; border-color: #475569; animation: none; }
           @keyframes starPulse { from { transform: translateX(-50%) scale(0.98); } to { transform: translateX(-50%) scale(1.03); } }
           .podium-top-source { font-size: 0.8rem; color: #94a3b8; margin-bottom: 14px; }
           .podium-top-source strong { color: #e2e8f0; }

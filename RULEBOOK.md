@@ -21,6 +21,10 @@ If two or more cities are tied on score when the match ends (including simultane
 
 After a match ends, the **Victory Podium** displays the winner, tiebreaker reason (if tied), badges, and your top point source for **15 seconds** (`10` ticks), or resets immediately if any player clicks **Next Round**.
 
+### Auto-Pause (No Empty / AFK Looping)
+- **Waiting for a human:** A fresh round stays calmly paused until a human places their Town Hall.
+- **Empty / Idle pause:** Simulation freezes completely (clock, bots, decay, heat, and Starfalls pause with zero broadcasts) whenever `0` humans are connected, or whenever all connected humans go **45 seconds** without placing a tile. Placing any tile immediately resumes the match.
+
 ---
 
 ## 2. The Board & Map Generation
