@@ -359,6 +359,8 @@ export function createClient() {
         (cell.type === "road" || cell.type === "hall") &&
         !isLinkedWith(cell.ownerId)
       ) {
+        const embSec = gs.myEmbargoes?.[cell.ownerId];
+        if (embSec) return { tag: `⛔ Trade embargo (${embSec}s)`, color: "#f87171" };
         return { tag: "🤝 Rival road · Connect 🛣 (+15)", color: "#fde047" };
       }
       return null;
@@ -486,9 +488,21 @@ export function createClient() {
           nt.ownerId !== playerId &&
           nt.stable &&
           (nt.type === "road" || nt.type === "hall") &&
-          !isLinkedWith(nt.ownerId)
+          !isLinkedWith(nt.ownerId) &&
+          !(gs.myEmbargoes?.[nt.ownerId] > 0)
         );
       });
+      const embargoHit = adj
+        .map(([nx, ny]) => gs.grid[ny][nx])
+        .find(
+          (nt) =>
+            nt &&
+            nt.ownerId &&
+            nt.ownerId !== playerId &&
+            nt.stable &&
+            (nt.type === "road" || nt.type === "hall") &&
+            (gs.myEmbargoes?.[nt.ownerId] || 0) > 0
+        );
       if (touchesStar) {
         estPts += 20;
         reasons.push("★ Star");
@@ -498,6 +512,8 @@ export function createClient() {
       } else if (touchesNewTrade) {
         estPts += 15;
         reasons.push("🤝 Trade");
+      } else if (embargoHit) {
+        reasons.push(`⛔ ${gs.myEmbargoes[embargoHit.ownerId]}s`);
       }
       if (under === "water") {
         estPts += 2;
@@ -774,9 +790,13 @@ export function createClient() {
 
     if (starAlertEl) {
       if (gs.pendingStar && gs.phase === "playing") {
-        starAlertEl.classList.remove("hidden");
+        starAlertEl.textContent = "★ Starfall incoming — connect a Road (+20)!";
+        starAlertEl.className = "star-alert";
+      } else if (gs.starSoon && gs.phase === "playing") {
+        starAlertEl.textContent = "★ Starfall soon — save charges";
+        starAlertEl.className = "star-alert soon";
       } else {
-        starAlertEl.classList.add("hidden");
+        starAlertEl.className = "star-alert hidden";
       }
     }
   }
@@ -839,7 +859,7 @@ export function createClient() {
 
     podiumEl.innerHTML = `
       <div class="podium-card">
-        <div class="podium-kicker">ROUND ${gs.round || 1} COMPLETE · ${gs.winReason === "score" ? `${gs.winScore} 👑 REACHED` : "TIME UP"}</div>
+        <div class="podium-kicker">ROUND ${gs.round || 1} COMPLETE · ${gs.winReason === "score" ? `${gs.winScore} 👑 REACHED` : "TIME UP"}${gs.winTiebreak ? ` · TIEBREAK: ${escapeHtml(gs.winTiebreak)}` : ""}</div>
         <h2 class="podium-winner" style="color:${w?.color || "#fde047"}">👑 ${escapeHtml(w?.name || "Draw")}</h2>
         <div class="podium-list">${rows}</div>
         ${topSourceHtml}
@@ -1612,6 +1632,7 @@ export function createClient() {
           .diff-normal { color: #60a5fa; border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.08); }
           .diff-apex { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); background: rgba(251, 191, 36, 0.12); }
           .star-alert { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(24, 20, 8, 0.92); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.6); border-radius: 999px; padding: 5px 14px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 12; pointer-events: none; animation: starPulse 1s ease-in-out infinite alternate; }
+          .star-alert.soon { background: rgba(15, 21, 32, 0.9); color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); animation: none; }
           @keyframes starPulse { from { transform: translateX(-50%) scale(0.98); } to { transform: translateX(-50%) scale(1.03); } }
           .podium-top-source { font-size: 0.8rem; color: #94a3b8; margin-bottom: 14px; }
           .podium-top-source strong { color: #e2e8f0; }

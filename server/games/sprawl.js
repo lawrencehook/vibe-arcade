@@ -28,9 +28,10 @@ export const ROUND_DURATION_TICKS = 120; // 3 minutes
 export const WIN_SCORE = 200;
 export const PODIUM_HOLD_TICKS = 10;
 
-export const STARFALL_MIN_INTERVAL = 14; // ~21-28s jittered so Starfalls feel genuinely surprising
-export const STARFALL_MAX_INTERVAL = 19;
+export const STARFALL_MIN_INTERVAL = 12; // ~18-36s wide jitter so neither AI nor humans can silently count ticks
+export const STARFALL_MAX_INTERVAL = 24;
 export const STARFALL_TELEGRAPH_TICKS = 3;
+export const TRADE_EMBARGO_TICKS = 6; // ~9s embargo after severing a Trade Link (prevents endgame unplug/replug yo-yo)
 
 const TOOLS = {
   build: { allowWater: false, cost: 1 },
@@ -247,6 +248,7 @@ function resetRoundState(room, rng = Math.random, now = Date.now()) {
     roundStarted: false,
     winner: null,
     winReason: null,
+    winTiebreak: null,
     width: GRID_W,
     height: GRID_H,
     terrain,
@@ -254,6 +256,7 @@ function resetRoundState(room, rng = Math.random, now = Date.now()) {
     builders,
     cursors: {},
     tradeEdges: [],
+    tradeEmbargoes: {},
     pendingStar: null,
     nextStarTick: STARFALL_MIN_INTERVAL + Math.floor(rng() * (STARFALL_MAX_INTERVAL - STARFALL_MIN_INTERVAL + 1)),
     leaderboard: [],
@@ -551,9 +554,10 @@ export function recomputeWorld(room, emitEvent = null) {
           nt.stable &&
           (nt.type === "road" || nt.type === "hall")
         ) {
+          const pairKey = [t.ownerId, nt.ownerId].sort().join("|");
+          if ((state.tradeEmbargoes?.[pairKey] || 0) > state.tick) continue;
           tradeLinks.get(t.ownerId)?.add(nt.ownerId);
           tradeLinks.get(nt.ownerId)?.add(t.ownerId);
-          const pairKey = [t.ownerId, nt.ownerId].sort().join("|");
           if (!seenPairs.has(pairKey)) {
             seenPairs.add(pairKey);
             tradeEdges.push({ x1: x, y1: y, x2: nx, y2: ny, c1: t.color, c2: nt.color });
@@ -798,6 +802,15 @@ function finishRound(state, winner, reason, emitEvent) {
     ? { id: winner.id, name: winner.name, color: winner.color, score: winner.score }
     : null;
   state.winReason = reason;
+  const runnerUp = state.leaderboard[1];
+  if (winner && runnerUp && winner.score === runnerUp.score) {
+    state.winTiebreak =
+      winner.citadels !== runnerUp.citadels
+        ? `✦ Citadels ${winner.citadels}–${runnerUp.citadels}`
+        : `Tiles ${winner.tiles}–${runnerUp.tiles}`;
+  } else {
+    state.winTiebreak = null;
+  }
   state.podiumTicksLeft = PODIUM_HOLD_TICKS;
   if (emitEvent && winner) {
     emitEvent({
@@ -812,10 +825,11 @@ function finishRound(state, winner, reason, emitEvent) {
 }
 
 function federateFreeTown(state, sx, sy, newOwnerId, newColor) {
-  const { grid } = state;
+  const { grid, terrain } = state;
+  const { bloomCool } = computeBloomZonesForOwner(state, newOwnerId);
   const visited = new Set([key(sx, sy)]);
   const queue = [[sx, sy]];
-  let count = 0;
+  const annexed = [];
 
   while (queue.length > 0) {
     const [x, y] = queue.shift();
@@ -830,8 +844,8 @@ function federateFreeTown(state, sx, sy, newOwnerId, newColor) {
     t.citadelId = null;
     t.citadelCorner = null;
     t.prevOwnerId = null;
-    if (count === 0) t.isOutpost = true;
-    count++;
+    if (annexed.length === 0) t.isOutpost = true;
+    annexed.push(t);
     for (const [nx, ny] of neighbors(x, y)) {
       const k = key(nx, ny);
       if (!visited.has(k) && grid[ny][nx]?.type === "freetown") {
@@ -840,7 +854,17 @@ function federateFreeTown(state, sx, sy, newOwnerId, newColor) {
       }
     }
   }
-  return count;
+  // Immediately refresh road-support, pier, and bloom bonuses so scoring has zero 1-action lag!
+  for (const t of annexed) {
+    const adj = neighbors(t.x, t.y);
+    t.supported = adj.some(([nx, ny]) => {
+      const nt = grid[ny][nx];
+      return nt && nt.ownerId === newOwnerId && (nt.type === "road" || nt.type === "hall");
+    });
+    t.isPier = adj.some(([nx, ny]) => terrain[ny][nx] === "water");
+    t.bloomed = bloomCool.has(key(t.x, t.y));
+  }
+  return annexed.length;
 }
 
 function processCollapseAndSecession(state, emitEvent, rng = Math.random) {
@@ -1372,19 +1396,51 @@ export function applyPlaceAction(room, actorId, action, emitEvent = null, now = 
 
   if (action.tool === "demolish") {
     if (existing && existing.ownerId === actorId && existing.type !== "hall") {
-      // Normal tile clearing is free; severing an active Trade-Link border road costs 1 charge
-      const isTradeBorder =
-        existing.type === "road" &&
-        neighbors(x, y).some(([nx, ny]) => {
+      // Normal tile clearing is free; severing an active Trade-Link border road costs 1 charge + 6-tick embargo
+      const touchingRivals = new Set();
+      if (existing.type === "road") {
+        for (const [nx, ny] of neighbors(x, y)) {
           const nt = state.grid[ny][nx];
-          return nt && nt.ownerId && nt.ownerId !== actorId && nt.stable && (nt.type === "road" || nt.type === "hall");
-        });
-      if (isTradeBorder) {
+          if (nt && nt.ownerId && nt.ownerId !== actorId && nt.stable && (nt.type === "road" || nt.type === "hall")) {
+            const pairKey = [actorId, nt.ownerId].sort().join("|");
+            if ((state.tradeEmbargoes?.[pairKey] || 0) <= state.tick) {
+              touchingRivals.add(nt.ownerId);
+            }
+          }
+        }
+      }
+      if (touchingRivals.size > 0) {
         if (builder.charges < 1) return false;
         if (builder.charges === MAX_CHARGES) builder.lastChargeAt = now;
         builder.charges -= 1;
       }
       state.grid[y][x] = null;
+      // Apply a 6-tick Trade Embargo to any rival whose Trade Link was actually severed by this demolish
+      if (touchingRivals.size > 0) {
+        if (!state.tradeEmbargoes) state.tradeEmbargoes = {};
+        for (const rivalId of touchingRivals) {
+          let stillLinked = false;
+          for (let gy = 0; gy < GRID_H && !stillLinked; gy++) {
+            for (let gx = 0; gx < GRID_W && !stillLinked; gx++) {
+              const ct = state.grid[gy][gx];
+              if (!ct || ct.ownerId !== actorId || !ct.stable || (ct.type !== "road" && ct.type !== "hall")) continue;
+              for (const [nx, ny] of neighbors(gx, gy)) {
+                const nt = state.grid[ny][nx];
+                if (nt && nt.ownerId === rivalId && nt.stable && (nt.type === "road" || nt.type === "hall")) {
+                  stillLinked = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (!stillLinked) {
+            const pairKey = [actorId, rivalId].sort().join("|");
+            state.tradeEmbargoes[pairKey] = state.tick + TRADE_EMBARGO_TICKS;
+            const rName = state.builders[rivalId]?.name || "rival";
+            pushMilestone(state, "✂", `${builder.name} severed trade with ${rName}`, "#f87171");
+          }
+        }
+      }
       recomputeWorld(room, emitEvent);
       return true;
     }
@@ -1393,7 +1449,8 @@ export function applyPlaceAction(room, actorId, action, emitEvent = null, now = 
 
   const spec = TOOLS[action.tool];
   if (!spec) return false;
-  if (builder.charges < spec.cost) return false;
+  const isRuinSalvage = Boolean(existing && existing.type === "ruins");
+  if (!isRuinSalvage && builder.charges < spec.cost) return false;
   if (under === "water" && !spec.allowWater) return false;
   if (existing && (existing.type === "hall" || existing.type === "star" || existing.type === "freetown")) {
     return false;
@@ -1703,6 +1760,20 @@ export const sprawlGame = {
     const me = state.builders[viewerPlayerId];
     if (me) syncCharges(me, now);
     const botCount = Object.values(state.builders).filter((b) => b.isBot).length;
+    const myEmbargoes = {};
+    for (const [pairKey, untilTick] of Object.entries(state.tradeEmbargoes || {})) {
+      if (untilTick > state.tick) {
+        const [a, b] = pairKey.split("|");
+        if (a === viewerPlayerId) myEmbargoes[b] = Math.ceil(((untilTick - state.tick) * TICK_MS) / 1000);
+        else if (b === viewerPlayerId) myEmbargoes[a] = Math.ceil(((untilTick - state.tick) * TICK_MS) / 1000);
+      }
+    }
+    const starSoon = Boolean(
+      !state.pendingStar &&
+        state.roundStarted &&
+        state.phase === "playing" &&
+        (state.nextStarTick || STARFALL_MIN_INTERVAL) - state.tick <= 2
+    );
     return {
       round: state.round,
       phase: state.phase,
@@ -1713,13 +1784,16 @@ export const sprawlGame = {
       minHallDist: MIN_HALL_DIST,
       winner: state.winner,
       winReason: state.winReason,
+      winTiebreak: state.winTiebreak || null,
       width: state.width,
       height: state.height,
       terrain: state.terrain,
       grid: state.grid,
       cursors: state.cursors,
       tradeEdges: state.tradeEdges,
+      myEmbargoes,
       pendingStar: state.pendingStar,
+      starSoon,
       leaderboard: state.leaderboard,
       myBreakdown: state.breakdowns?.[viewerPlayerId] || null,
       events: state.events || [],
