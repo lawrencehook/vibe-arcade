@@ -124,10 +124,12 @@ export function createClient() {
   let eventsEl = null;
   let goalLabelEl = null;
   let podiumEl = null;
+  let rulesModalEl = null;
   let starAlertEl = null;
   let botBtnEl = null;
   let diffBtnEl = null;
   let muteBtnEl = null;
+  let helpBtnEl = null;
   let chargePipsEl = null;
   let hudClockEl = null;
   let hudGoalEl = null;
@@ -1601,8 +1603,25 @@ export function createClient() {
     sendAction({ type: "place", x: cell.x, y: cell.y, tool });
   }
 
+  function toggleRules(force = null) {
+    if (!rulesModalEl) return;
+    const isHidden = rulesModalEl.classList.contains("hidden");
+    const show = force === null ? isHidden : Boolean(force);
+    rulesModalEl.classList.toggle("hidden", !show);
+    if (helpBtnEl) helpBtnEl.classList.toggle("active", show);
+  }
+
   function onKeyDown(e) {
     if (document.activeElement?.tagName === "INPUT") return;
+    if (e.key === "Escape") {
+      toggleRules(false);
+      return;
+    }
+    if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
+      e.preventDefault();
+      toggleRules();
+      return;
+    }
     const match = TOOLS.find((t) => t.key === e.key);
     if (match) {
       selectedTool = match.id;
@@ -1672,6 +1691,29 @@ export function createClient() {
           .podium-badges { font-size: 0.76rem; color: #94a3b8; }
           .podium-score { font-size: 0.95rem; min-width: 34px; text-align: right; }
           .podium-actions { display: flex; align-items: center; justify-content: center; gap: 12px; }
+          .help-btn { font-weight: 700; min-width: 28px; }
+          .help-btn.active { color: #38bdf8; border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.12); }
+          .rules-overlay { position: absolute; inset: 0; background: rgba(8, 12, 18, 0.74); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 35; padding: 16px; }
+          .rules-card { width: 100%; max-width: 760px; max-height: calc(100vh - 88px); overflow-y: auto; color-scheme: dark; background: #131a25; border: 1px solid #334155; border-radius: 14px; padding: 16px 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); color: #e2e8f0; }
+          .rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #1e293b; }
+          .rules-title { display: flex; align-items: center; gap: 10px; }
+          .rules-title h3 { margin: 0; font-size: 0.98rem; letter-spacing: -0.01em; }
+          .rules-badge { font-size: 0.72rem; font-weight: 700; color: #fde047; background: rgba(253, 224, 71, 0.12); border: 1px solid rgba(253, 224, 71, 0.35); padding: 2px 8px; border-radius: 999px; }
+          .rules-close { background: transparent; border: 1px solid #334155; color: #94a3b8; border-radius: 7px; width: 26px; height: 26px; font-size: 1rem; line-height: 1; cursor: pointer; }
+          .rules-close:hover { color: #f8fafc; border-color: #64748b; }
+          .rules-sec { margin-bottom: 10px; }
+          .rules-sec-title { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.09em; color: #64748b; font-weight: 700; margin-bottom: 5px; }
+          .rules-list { display: flex; flex-direction: column; gap: 4px; font-size: 0.79rem; line-height: 1.3; }
+          .rules-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border-radius: 7px; background: rgba(255,255,255,0.025); }
+          .rules-key { font-weight: 700; color: #f8fafc; min-width: 104px; flex-shrink: 0; }
+          .rules-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 0.76rem; line-height: 1.3; }
+          @media (max-width: 720px) { .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+          @media (max-width: 520px) { .rules-grid { grid-template-columns: 1fr; } }
+          .rules-box { padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid #1e293b; }
+          .rules-box strong { color: #f8fafc; }
+          .rules-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #1e293b; font-size: 0.74rem; color: #8b9bb4; flex-wrap: wrap; }
+          .rules-foot a { color: #60a5fa; text-decoration: none; font-weight: 600; }
+          .rules-foot a:hover { text-decoration: underline; }
 
           .sprawl-layout { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 204px; overflow: hidden; }
           @media (max-width: 860px) { .sprawl-layout { grid-template-columns: 1fr; } }
@@ -1718,6 +1760,7 @@ export function createClient() {
           <button id="sprawl-bot-btn" class="btn-icon" title="Invite an AI neighbor">+🤖</button>
           <button id="sprawl-diff-btn" class="btn-icon diff-pill diff-normal" title="Switch AI difficulty">AI: Normal</button>
           <button id="sprawl-mute-btn" class="btn-icon" title="Toggle sound">${sfx.muted ? "🔇" : "🔊"}</button>
+          <button id="sprawl-help-btn" class="btn-icon help-btn" title="Quick Rules (?)">?</button>
         </div>
       `;
 
@@ -1727,9 +1770,11 @@ export function createClient() {
       botBtnEl = topbarCenter.querySelector("#sprawl-bot-btn");
       diffBtnEl = topbarCenter.querySelector("#sprawl-diff-btn");
       muteBtnEl = topbarCenter.querySelector("#sprawl-mute-btn");
+      helpBtnEl = topbarCenter.querySelector("#sprawl-help-btn");
 
       botBtnEl.addEventListener("click", () => sendAction({ type: "toggle_bot" }));
       diffBtnEl.addEventListener("click", () => sendAction({ type: "set_difficulty" }));
+      helpBtnEl.addEventListener("click", () => toggleRules());
       muteBtnEl.addEventListener("click", () => {
         sfx.muted = !sfx.muted;
         localStorage.setItem("sprawl_muted", sfx.muted ? "1" : "0");
@@ -1741,6 +1786,54 @@ export function createClient() {
           <div class="sprawl-viewport">
             <div id="sprawl-star-alert" class="star-alert hidden">★ Starfall incoming — connect a Road (+20)!</div>
             <div id="sprawl-podium" class="podium-overlay hidden"></div>
+            <div id="sprawl-rules-modal" class="rules-overlay hidden">
+              <div class="rules-card">
+                <div class="rules-head">
+                  <div class="rules-title">
+                    <h3>Sprawl · Quick Rules</h3>
+                    <span class="rules-badge">3 min or 200 👑</span>
+                  </div>
+                  <button id="sprawl-rules-close" class="rules-close" title="Close (Esc)">×</button>
+                </div>
+
+                <div class="rules-sec">
+                  <div class="rules-sec-title">Start &amp; Tools (expand orthogonally from stable tiles)</div>
+                  <div class="rules-list">
+                    <div class="rules-row"><span class="rules-key">🏛 Town Hall</span><span>First click on dry land (≥7 tiles from rival Halls) · <strong>+5</strong> (+8 on Ruins).</span></div>
+                    <div class="rules-row"><span class="rules-key" style="color:#38bdf8">■ Build (1)</span><span><strong>+2</strong> by Road (<strong>+2.75</strong> bloomed) · 2×2 by Road → <strong>✦ Citadel (+16/+20)</strong> · Water edge → <strong>≈ Pier (+1, auto-cools)</strong>.</span></div>
+                    <div class="rules-row"><span class="rules-key" style="color:#94a3b8">■ Road (2)</span><span><strong>+0.5</strong> land / <strong>+2</strong> water Bridge · Powers Builds &amp; claims <strong>🤝 Trade</strong>, <strong>★ Stars</strong>, <strong>⚑ Free Towns</strong>.</span></div>
+                    <div class="rules-row"><span class="rules-key" style="color:#34d399">■ Bloom (3)</span><span><strong>+2</strong> grass / <strong>+3</strong> fertile · Cools heat, boosts nearby Builds &amp; adds <strong>+4 reach</strong> · Chains Ruins.</span></div>
+                    <div class="rules-row"><span class="rules-key">🖱 Right-Click</span><span>Free Demolish · Cutting an active Trade border costs <strong>1 charge</strong> + <strong>9s embargo</strong>.</span></div>
+                  </div>
+                </div>
+
+                <div class="rules-sec">
+                  <div class="rules-sec-title">Big Point Swings</div>
+                  <div class="rules-grid">
+                    <div class="rules-box"><strong>✦ Citadel (+16 / +20)</strong><br/>2×2 Builds touching your Road/Hall (+2 reach). <em>Never touch two of your own Citadels!</em></div>
+                    <div class="rules-box"><strong>🤝 Trade Link (+15)</strong><br/>Touch rival Road/Hall: +15 active, <strong>+3 every 9s</strong> (gold caravans) &amp; faster charges.</div>
+                    <div class="rules-box"><strong>★ Starfall (+20)</strong><br/>Connect Road: +20 + full <strong>5/5 refill</strong> + faster charges (tie: +12 &amp; +3 chg each).</div>
+                    <div class="rules-box"><strong>⚑ Free Town (+15)</strong><br/>Connect Road: +15 + new <strong>Outpost</strong> hub + 2 chg (rejoining own secession = +0).</div>
+                    <div class="rules-box"><strong>✦ Ruins (FREE +3)</strong><br/><strong>0 charges</strong> (works at 0/5) + 3 salvage with any tool. Bloom reclaims adjacent Ruins too.</div>
+                    <div class="rules-box"><strong>Hover Everything</strong><br/>Hover any tile for exact point math; hover your <strong>Score / 200 👑</strong> for a full receipt.</div>
+                  </div>
+                </div>
+
+                <div class="rules-sec" style="margin-bottom:0">
+                  <div class="rules-sec-title">Watch Out For</div>
+                  <div class="rules-grid">
+                    <div class="rules-box"><strong style="color:#fb923c">🔥 Overheat (-3)</strong><br/>3+ own adj. Builds (no Water/Bloom) or touching own Citadels spark after 3 ticks.</div>
+                    <div class="rules-box"><strong style="color:#c084fc">⚠ Decay (0 pts)</strong><br/>Past reach (Build 6 · Citadel 8 · Road 18, +4 w/ Bloom) scores 0 &amp; secedes in 4 ticks.</div>
+                    <div class="rules-box"><strong style="color:#f59e0b">⚡ Gridlock</strong><br/>4+ roadless Builds slow your charge recharge (orange pips).</div>
+                  </div>
+                </div>
+
+                <div class="rules-foot">
+                  <span>Tiebreak: Score → ✦ Citadels → Tiles · Press <kbd>?</kbd> or <kbd>Esc</kbd></span>
+                  <a href="https://github.com/lawrencehook/vibe-arcade/blob/main/RULEBOOK.md" target="_blank" rel="noopener">Full Rulebook ↗</a>
+                </div>
+              </div>
+            </div>
             <div class="sprawl-canvas-frame">
               <canvas id="sprawl-canvas" class="sprawl-canvas"></canvas>
             </div>
@@ -1765,7 +1858,12 @@ export function createClient() {
       `;
 
       podiumEl = root.querySelector("#sprawl-podium");
+      rulesModalEl = root.querySelector("#sprawl-rules-modal");
       starAlertEl = root.querySelector("#sprawl-star-alert");
+      rulesModalEl.addEventListener("click", (ev) => {
+        if (ev.target === rulesModalEl) toggleRules(false);
+      });
+      rulesModalEl.querySelector("#sprawl-rules-close")?.addEventListener("click", () => toggleRules(false));
       goalLabelEl = root.querySelector("#sprawl-goal-label");
       toolbarEl = root.querySelector("#sprawl-tools");
       canvas = root.querySelector("#sprawl-canvas");
