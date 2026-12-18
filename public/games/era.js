@@ -1204,18 +1204,11 @@ export function createClient() {
     if (!runData) return "";
     const isDaily = mode === "daily";
     const header = isDaily
-      ? `Era #${runData.puzzleNumber} (${runData.dateKey}) — ${runData.totalScore.toLocaleString()}/5,000`
+      ? `Era #${runData.puzzleNumber} — ${runData.totalScore.toLocaleString()}/5,000`
       : `Era Practice — ${runData.totalScore.toLocaleString()}/5,000`;
     const tiles = (runData.emojis || []).join("");
-    const details = (runData.rounds || [])
-      .filter((r) => r.revealed && r.guess)
-      .map((r, i) => {
-        const d = r.guess.diff === 0 ? "Exact!" : `${r.guess.diff}y off`;
-        return `${r.guess.emoji} R${i + 1}: ${r.guess.score} (${d})`;
-      })
-      .join("\n");
     const url = `${location.origin}${location.pathname}?game=era`;
-    return `${header}\n${tiles}\n${details}\n${url}`;
+    return `${header}\n${tiles}\n${url}`;
   }
 
   function renderLoading(text) {
