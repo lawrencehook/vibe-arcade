@@ -6,7 +6,10 @@ const state = {
   games: [],
   rooms: [],
   history: { totals: { matches: 0, humanWins: 0, apexHumanWins: 0 }, leaderboard: [], recentMatches: [] },
+  eraSummary: null, // { dateKey, puzzleNumber, daily, allTime, dailyStats, myToday }
+  hubLbTab: "era", // "era" | "sprawl"
   room: null,
+  standalone: null, // { gameId, mode }
   mountedGameId: null,
   mountedModule: null,
 };
@@ -17,8 +20,43 @@ const connStatus = $("conn-status");
 const toastEl = $("toast");
 
 nameInput.value = localStorage.getItem("hub_player_name") || "";
+function syncNameHighlight() {
+  nameInput.classList.toggle("needs-name", !nameInput.value.trim());
+}
+syncNameHighlight();
 nameInput.addEventListener("input", () => {
   localStorage.setItem("hub_player_name", nameInput.value);
+  syncNameHighlight();
+});
+
+async function syncEraProfileName(newName) {
+  const cleaned = String(newName || "").trim().slice(0, 20);
+  if (!cleaned || !state.playerId) return false;
+  nameInput.value = cleaned;
+  localStorage.setItem("hub_player_name", cleaned);
+  syncNameHighlight();
+  try {
+    const res = await fetch("./api/era/profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ playerId: state.playerId, playerName: cleaned }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.eraLeaderboard) {
+        state.eraSummary = data.eraLeaderboard;
+        if (!state.room && !state.standalone) renderHub();
+      }
+      return true;
+    }
+  } catch {
+    // ignore transient error
+  }
+  return false;
+}
+
+nameInput.addEventListener("change", () => {
+  if (nameInput.value.trim()) syncEraProfileName(nameInput.value);
 });
 
 let toastTimer = null;
@@ -75,40 +113,59 @@ function connect() {
         state.games = msg.games || [];
         state.rooms = msg.rooms || [];
         if (msg.history) state.history = msg.history;
+        if (msg.eraLeaderboard) state.eraSummary = msg.eraLeaderboard;
         renderHub();
 
-        const roomParam = new URLSearchParams(location.search).get("room");
+        const params = new URLSearchParams(location.search);
+        const roomParam = params.get("room");
+        const gameParam = params.get("game");
         if (roomParam) {
           send({
             type: "join_room",
             code: roomParam,
             playerName: nameInput.value,
           });
+        } else if (gameParam === "era") {
+          const modeParam = params.get("mode") === "practice" ? "practice" : "daily";
+          openStandaloneGame("era", modeParam);
         }
         break;
       }
       case "lobby_rooms":
         state.rooms = msg.rooms || [];
-        if (!state.room) renderHub();
+        if (!state.room && !state.standalone) renderHub();
         break;
       case "history_updated":
         if (msg.history) {
           state.history = msg.history;
-          if (!state.room) renderHistory();
+          if (!state.room && !state.standalone) renderHistory();
           if (state.mountedModule?.onHistory) {
             state.mountedModule.onHistory(state.history);
           }
         }
         break;
+      case "era_leaderboard_updated":
+        if (msg.eraLeaderboard) {
+          state.eraSummary = msg.eraLeaderboard;
+          if (!state.room && !state.standalone) {
+            renderHub();
+          }
+          if (state.mountedModule?.onEraLeaderboard) {
+            state.mountedModule.onEraLeaderboard(msg.eraLeaderboard);
+          }
+        }
+        break;
       case "room_state":
+        state.standalone = null;
         state.room = msg.room;
         await renderRoom();
         break;
       case "left_room":
         unmountGame();
         state.room = null;
+        state.standalone = null;
         state.rooms = msg.rooms || [];
-        updateUrlRoom(null);
+        updateUrlState(null, null);
         renderHub();
         break;
       case "game_event":
@@ -123,14 +180,72 @@ function connect() {
   });
 }
 
-function updateUrlRoom(code) {
+function updateUrlState(roomCode, standaloneGameId, standaloneMode = null) {
   const url = new URL(location.href);
-  if (code) {
-    url.searchParams.set("room", code);
+  if (roomCode) {
+    url.searchParams.set("room", roomCode);
+    url.searchParams.delete("game");
+    url.searchParams.delete("mode");
+  } else if (standaloneGameId) {
+    url.searchParams.delete("room");
+    url.searchParams.set("game", standaloneGameId);
+    if (standaloneMode && standaloneMode !== "daily") {
+      url.searchParams.set("mode", standaloneMode);
+    } else {
+      url.searchParams.delete("mode");
+    }
   } else {
     url.searchParams.delete("room");
+    url.searchParams.delete("game");
+    url.searchParams.delete("mode");
   }
   history.replaceState({}, "", url);
+}
+
+async function openStandaloneGame(gameId, mode = "daily") {
+  unmountGame();
+  state.room = null;
+  state.standalone = { gameId, mode };
+
+  $("hub-view").classList.add("hidden");
+  $("room-view").classList.remove("hidden");
+  $("leave-room-btn").classList.remove("hidden");
+  $("room-crumb").classList.remove("hidden");
+  $("brand-block").classList.add("hidden");
+  $("copy-link-btn").classList.add("hidden");
+  $("players-bar").classList.add("hidden");
+  $("start-game-btn").classList.add("hidden");
+  $("back-lobby-btn").classList.add("hidden");
+
+  const meta = state.games.find((g) => g.id === gameId);
+  $("room-game-name").textContent = meta?.name || "Era";
+  updateUrlState(null, gameId, mode);
+
+  const stage = $("game-stage");
+  stage.innerHTML = "";
+  const mod = await import(`./games/${gameId}.js`);
+  state.mountedGameId = gameId;
+  state.mountedModule = mod.createClient();
+  state.mountedModule.mount(stage, {
+    playerId: state.playerId,
+    topbarCenter: $("topbar-center"),
+    standaloneMode: mode,
+    showToast,
+    setPlayerName: syncEraProfileName,
+    sendAction: (action) => send({ type: "game_action", action }),
+    getHistory: () => state.history,
+  });
+}
+
+async function refreshEraLeaderboard() {
+  try {
+    const res = await fetch("./api/era/leaderboard");
+    if (res.ok) {
+      state.eraSummary = await res.json();
+    }
+  } catch {
+    // ignore transient network failure
+  }
 }
 
 function renderHub() {
@@ -139,6 +254,8 @@ function renderHub() {
   $("leave-room-btn").classList.add("hidden");
   $("room-crumb").classList.add("hidden");
   $("brand-block").classList.remove("hidden");
+  $("copy-link-btn").classList.remove("hidden");
+  $("players-bar").classList.remove("hidden");
   $("start-game-btn").classList.add("hidden");
   $("back-lobby-btn").classList.add("hidden");
   $("topbar-center").innerHTML = "";
@@ -154,29 +271,69 @@ function renderHub() {
       );
       const card = document.createElement("div");
       card.className = "game-card";
-      card.innerHTML = `
-        <h3>${escapeHtml(g.name)}</h3>
-        <p>${escapeHtml(g.tagline)}</p>
-        <div class="game-meta">
-          <span>${g.minPlayers}–${g.maxPlayers} players</span>
-          <div style="display:flex;gap:8px">
-            ${liveMain ? `<button class="btn primary sm join-main-btn">Play Live City (${liveMain.playerCount})</button>` : ""}
-            <button class="btn ${liveMain ? "secondary" : "primary"} sm create-btn">New Room</button>
+
+      if (g.supportsDaily) {
+        const era = state.eraSummary;
+        const myToday = era?.daily?.find((r) => r.playerId === state.playerId);
+        const pNum = era?.puzzleNumber || 1;
+        const finishedCount = era?.dailyStats?.playersFinished || 0;
+        const badgeHtml = myToday
+          ? `<span class="daily-badge-pill done">✓ Daily #${pNum}: ${myToday.totalScore.toLocaleString()}</span>`
+          : `<span class="daily-badge-pill">Daily #${pNum}${finishedCount > 0 ? ` · ${finishedCount} played` : ""}</span>`;
+
+        card.innerHTML = `
+          <div class="game-card-head">
+            <h3>${escapeHtml(g.name)}</h3>
+            ${badgeHtml}
           </div>
-        </div>
-      `;
-      if (liveMain) {
-        card.querySelector(".join-main-btn").addEventListener("click", () => {
-          send({ type: "join_room", code: "MAIN", playerName: nameInput.value });
+          <p>${escapeHtml(g.tagline)}</p>
+          <div class="game-meta">
+            <span>Solo Daily · 1–${g.maxPlayers} Versus</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn era-gold-btn sm play-daily-btn">${myToday ? "View Daily" : "Play Daily"}</button>
+              <button class="btn secondary sm play-practice-btn">Practice</button>
+              <button class="btn ghost sm create-btn">Live Room</button>
+            </div>
+          </div>
+        `;
+        card.querySelector(".play-daily-btn").addEventListener("click", () => {
+          openStandaloneGame(g.id, "daily");
+        });
+        card.querySelector(".play-practice-btn").addEventListener("click", () => {
+          openStandaloneGame(g.id, "practice");
+        });
+        card.querySelector(".create-btn").addEventListener("click", () => {
+          send({
+            type: "create_room",
+            gameId: g.id,
+            playerName: nameInput.value,
+          });
+        });
+      } else {
+        card.innerHTML = `
+          <h3>${escapeHtml(g.name)}</h3>
+          <p>${escapeHtml(g.tagline)}</p>
+          <div class="game-meta">
+            <span>${g.minPlayers}–${g.maxPlayers} players</span>
+            <div style="display:flex;gap:8px">
+              ${liveMain ? `<button class="btn primary sm join-main-btn">Play Live City (${liveMain.playerCount})</button>` : ""}
+              <button class="btn ${liveMain ? "secondary" : "primary"} sm create-btn">New Room</button>
+            </div>
+          </div>
+        `;
+        if (liveMain) {
+          card.querySelector(".join-main-btn").addEventListener("click", () => {
+            send({ type: "join_room", code: "MAIN", playerName: nameInput.value });
+          });
+        }
+        card.querySelector(".create-btn").addEventListener("click", () => {
+          send({
+            type: "create_room",
+            gameId: g.id,
+            playerName: nameInput.value,
+          });
         });
       }
-      card.querySelector(".create-btn").addEventListener("click", () => {
-        send({
-          type: "create_room",
-          gameId: g.id,
-          playerName: nameInput.value,
-        });
-      });
       grid.appendChild(card);
     }
   }
@@ -207,7 +364,90 @@ function renderHistory() {
   const lbEl = $("hub-leaderboard");
   const recEl = $("hub-recent-matches");
   const totEl = $("history-totals");
+  const leftTitle = $("hub-lb-left-title");
+  const rightTitle = $("hub-lb-right-title");
   if (!lbEl || !recEl) return;
+
+  document.querySelectorAll("#hub-lb-tabs .hub-lb-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lb === state.hubLbTab);
+  });
+
+  if (state.hubLbTab === "era") {
+    const era = state.eraSummary || { puzzleNumber: 1, dateKey: "", daily: [], allTime: [], dailyStats: { playersFinished: 0, avgScore: 0 } };
+    if (leftTitle) leftTitle.textContent = `Today's Era Daily #${era.puzzleNumber || 1}${era.dateKey ? ` (${era.dateKey})` : ""}`;
+    if (rightTitle) rightTitle.textContent = "All-Time Era Leaderboard";
+    if (totEl) {
+      const n = era.dailyStats?.playersFinished || 0;
+      totEl.textContent = n === 0
+        ? `${era.catalogSize || 120} historical events · Be first today`
+        : `${n} finished today · Avg ${era.dailyStats.avgScore.toLocaleString()} / 5,000`;
+    }
+
+    const dailyRows = era.daily || [];
+    if (dailyRows.length === 0) {
+      lbEl.innerHTML = `<div class="muted" style="font-size:0.82rem">No scores yet for Daily #${era.puzzleNumber || 1}. Play Era Daily to set the mark!</div>`;
+    } else {
+      lbEl.innerHTML = `
+        <table class="hist-tbl">
+          <thead>
+            <tr><th>#</th><th>Player</th><th>Rounds</th><th class="hist-num">Score</th><th class="hist-num">Avg Err</th></tr>
+          </thead>
+          <tbody>
+            ${dailyRows
+              .slice(0, 10)
+              .map(
+                (r, i) => `
+                  <tr class="${r.playerId === state.playerId ? "me" : ""}">
+                    <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
+                    <td><strong>${escapeHtml(r.name)}</strong></td>
+                    <td class="era-lb-emojis">${(r.emojis || []).join("")}</td>
+                    <td class="hist-num hi" style="color:var(--gold)">${r.totalScore.toLocaleString()}</td>
+                    <td class="hist-num">${Math.round((r.totalDiff || 0) / 5)}y</td>
+                  </tr>
+                `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    const allTimeRows = era.allTime || [];
+    if (allTimeRows.length === 0) {
+      recEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Daily streaks, best scores, and exact hits appear here.</div>`;
+    } else {
+      recEl.innerHTML = `
+        <table class="hist-tbl">
+          <thead>
+            <tr><th>#</th><th>Player</th><th class="hist-num">Best</th><th class="hist-num">Avg</th><th class="hist-num">Days</th><th class="hist-num">Streak</th><th class="hist-num">🎯</th></tr>
+          </thead>
+          <tbody>
+            ${allTimeRows
+              .slice(0, 10)
+              .map(
+                (r, i) => `
+                  <tr class="${r.playerId === state.playerId ? "me" : ""}">
+                    <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
+                    <td><strong>${escapeHtml(r.name)}</strong></td>
+                    <td class="hist-num hi" style="color:var(--gold)">${r.bestScore.toLocaleString()}</td>
+                    <td class="hist-num">${r.avgScore.toLocaleString()}</td>
+                    <td class="hist-num">${r.dailiesPlayed}</td>
+                    <td class="hist-num">${r.currentStreak > 0 ? `🔥${r.currentStreak}` : "—"}</td>
+                    <td class="hist-num">${r.totalExact || 0}</td>
+                  </tr>
+                `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+    }
+    return;
+  }
+
+  // Sprawl tab
+  if (leftTitle) leftTitle.textContent = "Sprawl All-Time Leaderboard";
+  if (rightTitle) rightTitle.textContent = "Recent Sprawl Matches";
 
   const h = state.history || { totals: { matches: 0 }, leaderboard: [], recentMatches: [] };
   const matchesCount = h.totals?.matches || 0;
@@ -337,7 +577,9 @@ async function renderRoom() {
   $("leave-room-btn").classList.remove("hidden");
   $("room-crumb").classList.remove("hidden");
   $("brand-block").classList.add("hidden");
-  updateUrlRoom(room.code);
+  $("copy-link-btn").classList.remove("hidden");
+  $("players-bar").classList.remove("hidden");
+  updateUrlState(room.code, null);
 
   $("room-game-name").textContent = room.gameName;
   $("room-code").textContent = room.code;
@@ -389,6 +631,7 @@ async function renderRoom() {
     state.mountedModule.mount(stage, {
       playerId: state.playerId,
       topbarCenter: $("topbar-center"),
+      showToast,
       sendAction: (action) => send({ type: "game_action", action }),
       getHistory: () => state.history,
     });
@@ -418,7 +661,24 @@ $("copy-link-btn").addEventListener("click", async () => {
 
 $("start-game-btn").addEventListener("click", () => send({ type: "start_game" }));
 $("back-lobby-btn").addEventListener("click", () => send({ type: "return_to_lobby" }));
-$("leave-room-btn").addEventListener("click", () => send({ type: "leave_room" }));
+$("leave-room-btn").addEventListener("click", async () => {
+  if (state.standalone) {
+    unmountGame();
+    state.standalone = null;
+    updateUrlState(null, null);
+    await refreshEraLeaderboard();
+    renderHub();
+    return;
+  }
+  send({ type: "leave_room" });
+});
+
+document.querySelectorAll("#hub-lb-tabs .hub-lb-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.hubLbTab = btn.dataset.lb;
+    renderHistory();
+  });
+});
 
 function escapeHtml(str) {
   return String(str)

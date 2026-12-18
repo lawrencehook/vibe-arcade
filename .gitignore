@@ -3,5 +3,5 @@ node_modules/
 .env.*
 .DS_Store
 *.log
-data/
+/data/
 scripts/.turn-match.json

@@ -6,6 +6,14 @@ import express from "express";
 import { WebSocketServer } from "ws";
 import { getGame, getGameList } from "./games/index.js";
 import { recordMatch, getHistorySummary } from "./history.js";
+import {
+  getDailyState,
+  submitDailyGuess,
+  startPracticeRun,
+  submitPracticeGuess,
+  getEraLeaderboard,
+  updatePlayerName,
+} from "./era-daily.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -14,6 +22,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 
 const app = express();
+app.use(express.json({ limit: "32kb" }));
 app.use(express.static(PUBLIC_DIR));
 
 app.get("/health", (_req, res) => {
@@ -27,6 +36,53 @@ app.get("/api/games", (_req, res) => {
 app.get("/api/history", (req, res) => {
   const gameId = req.query.game ? String(req.query.game) : null;
   res.json(getHistorySummary(gameId));
+});
+
+app.get("/api/era/daily", (req, res) => {
+  const pid = req.query.pid ? String(req.query.pid) : "";
+  const name = req.query.name ? String(req.query.name) : "";
+  const date = req.query.date ? String(req.query.date) : null;
+  res.json(getDailyState(pid, name, date));
+});
+
+app.post("/api/era/daily/guess", (req, res) => {
+  const result = submitDailyGuess(req.body || {});
+  if (result.error) {
+    return res.status(400).json(result);
+  }
+  if (result.justCompleted) {
+    broadcastEraLeaderboard();
+  }
+  res.json(result);
+});
+
+app.post("/api/era/practice/start", (req, res) => {
+  const pid = req.body?.playerId ? String(req.body.playerId) : "";
+  res.json(startPracticeRun(pid));
+});
+
+app.post("/api/era/practice/guess", (req, res) => {
+  const result = submitPracticeGuess(req.body || {});
+  if (result.error) {
+    return res.status(400).json(result);
+  }
+  res.json(result);
+});
+
+app.get("/api/era/leaderboard", (req, res) => {
+  const date = req.query.date ? String(req.query.date) : undefined;
+  res.json(getEraLeaderboard(date));
+});
+
+app.post("/api/era/profile", (req, res) => {
+  const result = updatePlayerName(req.body?.playerId, req.body?.playerName);
+  if (result.error) {
+    return res.status(400).json(result);
+  }
+  if (result.updatedCount > 0) {
+    broadcastEraLeaderboard();
+  }
+  res.json(result);
 });
 
 const server = http.createServer(app);
@@ -87,6 +143,16 @@ function broadcastLobby() {
 
 function broadcastHistory() {
   const payload = { type: "history_updated", history: getHistorySummary() };
+  for (const ws of clients.keys()) {
+    send(ws, payload);
+  }
+}
+
+function broadcastEraLeaderboard() {
+  const payload = {
+    type: "era_leaderboard_updated",
+    eraLeaderboard: getEraLeaderboard(),
+  };
   for (const ws of clients.keys()) {
     send(ws, payload);
   }
@@ -249,6 +315,7 @@ wss.on("connection", (ws, req) => {
     games: getGameList(),
     rooms: getLobbyRooms(),
     history: getHistorySummary(),
+    eraLeaderboard: getEraLeaderboard(),
   });
 
   ws.on("message", (raw) => {

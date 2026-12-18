@@ -43,7 +43,8 @@
           <h1>Vibe Arcade</h1>
         </div>
         <div class="identity-inline">
-          <input id="player-name" type="text" maxlength="20" placeholder="Nickname" />
+          <label for="player-name">Display name</label>
+          <input id="player-name" type="text" maxlength="20" placeholder="Your name…" />
         </div>
       </section>
 
@@ -63,16 +64,22 @@
       <div id="rooms-list" class="rooms-list"></div>
 
       <div class="section-header" style="margin-top:28px">
-        <h2>Results &amp; Leaderboard</h2>
-        <span class="muted" id="history-totals">0 matches</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <h2>Results &amp; Leaderboard</h2>
+          <div class="hub-lb-tabs" id="hub-lb-tabs">
+            <button class="hub-lb-tab active" data-lb="era">Era Daily</button>
+            <button class="hub-lb-tab" data-lb="sprawl">Sprawl</button>
+          </div>
+        </div>
+        <span class="muted" id="history-totals"></span>
       </div>
       <div class="history-grid">
         <div class="panel history-card">
-          <div class="history-card-title">All-Time Leaderboard</div>
+          <div class="history-card-title" id="hub-lb-left-title">Today's Era Daily</div>
           <div id="hub-leaderboard"></div>
         </div>
         <div class="panel history-card">
-          <div class="history-card-title">Recent Matches</div>
+          <div class="history-card-title" id="hub-lb-right-title">All-Time Era Leaderboard</div>
           <div id="hub-recent-matches"></div>
         </div>
       </div>

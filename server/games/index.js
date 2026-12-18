@@ -1,4 +1,5 @@
 import { sprawlGame } from "./sprawl.js";
+import { eraGame } from "./era.js";
 
 export const GAMES = new Map();
 
@@ -18,7 +19,9 @@ export function getGameList() {
     minPlayers: g.minPlayers,
     maxPlayers: g.maxPlayers,
     dropIn: Boolean(g.dropIn),
+    supportsDaily: Boolean(g.supportsDaily),
   }));
 }
 
+registerGame(eraGame);
 registerGame(sprawlGame);
