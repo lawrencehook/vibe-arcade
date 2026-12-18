@@ -125,11 +125,15 @@ export function createClient() {
   let goalLabelEl = null;
   let podiumEl = null;
   let rulesModalEl = null;
+  let historyModalEl = null;
   let starAlertEl = null;
   let botBtnEl = null;
   let diffBtnEl = null;
   let muteBtnEl = null;
   let helpBtnEl = null;
+  let historyBtnEl = null;
+  let latestHistory = null;
+  let showBotsInHistory = false;
   let chargePipsEl = null;
   let hudClockEl = null;
   let hudGoalEl = null;
@@ -881,12 +885,16 @@ export function createClient() {
         ${topSourceHtml}
         <div class="podium-actions">
           <button id="podium-next-btn" class="btn primary">Next Round</button>
+          <button id="podium-history-btn" class="btn secondary sm" title="View all-time results">🏆 History</button>
           <span class="muted">Auto-starting in ${gs.podiumSecondsLeft}s</span>
         </div>
       </div>
     `;
     podiumEl.querySelector("#podium-next-btn")?.addEventListener("click", () => {
       sendAction({ type: "next_round" });
+    });
+    podiumEl.querySelector("#podium-history-btn")?.addEventListener("click", () => {
+      toggleHistory(true);
     });
   }
 
@@ -1603,18 +1611,129 @@ export function createClient() {
     sendAction({ type: "place", x: cell.x, y: cell.y, tool });
   }
 
+  function formatAgo(iso) {
+    if (!iso) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (diffSec < 60) return "just now";
+    const m = Math.floor(diffSec / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  }
+
+  function renderHistoryModal() {
+    if (!historyModalEl) return;
+    const h = latestHistory || { totals: { matches: 0, humanWins: 0 }, leaderboard: [], recentMatches: [] };
+    const lbWrap = historyModalEl.querySelector("#sprawl-hist-lb");
+    const recWrap = historyModalEl.querySelector("#sprawl-hist-recent");
+    const badge = historyModalEl.querySelector("#sprawl-hist-badge");
+    const toggleBtn = historyModalEl.querySelector("#sprawl-hist-bots");
+    if (!lbWrap || !recWrap) return;
+
+    const total = h.totals?.matches || 0;
+    if (badge) badge.textContent = `${total} match${total === 1 ? "" : "es"}`;
+    if (toggleBtn) toggleBtn.textContent = showBotsInHistory ? "All (+🤖)" : "Humans only";
+
+    const players = (h.leaderboard || []).filter((p) => showBotsInHistory || !p.isBot);
+    if (players.length === 0) {
+      lbWrap.innerHTML = `<div class="ev-empty" style="padding:10px 2px">Finish a match to record your first entry.</div>`;
+    } else {
+      lbWrap.innerHTML = `
+        <table class="rules-tbl">
+          <thead>
+            <tr><th>#</th><th>Player</th><th>W–L</th><th>Best</th><th>Avg</th><th>✦</th><th>★</th></tr>
+          </thead>
+          <tbody>
+            ${players
+              .slice(0, 8)
+              .map(
+                (p, i) => `
+                  <tr class="${p.id === playerId ? "me-row" : ""}">
+                    <td>${i === 0 ? "👑" : i + 1}</td>
+                    <td class="col-k"><span class="player-swatch" style="display:inline-block;vertical-align:middle;margin-right:5px;background:${p.color || "#60a5fa"}"></span>${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.apexWins ? ` <span style="color:#fbbf24">⚡${p.apexWins}</span>` : ""}</td>
+                    <td class="col-n">${p.wins}–${Math.max(0, p.games - p.wins)}</td>
+                    <td class="col-n gold">${p.bestScore}</td>
+                    <td class="col-n">${p.avgScore}</td>
+                    <td class="col-n">${p.citadels || 0}</td>
+                    <td class="col-n">${p.stars || 0}</td>
+                  </tr>
+                `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    const matches = h.recentMatches || [];
+    if (matches.length === 0) {
+      recWrap.innerHTML = `<div class="ev-empty" style="padding:10px 2px">No saved matches yet.</div>`;
+    } else {
+      recWrap.innerHTML = `
+        <table class="rules-tbl">
+          <thead>
+            <tr><th>Winner</th><th>Score</th><th>AI</th><th>Time</th><th>When</th></tr>
+          </thead>
+          <tbody>
+            ${matches
+              .slice(0, 8)
+              .map((m) => {
+                const w = m.winner;
+                const diff = m.aiDifficulty || "normal";
+                return `
+                  <tr>
+                    <td class="col-k"><span class="player-swatch" style="display:inline-block;vertical-align:middle;margin-right:5px;background:${w?.color || "#fbbf24"}"></span>${escapeHtml(w?.name || "Draw")}${w?.isBot ? " 🤖" : ""}</td>
+                    <td class="col-n gold">${w?.score ?? 0}</td>
+                    <td><span class="hist-diff ${diff}">${diff}</span></td>
+                    <td class="col-n">${formatClock(m.durationSec)}</td>
+                    <td style="color:#94a3b8;white-space:nowrap">${formatAgo(m.finishedAt)}</td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      `;
+    }
+  }
+
   function toggleRules(force = null) {
     if (!rulesModalEl) return;
     const isHidden = rulesModalEl.classList.contains("hidden");
     const show = force === null ? isHidden : Boolean(force);
+    if (show) toggleHistory(false);
     rulesModalEl.classList.toggle("hidden", !show);
     if (helpBtnEl) helpBtnEl.classList.toggle("active", show);
+  }
+
+  function toggleHistory(force = null) {
+    if (!historyModalEl) return;
+    const isHidden = historyModalEl.classList.contains("hidden");
+    const show = force === null ? isHidden : Boolean(force);
+    if (show) {
+      if (rulesModalEl) rulesModalEl.classList.add("hidden");
+      if (helpBtnEl) helpBtnEl.classList.remove("active");
+      renderHistoryModal();
+      fetch("./api/history?game=sprawl")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data) {
+            latestHistory = data;
+            renderHistoryModal();
+          }
+        })
+        .catch(() => {});
+    }
+    historyModalEl.classList.toggle("hidden", !show);
+    if (historyBtnEl) historyBtnEl.classList.toggle("active", show);
   }
 
   function onKeyDown(e) {
     if (document.activeElement?.tagName === "INPUT") return;
     if (e.key === "Escape") {
       toggleRules(false);
+      toggleHistory(false);
       return;
     }
     if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
@@ -1635,6 +1754,7 @@ export function createClient() {
       topbarCenter = ctx.topbarCenter;
       sendAction = ctx.sendAction;
       playerId = ctx.playerId;
+      latestHistory = typeof ctx.getHistory === "function" ? ctx.getHistory() : null;
 
       if (!document.getElementById("sprawl-styles")) {
         const style = document.createElement("style");
@@ -1694,7 +1814,7 @@ export function createClient() {
           .help-btn { font-weight: 700; min-width: 28px; }
           .help-btn.active { color: #38bdf8; border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.12); }
           .rules-overlay { position: absolute; inset: 0; background: rgba(8, 12, 18, 0.74); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 35; padding: 16px; }
-          .rules-card { width: 100%; max-width: 760px; max-height: calc(100vh - 88px); overflow-y: auto; color-scheme: dark; background: #131a25; border: 1px solid #334155; border-radius: 14px; padding: 16px 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); color: #e2e8f0; }
+          .rules-card { width: 100%; max-width: 800px; max-height: calc(100vh - 84px); overflow-y: auto; color-scheme: dark; background: #131a25; border: 1px solid #334155; border-radius: 14px; padding: 16px 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); color: #e2e8f0; }
           .rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #1e293b; }
           .rules-title { display: flex; align-items: center; gap: 10px; }
           .rules-title h3 { margin: 0; font-size: 0.98rem; letter-spacing: -0.01em; }
@@ -1703,14 +1823,20 @@ export function createClient() {
           .rules-close:hover { color: #f8fafc; border-color: #64748b; }
           .rules-sec { margin-bottom: 10px; }
           .rules-sec-title { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.09em; color: #64748b; font-weight: 700; margin-bottom: 5px; }
-          .rules-list { display: flex; flex-direction: column; gap: 4px; font-size: 0.79rem; line-height: 1.3; }
-          .rules-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border-radius: 7px; background: rgba(255,255,255,0.025); }
-          .rules-key { font-weight: 700; color: #f8fafc; min-width: 104px; flex-shrink: 0; }
-          .rules-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: 0.76rem; line-height: 1.3; }
-          @media (max-width: 720px) { .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-          @media (max-width: 520px) { .rules-grid { grid-template-columns: 1fr; } }
-          .rules-box { padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid #1e293b; }
-          .rules-box strong { color: #f8fafc; }
+          .rules-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+          @media (max-width: 720px) { .rules-two-col { grid-template-columns: 1fr; } }
+          .rules-tbl { width: 100%; border-collapse: collapse; font-size: 0.76rem; line-height: 1.3; background: rgba(255,255,255,0.02); border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
+          .rules-tbl th { text-align: left; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; background: rgba(15, 21, 32, 0.85); padding: 5px 8px; border-bottom: 1px solid #1e293b; font-weight: 700; }
+          .rules-tbl td { padding: 5px 8px; border-bottom: 1px solid rgba(30, 41, 59, 0.65); vertical-align: top; color: #cbd5e1; }
+          .rules-tbl tr:last-child td { border-bottom: none; }
+          .rules-tbl tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+          .rules-tbl tr.me-row td { background: rgba(96, 165, 250, 0.14); }
+          .rules-tbl .col-k { font-weight: 700; color: #f8fafc; white-space: nowrap; }
+          .rules-tbl .col-n { font-weight: 700; color: #f8fafc; white-space: nowrap; font-variant-numeric: tabular-nums; }
+          .rules-tbl .col-n.pos { color: #34d399; }
+          .rules-tbl .col-n.gold { color: #fde047; }
+          .rules-tbl .col-n.warn { color: #fb923c; }
+          .rules-tbl kbd { font-family: ui-monospace, monospace; font-size: 0.69rem; color: #cbd5e1; background: rgba(0,0,0,0.35); border: 1px solid #263246; border-radius: 4px; padding: 1px 4px; }
           .rules-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #1e293b; font-size: 0.74rem; color: #8b9bb4; flex-wrap: wrap; }
           .rules-foot a { color: #60a5fa; text-decoration: none; font-weight: 600; }
           .rules-foot a:hover { text-decoration: underline; }
@@ -1760,6 +1886,7 @@ export function createClient() {
           <button id="sprawl-bot-btn" class="btn-icon" title="Invite an AI neighbor">+🤖</button>
           <button id="sprawl-diff-btn" class="btn-icon diff-pill diff-normal" title="Switch AI difficulty">AI: Normal</button>
           <button id="sprawl-mute-btn" class="btn-icon" title="Toggle sound">${sfx.muted ? "🔇" : "🔊"}</button>
+          <button id="sprawl-history-btn" class="btn-icon help-btn" title="Results & Leaderboard">🏆</button>
           <button id="sprawl-help-btn" class="btn-icon help-btn" title="Quick Rules (?)">?</button>
         </div>
       `;
@@ -1770,10 +1897,12 @@ export function createClient() {
       botBtnEl = topbarCenter.querySelector("#sprawl-bot-btn");
       diffBtnEl = topbarCenter.querySelector("#sprawl-diff-btn");
       muteBtnEl = topbarCenter.querySelector("#sprawl-mute-btn");
+      historyBtnEl = topbarCenter.querySelector("#sprawl-history-btn");
       helpBtnEl = topbarCenter.querySelector("#sprawl-help-btn");
 
       botBtnEl.addEventListener("click", () => sendAction({ type: "toggle_bot" }));
       diffBtnEl.addEventListener("click", () => sendAction({ type: "set_difficulty" }));
+      historyBtnEl.addEventListener("click", () => toggleHistory());
       helpBtnEl.addEventListener("click", () => toggleRules());
       muteBtnEl.addEventListener("click", () => {
         sfx.muted = !sfx.muted;
@@ -1797,40 +1926,86 @@ export function createClient() {
                 </div>
 
                 <div class="rules-sec">
-                  <div class="rules-sec-title">Start &amp; Tools (expand orthogonally from stable tiles)</div>
-                  <div class="rules-list">
-                    <div class="rules-row"><span class="rules-key">🏛 Town Hall</span><span>First click on dry land (≥7 tiles from rival Halls) · <strong>+5</strong> (+8 on Ruins).</span></div>
-                    <div class="rules-row"><span class="rules-key" style="color:#38bdf8">■ Build (1)</span><span><strong>+2</strong> by Road (<strong>+2.75</strong> bloomed) · 2×2 by Road → <strong>✦ Citadel (+16/+20)</strong> · Water edge → <strong>≈ Pier (+1, auto-cools)</strong>.</span></div>
-                    <div class="rules-row"><span class="rules-key" style="color:#94a3b8">■ Road (2)</span><span><strong>+0.5</strong> land / <strong>+2</strong> water Bridge · Powers Builds &amp; claims <strong>🤝 Trade</strong>, <strong>★ Stars</strong>, <strong>⚑ Free Towns</strong>.</span></div>
-                    <div class="rules-row"><span class="rules-key" style="color:#34d399">■ Bloom (3)</span><span><strong>+2</strong> grass / <strong>+3</strong> fertile · Cools heat, boosts nearby Builds &amp; adds <strong>+4 reach</strong> · Chains Ruins.</span></div>
-                    <div class="rules-row"><span class="rules-key">🖱 Right-Click</span><span>Free Demolish · Cutting an active Trade border costs <strong>1 charge</strong> + <strong>9s embargo</strong>.</span></div>
-                  </div>
+                  <div class="rules-sec-title">Tools &amp; Tile Scoring (expand orthogonally from stable tiles)</div>
+                  <table class="rules-tbl">
+                    <thead>
+                      <tr><th>Action</th><th>Key</th><th>Points</th><th>Notes</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td class="col-k">🏛 Town Hall</td><td>1st click</td><td class="col-n gold">+5</td><td>Dry land, ≥7 tiles from rival Halls (+8 if founded on Ruins).</td></tr>
+                      <tr><td class="col-k" style="color:#38bdf8">■ Build</td><td><kbd>1</kbd></td><td class="col-n pos">+2 / +2.75</td><td>By Road (normal / bloomed) · +0.5 roadless · Water edge = <strong>≈ Pier +1</strong> (auto-cools).</td></tr>
+                      <tr><td class="col-k" style="color:#94a3b8">■ Road</td><td><kbd>2</kbd></td><td class="col-n">+0.5 / +2</td><td>Land / water Bridge · Powers Builds &amp; Citadels · Claims Trade, Stars &amp; Free Towns.</td></tr>
+                      <tr><td class="col-k" style="color:#34d399">■ Bloom</td><td><kbd>3</kbd></td><td class="col-n pos">+2 / +3</td><td>Grass / fertile (by own Build; +0.5 solo) · Cools, boosts, +4 reach · Chains Ruins.</td></tr>
+                      <tr><td class="col-k">🖱 Demolish</td><td>R-Click</td><td class="col-n">Free</td><td>Clears own non-Hall tile · Cutting active Trade border = <strong>1 chg + 9s embargo</strong>.</td></tr>
+                    </tbody>
+                  </table>
                 </div>
 
-                <div class="rules-sec">
-                  <div class="rules-sec-title">Big Point Swings</div>
-                  <div class="rules-grid">
-                    <div class="rules-box"><strong>✦ Citadel (+16 / +20)</strong><br/>2×2 Builds touching your Road/Hall (+2 reach). <em>Never touch two of your own Citadels!</em></div>
-                    <div class="rules-box"><strong>🤝 Trade Link (+15)</strong><br/>Touch rival Road/Hall: +15 active, <strong>+3 every 9s</strong> (gold caravans) &amp; faster charges.</div>
-                    <div class="rules-box"><strong>★ Starfall (+20)</strong><br/>Connect Road: +20 + full <strong>5/5 refill</strong> + faster charges (tie: +12 &amp; +3 chg each).</div>
-                    <div class="rules-box"><strong>⚑ Free Town (+15)</strong><br/>Connect Road: +15 + new <strong>Outpost</strong> hub + 2 chg (rejoining own secession = +0).</div>
-                    <div class="rules-box"><strong>✦ Ruins (FREE +3)</strong><br/><strong>0 charges</strong> (works at 0/5) + 3 salvage with any tool. Bloom reclaims adjacent Ruins too.</div>
-                    <div class="rules-box"><strong>Hover Everything</strong><br/>Hover any tile for exact point math; hover your <strong>Score / 200 👑</strong> for a full receipt.</div>
+                <div class="rules-two-col">
+                  <div>
+                    <div class="rules-sec-title">Big Point Swings</div>
+                    <table class="rules-tbl">
+                      <thead>
+                        <tr><th>Objective</th><th>Pts</th><th>Bonus / Rule</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td class="col-k">✦ Citadel</td><td class="col-n gold">+16 / +20</td><td>2×2 Builds by Road (+2 reach). <em>Don't touch own Citadels.</em></td></tr>
+                        <tr><td class="col-k">🤝 Trade Link</td><td class="col-n gold">+15</td><td>Touch rival Road: <strong>+3</strong>/9s (gold caravans), faster chg.</td></tr>
+                        <tr><td class="col-k">★ Starfall</td><td class="col-n gold">+20</td><td>Road claims + 5/5 refill + speed (tie: +12 &amp; +3 chg).</td></tr>
+                        <tr><td class="col-k">⚑ Free Town</td><td class="col-n gold">+15</td><td>Road claims + Outpost hub + 2 chg (own = +0).</td></tr>
+                        <tr><td class="col-k">✦ Ruins</td><td class="col-n pos">+3</td><td><strong>FREE (0 chg, works at 0/5)</strong> with any tool.</td></tr>
+                      </tbody>
+                    </table>
                   </div>
-                </div>
 
-                <div class="rules-sec" style="margin-bottom:0">
-                  <div class="rules-sec-title">Watch Out For</div>
-                  <div class="rules-grid">
-                    <div class="rules-box"><strong style="color:#fb923c">🔥 Overheat (-3)</strong><br/>3+ own adj. Builds (no Water/Bloom) or touching own Citadels spark after 3 ticks.</div>
-                    <div class="rules-box"><strong style="color:#c084fc">⚠ Decay (0 pts)</strong><br/>Past reach (Build 6 · Citadel 8 · Road 18, +4 w/ Bloom) scores 0 &amp; secedes in 4 ticks.</div>
-                    <div class="rules-box"><strong style="color:#f59e0b">⚡ Gridlock</strong><br/>4+ roadless Builds slow your charge recharge (orange pips).</div>
+                  <div>
+                    <div class="rules-sec-title">Limits &amp; Hazards</div>
+                    <table class="rules-tbl">
+                      <thead>
+                        <tr><th>Rule</th><th>Limit</th><th>Effect</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td class="col-k">📏 Reach</td><td class="col-n">6 / 8 / 18</td><td>Build / Citadel / Road (+4 inside Bloom reach).</td></tr>
+                        <tr><td class="col-k">🌿 Bloom Zone</td><td class="col-n">r1→2 / r2→3</td><td>Cool→Reach radius on grass / fertile land.</td></tr>
+                        <tr><td class="col-k" style="color:#fb923c">🔥 Overheat</td><td class="col-n warn">3 ticks</td><td>≥3 uncooled Builds or touching own Citadels → Ruins (<strong>-3</strong>).</td></tr>
+                        <tr><td class="col-k" style="color:#c084fc">⚠ Decay</td><td class="col-n">4 ticks</td><td>Unstable scores <strong>0</strong> → ≥2 Builds secede into Free Town.</td></tr>
+                        <tr><td class="col-k" style="color:#f59e0b">⚡ Gridlock</td><td class="col-n warn">≥4 builds</td><td>Roadless Builds slow charge speed (orange pips).</td></tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
 
                 <div class="rules-foot">
-                  <span>Tiebreak: Score → ✦ Citadels → Tiles · Press <kbd>?</kbd> or <kbd>Esc</kbd></span>
+                  <span>Tiebreak: Score → ✦ Citadels → Tiles · Hover tiles or Score for exact math · <kbd>?</kbd> / <kbd>Esc</kbd></span>
                   <a href="https://github.com/lawrencehook/vibe-arcade/blob/main/RULEBOOK.md" target="_blank" rel="noopener">Full Rulebook ↗</a>
+                </div>
+              </div>
+            </div>
+            <div id="sprawl-history-modal" class="rules-overlay hidden">
+              <div class="rules-card">
+                <div class="rules-head">
+                  <div class="rules-title">
+                    <h3>Sprawl · Results &amp; Leaderboard</h3>
+                    <span id="sprawl-hist-badge" class="rules-badge">0 matches</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <button id="sprawl-hist-bots" class="btn ghost sm" style="font-size:0.74rem;padding:3px 8px">Humans only</button>
+                    <button id="sprawl-hist-close" class="rules-close" title="Close (Esc)">×</button>
+                  </div>
+                </div>
+                <div class="rules-two-col">
+                  <div>
+                    <div class="rules-sec-title">All-Time Leaderboard</div>
+                    <div id="sprawl-hist-lb"></div>
+                  </div>
+                  <div>
+                    <div class="rules-sec-title">Recent Matches</div>
+                    <div id="sprawl-hist-recent"></div>
+                  </div>
+                </div>
+                <div class="rules-foot">
+                  <span>Saved automatically whenever a round finishes with at least one active player</span>
+                  <span>Press <kbd>Esc</kbd> to close</span>
                 </div>
               </div>
             </div>
@@ -1859,11 +2034,20 @@ export function createClient() {
 
       podiumEl = root.querySelector("#sprawl-podium");
       rulesModalEl = root.querySelector("#sprawl-rules-modal");
+      historyModalEl = root.querySelector("#sprawl-history-modal");
       starAlertEl = root.querySelector("#sprawl-star-alert");
       rulesModalEl.addEventListener("click", (ev) => {
         if (ev.target === rulesModalEl) toggleRules(false);
       });
       rulesModalEl.querySelector("#sprawl-rules-close")?.addEventListener("click", () => toggleRules(false));
+      historyModalEl.addEventListener("click", (ev) => {
+        if (ev.target === historyModalEl) toggleHistory(false);
+      });
+      historyModalEl.querySelector("#sprawl-hist-close")?.addEventListener("click", () => toggleHistory(false));
+      historyModalEl.querySelector("#sprawl-hist-bots")?.addEventListener("click", () => {
+        showBotsInHistory = !showBotsInHistory;
+        renderHistoryModal();
+      });
       goalLabelEl = root.querySelector("#sprawl-goal-label");
       toolbarEl = root.querySelector("#sprawl-tools");
       canvas = root.querySelector("#sprawl-canvas");
@@ -1954,6 +2138,13 @@ export function createClient() {
             born: performance.now(),
           });
         }
+      }
+    },
+
+    onHistory(history) {
+      latestHistory = history;
+      if (historyModalEl && !historyModalEl.classList.contains("hidden")) {
+        renderHistoryModal();
       }
     },
 

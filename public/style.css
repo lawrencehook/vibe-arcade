@@ -363,6 +363,144 @@ input[type="text"]:focus {
   padding: 16px;
 }
 
+/* Hub Results & Leaderboard */
+.history-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 780px) {
+  .history-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.history-card {
+  padding: 14px 16px;
+}
+
+.history-card-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.hist-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.hist-tbl th {
+  text-align: left;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hist-tbl td {
+  padding: 6px;
+  border-bottom: 1px solid rgba(38, 50, 70, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-tbl tr:last-child td {
+  border-bottom: none;
+}
+
+.hist-tbl tr.me td {
+  background: rgba(96, 165, 250, 0.1);
+}
+
+.hist-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.hist-num {
+  text-align: right;
+  color: var(--muted);
+}
+
+.hist-num.hi {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hist-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hist-match {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(38, 50, 70, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hist-match-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.hist-winner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.hist-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.hist-diff {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.68rem;
+  border: 1px solid var(--border);
+}
+
+.hist-diff.chill { color: #34d399; border-color: rgba(52, 211, 153, 0.4); }
+.hist-diff.normal { color: #60a5fa; border-color: rgba(96, 165, 250, 0.4); }
+.hist-diff.apex { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+
+.hist-runners {
+  font-size: 0.75rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Full-viewport Game Shell */
 .room-shell {
   height: calc(100vh - 52px);

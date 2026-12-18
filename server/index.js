@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { WebSocketServer } from "ws";
 import { getGame, getGameList } from "./games/index.js";
+import { recordMatch, getHistorySummary } from "./history.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -21,6 +22,11 @@ app.get("/health", (_req, res) => {
 
 app.get("/api/games", (_req, res) => {
   res.json({ games: getGameList() });
+});
+
+app.get("/api/history", (req, res) => {
+  const gameId = req.query.game ? String(req.query.game) : null;
+  res.json(getHistorySummary(gameId));
 });
 
 const server = http.createServer(app);
@@ -79,6 +85,13 @@ function broadcastLobby() {
   }
 }
 
+function broadcastHistory() {
+  const payload = { type: "history_updated", history: getHistorySummary() };
+  for (const ws of clients.keys()) {
+    send(ws, payload);
+  }
+}
+
 function roomHelpers(room) {
   return {
     broadcastRoom: () => broadcastRoomState(room),
@@ -86,6 +99,16 @@ function roomHelpers(room) {
       for (const p of room.players) {
         send(p.ws, { type: "game_event", event });
       }
+    },
+    recordMatch: (entry) => {
+      const saved = recordMatch({
+        ...entry,
+        gameId: room.gameId,
+        gameName: room.game.name,
+        roomCode: room.code,
+      });
+      if (saved) broadcastHistory();
+      return saved;
     },
     endGame: (summary = null) => {
       room.status = "finished";
@@ -225,6 +248,7 @@ wss.on("connection", (ws, req) => {
     playerId: client.id,
     games: getGameList(),
     rooms: getLobbyRooms(),
+    history: getHistorySummary(),
   });
 
   ws.on("message", (raw) => {

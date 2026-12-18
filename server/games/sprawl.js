@@ -254,6 +254,8 @@ function resetRoundState(room, rng = Math.random, now = Date.now()) {
     winner: null,
     winReason: null,
     winTiebreak: null,
+    matchRecorded: false,
+    matchSaved: false,
     width: GRID_W,
     height: GRID_H,
     terrain,
@@ -804,7 +806,13 @@ function finishRound(state, winner, reason, emitEvent) {
   if (state.phase === "podium") return;
   state.phase = "podium";
   state.winner = winner
-    ? { id: winner.id, name: winner.name, color: winner.color, score: winner.score }
+    ? {
+        id: winner.id,
+        name: winner.name,
+        color: winner.color,
+        score: winner.score,
+        isBot: Boolean(winner.isBot),
+      }
     : null;
   state.winReason = reason;
   const runnerUp = state.leaderboard[1];
@@ -1637,6 +1645,24 @@ export function stepSimulationTick(room, emitEvent = null, now = Date.now(), rng
   return changed;
 }
 
+function maybeRecordFinishedMatch(room, helpers) {
+  const state = room.state;
+  if (!state || state.phase !== "podium" || state.matchRecorded) return;
+  state.matchRecorded = true;
+  if (typeof helpers?.recordMatch !== "function") return;
+  const elapsedTicks = Math.max(1, ROUND_DURATION_TICKS - state.ticksRemaining);
+  const saved = helpers.recordMatch({
+    round: state.round,
+    durationSec: Math.round((elapsedTicks * TICK_MS) / 1000),
+    aiDifficulty: state.aiDifficulty || "normal",
+    winReason: state.winReason || "score",
+    winTiebreak: state.winTiebreak || null,
+    winner: state.winner,
+    standings: state.leaderboard,
+  });
+  state.matchSaved = Boolean(saved);
+}
+
 export const sprawlGame = {
   id: "sprawl",
   name: "Sprawl",
@@ -1727,6 +1753,7 @@ export const sprawlGame = {
       state.pauseReason = null;
     }
     const changed = stepSimulationTick(room, (ev) => helpers.broadcastEvent(ev), now);
+    if (state.phase === "podium") maybeRecordFinishedMatch(room, helpers);
     if (changed) helpers.broadcastRoom();
   },
 
@@ -1781,6 +1808,7 @@ export const sprawlGame = {
             b.lastChargeAt = now;
           }
         }
+        if (state.phase === "podium") maybeRecordFinishedMatch(room, helpers);
       }
       if (ok || wasIdlePause) helpers.broadcastRoom();
       return;
@@ -1865,6 +1893,7 @@ export const sprawlGame = {
       winner: state.winner,
       winReason: state.winReason,
       winTiebreak: state.winTiebreak || null,
+      matchSaved: Boolean(state.matchSaved),
       width: state.width,
       height: state.height,
       terrain: state.terrain,

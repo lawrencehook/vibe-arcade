@@ -5,6 +5,8 @@ const state = {
   playerId: null,
   games: [],
   rooms: [],
+  history: { totals: { matches: 0, humanWins: 0, apexHumanWins: 0 }, leaderboard: [], recentMatches: [] },
+  includeBotsOnBoard: false,
   room: null,
   mountedGameId: null,
   mountedModule: null,
@@ -73,6 +75,7 @@ function connect() {
         state.playerId = msg.playerId;
         state.games = msg.games || [];
         state.rooms = msg.rooms || [];
+        if (msg.history) state.history = msg.history;
         renderHub();
 
         const roomParam = new URLSearchParams(location.search).get("room");
@@ -88,6 +91,15 @@ function connect() {
       case "lobby_rooms":
         state.rooms = msg.rooms || [];
         if (!state.room) renderHub();
+        break;
+      case "history_updated":
+        if (msg.history) {
+          state.history = msg.history;
+          if (!state.room) renderHistory();
+          if (state.mountedModule?.onHistory) {
+            state.mountedModule.onHistory(state.history);
+          }
+        }
         break;
       case "room_state":
         state.room = msg.room;
@@ -171,6 +183,115 @@ function renderHub() {
   }
 
   renderRooms();
+  renderHistory();
+}
+
+function formatDuration(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${rem < 10 ? "0" : ""}${rem}`;
+}
+
+function formatAgo(iso) {
+  if (!iso) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return "just now";
+  const m = Math.floor(diffSec / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+function renderHistory() {
+  const lbEl = $("hub-leaderboard");
+  const recEl = $("hub-recent-matches");
+  const totEl = $("history-totals");
+  const toggleBtn = $("hub-bots-toggle");
+  if (!lbEl || !recEl) return;
+
+  const h = state.history || { totals: { matches: 0 }, leaderboard: [], recentMatches: [] };
+  const matchesCount = h.totals?.matches || 0;
+  if (totEl) {
+    const hw = h.totals?.humanWins || 0;
+    totEl.textContent = matchesCount === 0 ? "No matches yet" : `${matchesCount} match${matchesCount === 1 ? "" : "es"} · ${hw} human win${hw === 1 ? "" : "s"}`;
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = state.includeBotsOnBoard ? "All (+🤖)" : "Humans only";
+  }
+
+  const rows = (h.leaderboard || []).filter((p) => state.includeBotsOnBoard || !p.isBot);
+  if (rows.length === 0) {
+    lbEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Finish a match to appear on the leaderboard.</div>`;
+  } else {
+    lbEl.innerHTML = `
+      <table class="hist-tbl">
+        <thead>
+          <tr><th>#</th><th>Player</th><th class="hist-num">W–L</th><th class="hist-num">Best</th><th class="hist-num">Avg</th><th class="hist-num">✦</th><th class="hist-num">★</th></tr>
+        </thead>
+        <tbody>
+          ${rows
+            .slice(0, 10)
+            .map(
+              (p, i) => `
+                <tr class="${p.id === state.playerId ? "me" : ""}">
+                  <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
+                  <td>
+                    <div class="hist-player">
+                      <span class="player-swatch" style="background:${p.color || "#60a5fa"}"></span>
+                      <span>${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.apexWins ? ` <span title="${p.apexWins} Apex win(s)" style="color:#fbbf24;font-size:0.72rem">⚡${p.apexWins}</span>` : ""}</span>
+                    </div>
+                  </td>
+                  <td class="hist-num hi">${p.wins}–${Math.max(0, p.games - p.wins)}</td>
+                  <td class="hist-num hi">${p.bestScore}</td>
+                  <td class="hist-num">${p.avgScore}</td>
+                  <td class="hist-num">${p.citadels || 0}</td>
+                  <td class="hist-num">${p.stars || 0}</td>
+                </tr>
+              `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  const recent = h.recentMatches || [];
+  if (recent.length === 0) {
+    recEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Completed matches will be saved here automatically.</div>`;
+  } else {
+    recEl.innerHTML = `<div class="hist-matches">${recent
+      .slice(0, 6)
+      .map((m) => {
+        const w = m.winner;
+        const runners = (m.standings || [])
+          .filter((s) => s.id !== w?.id)
+          .slice(0, 3)
+          .map((s) => `${escapeHtml(s.name)}${s.isBot ? "🤖" : ""} ${s.score}`)
+          .join(" · ");
+        const diff = m.aiDifficulty || "normal";
+        return `
+          <div class="hist-match">
+            <div class="hist-match-top">
+              <div class="hist-winner">
+                <span>👑</span>
+                <span class="player-swatch" style="background:${w?.color || "#fbbf24"}"></span>
+                <span>${escapeHtml(w?.name || "Draw")}${w?.isBot ? " 🤖" : ""}</span>
+                <span style="color:#fde047">${w?.score ?? 0}</span>
+              </div>
+              <div class="hist-meta">
+                <span class="hist-diff ${diff}">${diff}</span>
+                <span>${formatDuration(m.durationSec)}</span>
+                <span>${formatAgo(m.finishedAt)}</span>
+              </div>
+            </div>
+            ${runners ? `<div class="hist-runners">${runners}${m.winTiebreak ? ` · Tiebreak: ${escapeHtml(m.winTiebreak)}` : ""}</div>` : ""}
+          </div>
+        `;
+      })
+      .join("")}</div>`;
+  }
 }
 
 function renderRooms() {
@@ -274,6 +395,7 @@ async function renderRoom() {
       playerId: state.playerId,
       topbarCenter: $("topbar-center"),
       sendAction: (action) => send({ type: "game_action", action }),
+      getHistory: () => state.history,
     });
   }
 
@@ -302,6 +424,10 @@ $("copy-link-btn").addEventListener("click", async () => {
 $("start-game-btn").addEventListener("click", () => send({ type: "start_game" }));
 $("back-lobby-btn").addEventListener("click", () => send({ type: "return_to_lobby" }));
 $("leave-room-btn").addEventListener("click", () => send({ type: "leave_room" }));
+$("hub-bots-toggle")?.addEventListener("click", () => {
+  state.includeBotsOnBoard = !state.includeBotsOnBoard;
+  renderHistory();
+});
 
 function escapeHtml(str) {
   return String(str)
