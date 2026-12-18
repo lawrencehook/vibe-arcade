@@ -133,7 +133,6 @@ export function createClient() {
   let helpBtnEl = null;
   let historyBtnEl = null;
   let latestHistory = null;
-  let showBotsInHistory = false;
   let chargePipsEl = null;
   let hudClockEl = null;
   let hudGoalEl = null;
@@ -1628,14 +1627,12 @@ export function createClient() {
     const lbWrap = historyModalEl.querySelector("#sprawl-hist-lb");
     const recWrap = historyModalEl.querySelector("#sprawl-hist-recent");
     const badge = historyModalEl.querySelector("#sprawl-hist-badge");
-    const toggleBtn = historyModalEl.querySelector("#sprawl-hist-bots");
     if (!lbWrap || !recWrap) return;
 
     const total = h.totals?.matches || 0;
     if (badge) badge.textContent = `${total} match${total === 1 ? "" : "es"}`;
-    if (toggleBtn) toggleBtn.textContent = showBotsInHistory ? "All (+🤖)" : "Humans only";
 
-    const players = (h.leaderboard || []).filter((p) => showBotsInHistory || !p.isBot);
+    const players = (h.leaderboard || []).filter((p) => !p.isBot);
     if (players.length === 0) {
       lbWrap.innerHTML = `<div class="ev-empty" style="padding:10px 2px">Finish a match to record your first entry.</div>`;
     } else {
@@ -1988,10 +1985,7 @@ export function createClient() {
                     <h3>Sprawl · Results &amp; Leaderboard</h3>
                     <span id="sprawl-hist-badge" class="rules-badge">0 matches</span>
                   </div>
-                  <div style="display:flex;align-items:center;gap:8px">
-                    <button id="sprawl-hist-bots" class="btn ghost sm" style="font-size:0.74rem;padding:3px 8px">Humans only</button>
-                    <button id="sprawl-hist-close" class="rules-close" title="Close (Esc)">×</button>
-                  </div>
+                  <button id="sprawl-hist-close" class="rules-close" title="Close (Esc)">×</button>
                 </div>
                 <div class="rules-two-col">
                   <div>
@@ -2044,10 +2038,6 @@ export function createClient() {
         if (ev.target === historyModalEl) toggleHistory(false);
       });
       historyModalEl.querySelector("#sprawl-hist-close")?.addEventListener("click", () => toggleHistory(false));
-      historyModalEl.querySelector("#sprawl-hist-bots")?.addEventListener("click", () => {
-        showBotsInHistory = !showBotsInHistory;
-        renderHistoryModal();
-      });
       goalLabelEl = root.querySelector("#sprawl-goal-label");
       toolbarEl = root.querySelector("#sprawl-tools");
       canvas = root.querySelector("#sprawl-canvas");

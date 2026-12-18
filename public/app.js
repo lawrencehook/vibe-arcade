@@ -6,7 +6,6 @@ const state = {
   games: [],
   rooms: [],
   history: { totals: { matches: 0, humanWins: 0, apexHumanWins: 0 }, leaderboard: [], recentMatches: [] },
-  includeBotsOnBoard: false,
   room: null,
   mountedGameId: null,
   mountedModule: null,
@@ -208,7 +207,6 @@ function renderHistory() {
   const lbEl = $("hub-leaderboard");
   const recEl = $("hub-recent-matches");
   const totEl = $("history-totals");
-  const toggleBtn = $("hub-bots-toggle");
   if (!lbEl || !recEl) return;
 
   const h = state.history || { totals: { matches: 0 }, leaderboard: [], recentMatches: [] };
@@ -217,11 +215,8 @@ function renderHistory() {
     const hw = h.totals?.humanWins || 0;
     totEl.textContent = matchesCount === 0 ? "No matches yet" : `${matchesCount} match${matchesCount === 1 ? "" : "es"} · ${hw} human win${hw === 1 ? "" : "s"}`;
   }
-  if (toggleBtn) {
-    toggleBtn.textContent = state.includeBotsOnBoard ? "All (+🤖)" : "Humans only";
-  }
 
-  const rows = (h.leaderboard || []).filter((p) => state.includeBotsOnBoard || !p.isBot);
+  const rows = (h.leaderboard || []).filter((p) => !p.isBot);
   if (rows.length === 0) {
     lbEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Finish a match to appear on the leaderboard.</div>`;
   } else {
@@ -424,10 +419,6 @@ $("copy-link-btn").addEventListener("click", async () => {
 $("start-game-btn").addEventListener("click", () => send({ type: "start_game" }));
 $("back-lobby-btn").addEventListener("click", () => send({ type: "return_to_lobby" }));
 $("leave-room-btn").addEventListener("click", () => send({ type: "leave_room" }));
-$("hub-bots-toggle")?.addEventListener("click", () => {
-  state.includeBotsOnBoard = !state.includeBotsOnBoard;
-  renderHistory();
-});
 
 function escapeHtml(str) {
   return String(str)

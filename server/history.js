@@ -86,8 +86,8 @@ export function recordMatch(entry) {
   }
 
   for (const s of entry.standings) {
-    // Skip zero-tile idle spectators who happened to have the tab open
-    if (!s.isBot && s.tiles === 0 && s.score === 0) continue;
+    // Only track human players on the all-time leaderboard (skip bots and zero-tile idle spectators)
+    if (s.isBot || (s.tiles === 0 && s.score === 0)) continue;
     const prev = store.players[s.id] || {
       id: s.id,
       name: s.name,
@@ -131,6 +131,7 @@ export function getHistorySummary(gameId = null) {
     : store.matches;
 
   const allPlayers = Object.values(store.players)
+    .filter((p) => !p.isBot)
     .map((p) => ({
       ...p,
       avgScore: p.games > 0 ? Math.round(p.totalScore / p.games) : 0,
