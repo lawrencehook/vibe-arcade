@@ -483,9 +483,10 @@ function createTimelineCanvas(canvas, options) {
   function draw() {
     const W = cssW;
     const H = cssH;
-    const axisY = Math.round(H * 0.67);
-    const bandY = H - 30;
-    const bandH = 22;
+    const isCompact = H < 175;
+    const bandH = isCompact ? 18 : 22;
+    const bandY = H - bandH - 6;
+    const axisY = Math.round(H * (isCompact ? 0.63 : 0.67));
 
     ctx.clearRect(0, 0, W, H);
 
@@ -828,7 +829,7 @@ function createTimelineCanvas(canvas, options) {
     if (px >= PAD_X - 4 && px <= W - PAD_X + 4) {
       const pinColor = locked ? "#60a5fa" : "#fbbf24";
       // Lift year pill higher while thumb-scrubbing on touchscreens so finger never covers it
-      const offsetY = isTouchDraggingPin ? -74 : -46;
+      const offsetY = isTouchDraggingPin ? (isCompact ? -58 : -74) : (isCompact ? -38 : -46);
       drawPin(px, axisY, pinColor, locked ? `Locked · ${formatYear(guessYear)}` : formatYear(guessYear), true, offsetY);
     }
   }
@@ -912,6 +913,7 @@ function createTimelineCanvas(canvas, options) {
 
   function onPointerDown(e) {
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
+    if (e.pointerType === "touch") e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     const pos = getLocalPos(e);
     activePointers.set(e.pointerId, pos);
@@ -1049,6 +1051,11 @@ function createTimelineCanvas(canvas, options) {
     zoomBy(0.45, x);
   }
 
+  function onTouchStart(e) {
+    e.preventDefault();
+  }
+
+  canvas.addEventListener("touchstart", onTouchStart, { passive: false });
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerUp);
@@ -1072,6 +1079,7 @@ function createTimelineCanvas(canvas, options) {
     destroy() {
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      canvas.removeEventListener("touchstart", onTouchStart);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
@@ -1780,7 +1788,8 @@ export function createClient() {
             ${
               revealObj.sourceUrl
                 ? `<a class="era-source-link" href="${escapeHtml(revealObj.sourceUrl)}" target="_blank" rel="noopener noreferrer">
-                    Wikipedia: ${escapeHtml(revealObj.sourceTitle || "Read more")} ↗
+                    <span class="era-src-full">Wikipedia: ${escapeHtml(revealObj.sourceTitle || "Read more")} ↗</span>
+                    <span class="era-src-short">Wikipedia ↗</span>
                    </a>`
                 : "<span></span>"
             }
