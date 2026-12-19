@@ -967,7 +967,8 @@ input[type="text"]:focus {
   border-color: rgba(96, 165, 250, 0.6);
 }
 
-.era-src-short {
+.era-src-short,
+.era-jmp-short {
   display: none;
 }
 
@@ -2073,26 +2074,33 @@ input[type="text"]:focus {
   }
 
   .era-jumps {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 1px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+    overflow: visible;
+    padding-bottom: 0;
   }
 
-  .era-jumps::-webkit-scrollbar {
+  .era-jmp-full {
     display: none;
   }
 
+  .era-jmp-short {
+    display: inline;
+  }
+
   .era-jump-btn {
-    flex: 0 0 auto;
-    padding: 5px 9px;
-    font-size: 0.73rem;
+    padding: 6px 2px;
+    font-size: 0.72rem;
+    text-align: center;
+    min-width: 0;
+    white-space: nowrap;
   }
 
   .era-precision {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(108px, 1.8fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(110px, 1.8fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 5px;
     width: 100%;
     min-width: 0;
@@ -2107,18 +2115,19 @@ input[type="text"]:focus {
 
   .era-year-box {
     display: flex;
-    justify-content: center;
+    align-items: stretch;
     min-width: 0;
   }
 
   .era-year-box input {
-    width: 58px;
+    flex: 1;
+    width: 0;
     min-width: 0;
     padding: 6px 2px;
   }
 
   .era-bce-btn {
-    padding: 7px 8px;
+    padding: 7px 9px;
     font-size: 0.74rem;
     flex-shrink: 0;
   }

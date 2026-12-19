@@ -18,12 +18,12 @@ const SCALE_STOPS = [
 ];
 
 const ERA_BANDS = [
-  { id: "ancient", label: "Ancient", start: -3500, end: -500, jumpYear: -1500, color: "rgba(217, 119, 6, 0.14)", accent: "#f59e0b" },
-  { id: "classical", label: "Classical", start: -500, end: 500, jumpYear: 50, color: "rgba(180, 83, 9, 0.14)", accent: "#fb923c" },
-  { id: "medieval", label: "Medieval", start: 500, end: 1500, jumpYear: 1150, color: "rgba(139, 92, 246, 0.13)", accent: "#a78bfa" },
-  { id: "early-modern", label: "1500–1800", start: 1500, end: 1800, jumpYear: 1660, color: "rgba(59, 130, 246, 0.13)", accent: "#60a5fa" },
-  { id: "nineteenth", label: "1800s", start: 1800, end: 1920, jumpYear: 1865, color: "rgba(20, 184, 166, 0.14)", accent: "#2dd4bf" },
-  { id: "modern", label: "Modern", start: 1920, end: 2026, jumpYear: 1978, color: "rgba(52, 211, 153, 0.14)", accent: "#34d399" },
+  { id: "ancient", label: "Ancient", short: "BCE", start: -3500, end: -500, jumpYear: -1500, color: "rgba(217, 119, 6, 0.16)", accent: "#f59e0b" },
+  { id: "classical", label: "Classical", short: "1–500", start: -500, end: 500, jumpYear: 50, color: "rgba(180, 83, 9, 0.16)", accent: "#fb923c" },
+  { id: "medieval", label: "Medieval", short: "MED", start: 500, end: 1500, jumpYear: 1150, color: "rgba(139, 92, 246, 0.15)", accent: "#a78bfa" },
+  { id: "early-modern", label: "1500–1800", short: "1500+", start: 1500, end: 1800, jumpYear: 1660, color: "rgba(59, 130, 246, 0.15)", accent: "#60a5fa" },
+  { id: "nineteenth", label: "1800s", short: "1800s", start: 1800, end: 1920, jumpYear: 1865, color: "rgba(20, 184, 166, 0.16)", accent: "#2dd4bf" },
+  { id: "modern", label: "Modern", short: "1900+", start: 1920, end: 2026, jumpYear: 1978, color: "rgba(52, 211, 153, 0.16)", accent: "#34d399" },
 ];
 
 const CATEGORY_COLORS = {
@@ -512,14 +512,27 @@ function createTimelineCanvas(canvas, options) {
       ctx.fillRect(x0, bandY, 1, bandH);
 
       const bw = x1 - x0;
-      if (bw > 48) {
+      const fontSize = W < 480 ? 9 : 10;
+      ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+      const fullTxt = band.label.toUpperCase();
+      const shortTxt = (band.short || band.label).toUpperCase();
+      const fullW = ctx.measureText(fullTxt).width;
+      const shortW = ctx.measureText(shortTxt).width;
+      let chosenTxt = null;
+      if (fullW + 10 <= bw) chosenTxt = fullTxt;
+      else if (shortW + 6 <= bw) chosenTxt = shortTxt;
+
+      if (chosenTxt) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0 + 2, bandY, Math.max(0, bw - 4), bandH);
+        ctx.clip();
         ctx.fillStyle = band.accent;
-        ctx.globalAlpha = 0.85;
-        ctx.font = "600 10px Inter, system-ui, sans-serif";
+        ctx.globalAlpha = 0.92;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(band.label.toUpperCase(), (x0 + x1) / 2, bandY + bandH / 2 + 0.5);
-        ctx.globalAlpha = 1;
+        ctx.fillText(chosenTxt, (x0 + x1) / 2, bandY + bandH / 2 + 0.5);
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -1921,10 +1934,10 @@ export function createClient() {
       hintEl.textContent =
         revealedAnchors.length > 0
           ? isTouch
-            ? `Drag pin · ${revealedAnchors.length} anchor${revealedAnchors.length === 1 ? "" : "s"} pinned · Pinch to zoom`
+            ? `${revealedAnchors.length} anchor${revealedAnchors.length === 1 ? "" : "s"} · Drag or pinch`
             : `Click or drag to place your pin · ${revealedAnchors.length} revealed anchor${revealedAnchors.length === 1 ? "" : "s"} pinned above · Scroll to zoom`
           : isTouch
-            ? "Tap or drag pin · Pinch or +/− to zoom"
+            ? "Drag pin · Pinch to zoom"
             : "Click or drag on the timeline to place your pin · Scroll to zoom in · Use ← / → to fine-tune";
 
       controlsBar.classList.remove("hidden");
@@ -1932,7 +1945,7 @@ export function createClient() {
         <div class="era-jumps">
           ${ERA_BANDS.map(
             (b) =>
-              `<button class="era-jump-btn" data-era="${b.id}" title="Jump to ${b.label}">${escapeHtml(b.label)}</button>`
+              `<button class="era-jump-btn" data-era="${b.id}" title="Jump to ${b.label}"><span class="era-jmp-full">${escapeHtml(b.label)}</span><span class="era-jmp-short">${escapeHtml(b.short)}</span></button>`
           ).join("")}
         </div>
         <div class="era-precision">
