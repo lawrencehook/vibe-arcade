@@ -19,7 +19,14 @@ const DATA_DIR = path.join(__dirname, "..", "data");
 const ERA_DAILY_FILE = path.join(DATA_DIR, "era-daily.json");
 
 const ROUNDS_PER_RUN = 5;
-const DIFFICULTY_CURVE = [1, 1, 2, 3, 3]; // Iconic, Iconic -> Medium -> Deep Cut, Deep Cut
+// Continuous difficultyScore ramp (1 = easiest household anchor -> 100 = deepest cut)
+const DIFFICULTY_WINDOWS = [
+  { target: 12, min: 1, max: 28, tier: 1 },
+  { target: 28, min: 15, max: 44, tier: 1 },
+  { target: 50, min: 38, max: 64, tier: 2 },
+  { target: 70, min: 58, max: 85, tier: 3 },
+  { target: 88, min: 74, max: 100, tier: 3 },
+];
 const LAUNCH_UTC_DATE = "2026-12-18"; // Daily #1
 const MAX_STORED_DAYS = 120;
 const MAX_PRACTICE_SESSIONS = 250;
@@ -147,8 +154,8 @@ function pickThemeForDate(dateKey) {
 }
 
 /**
- * Picks 5 events following strict difficulty scaling [1, 1, 2, 3, 3]
- * with strong thematic cohesion to `theme` and maximal era/category spread.
+ * Picks 5 events along a continuous calibrated difficultyScore curve (R1 easiest -> R5 hardest)
+ * with strong thematic cohesion to `theme` and era/category spread.
  */
 function pickThemedDeckWithRng(rng, theme, excludedIds = new Set()) {
   const usedIds = new Set();
@@ -156,50 +163,37 @@ function pickThemedDeckWithRng(rng, theme, excludedIds = new Set()) {
   const usedCategories = new Set();
   const picked = [];
 
-  for (const targetDiff of DIFFICULTY_CURVE) {
+  for (const win of DIFFICULTY_WINDOWS) {
     const basePool = ERA_EVENTS.filter((ev) => !usedIds.has(ev.id));
+    const inWindow = (ev) => ev.difficultyScore >= win.min && ev.difficultyScore <= win.max;
+    const inWide = (ev) => ev.difficultyScore >= win.min - 10 && ev.difficultyScore <= win.max + 10;
 
-    // Candidate priority cascade:
-    // 1) Matches theme + exact difficulty + not recently used
-    // 2) Matches theme + exact difficulty (allow repeat only if exhausted)
-    // 3) Matches theme + adjacent difficulty + not recently used
-    // 4) Any theme + exact difficulty + not recently used
-    // 5) Any theme + exact difficulty
+    // Candidate priority cascade keeping difficulty ramp sacred while honoring theme:
+    // 1) Matches theme + in target difficulty window + not recently used
+    // 2) Matches theme + in target difficulty window
+    // 3) Matches theme + wide window + not recently used
+    // 4) Any theme + in target difficulty window + not recently used
+    // 5) Any theme + in target difficulty window
     const tiers = [
-      basePool.filter(
-        (ev) =>
-          ev.themes.includes(theme) &&
-          ev.difficulty === targetDiff &&
-          !excludedIds.has(ev.id)
-      ),
-      basePool.filter(
-        (ev) => ev.themes.includes(theme) && ev.difficulty === targetDiff
-      ),
-      basePool.filter(
-        (ev) =>
-          ev.themes.includes(theme) &&
-          Math.abs(ev.difficulty - targetDiff) <= 1 &&
-          !excludedIds.has(ev.id)
-      ),
-      basePool.filter(
-        (ev) => ev.difficulty === targetDiff && !excludedIds.has(ev.id)
-      ),
-      basePool.filter((ev) => ev.difficulty === targetDiff),
+      basePool.filter((ev) => ev.themes.includes(theme) && inWindow(ev) && !excludedIds.has(ev.id)),
+      basePool.filter((ev) => ev.themes.includes(theme) && inWindow(ev)),
+      basePool.filter((ev) => ev.themes.includes(theme) && inWide(ev) && !excludedIds.has(ev.id)),
+      basePool.filter((ev) => inWindow(ev) && !excludedIds.has(ev.id)),
+      basePool.filter((ev) => inWindow(ev)),
       basePool,
     ];
 
     const pool = tiers.find((t) => t.length > 0) || basePool;
 
-    // Score each candidate in the chosen pool for era spread & category diversity + deterministic tie-break jitter
     let best = null;
     let bestScore = -Infinity;
     for (const ev of pool) {
       const bucket = getEraBucketIndex(ev.year);
-      let s = rng() * 0.9;
-      if (!usedBuckets.has(bucket)) s += 2.2;
-      if (!usedCategories.has(ev.category)) s += 1.0;
-      if (ev.themes.includes(theme)) s += 0.8;
-      if (ev.difficulty === targetDiff) s += 0.5;
+      const distPenalty = Math.abs(ev.difficultyScore - win.target) / 18;
+      let s = rng() * 0.9 - distPenalty;
+      if (!usedBuckets.has(bucket)) s += 1.8;
+      if (!usedCategories.has(ev.category)) s += 0.9;
+      if (ev.themes.includes(theme)) s += 1.4;
       if (s > bestScore) {
         bestScore = s;
         best = ev;
@@ -214,41 +208,33 @@ function pickThemedDeckWithRng(rng, theme, excludedIds = new Set()) {
     }
   }
 
-  // Keep strict [1, 1, 2, 3, 3] difficulty progression (optional swap within 0-1 or 3-4)
-  if (picked.length === 5) {
-    if (rng() < 0.5 && picked[0].difficulty === picked[1].difficulty) {
-      [picked[0], picked[1]] = [picked[1], picked[0]];
-    }
-    if (rng() < 0.5 && picked[3].difficulty === picked[4].difficulty) {
-      [picked[3], picked[4]] = [picked[4], picked[3]];
-    }
-  }
-
+  // Strictly sort ascending by calibrated difficultyScore so every run genuinely ramps R1 -> R5
+  picked.sort((a, b) => a.difficultyScore - b.difficultyScore);
   return picked;
 }
 
 const dailyDeckCache = new Map();
 
-export function getDailyBundle(dateKey = getTodayKey()) {
+export function getDailyBundle(dateKey = getTodayKey(), depth = 0) {
   const key = isValidDateKey(dateKey) ? dateKey : getTodayKey();
   if (dailyDeckCache.has(key)) return dailyDeckCache.get(key);
 
   const theme = pickThemeForDate(key);
 
-  // Exclude events used in the prior 5 days to keep dailies fresh
+  // Exclude events used in the prior 4 days using their actual resolved decks
   const recentIds = new Set();
-  for (let d = 1; d <= 5; d++) {
-    const prevKey = shiftDateKey(key, -d);
-    const prevTheme = pickThemeForDate(prevKey);
-    const prevRng = mulberry32(hashStringToUint32(`era-daily-v2:${prevKey}`));
-    const prevDeck = pickThemedDeckWithRng(prevRng, prevTheme, new Set());
-    for (const ev of prevDeck) recentIds.add(ev.id);
+  if (depth < 4) {
+    for (let d = 1; d <= 4; d++) {
+      const prevKey = shiftDateKey(key, -d);
+      const prevBundle = getDailyBundle(prevKey, depth + 1);
+      for (const ev of prevBundle.events) recentIds.add(ev.id);
+    }
   }
 
-  const rng = mulberry32(hashStringToUint32(`era-daily-v2:${key}`));
+  const rng = mulberry32(hashStringToUint32(`era-daily-v3:${key}`));
   const events = pickThemedDeckWithRng(rng, theme, recentIds);
   const bundle = { theme, events };
-  dailyDeckCache.set(key, bundle);
+  if (depth === 0) dailyDeckCache.set(key, bundle);
   return bundle;
 }
 

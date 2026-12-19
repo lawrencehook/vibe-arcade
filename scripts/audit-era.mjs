@@ -100,7 +100,7 @@ if (!(e2022 < 100 && e1995 < 420 && e1960 > 550 && e1CE >= 985)) {
   errors.push(`Age-proportional 10y scaling check failed: 2022=${e2022}, 1995=${e1995}, 1960=${e1960}, 1CE=${e1CE}`);
 }
 
-// Verify 10 consecutive days for theme rotation + [1,1,2,3,3] difficulty curve
+// Verify 10 consecutive days for theme rotation + strict monotonic calibrated difficulty ramp
 const seenThemes = new Set();
 const sampleDates = [];
 for (let i = 0; i < 10; i++) {
@@ -109,15 +109,25 @@ for (let i = 0; i < 10; i++) {
   const dk = d.toISOString().slice(0, 10);
   const b = getDailyBundle(dk);
   seenThemes.add(b.theme);
-  const diffs = b.events.map((e) => e.difficulty);
-  if (diffs.join(",") !== "1,1,2,3,3") {
-    errors.push(`Daily ${dk} difficulty ramp mismatch: ${diffs.join(",")}`);
+  const scores = b.events.map((e) => e.difficultyScore);
+  for (let k = 1; k < scores.length; k++) {
+    if (scores[k] < scores[k - 1]) {
+      errors.push(`Daily ${dk} difficultyScore not monotonic: ${scores.join(",")}`);
+    }
+  }
+  if (scores[0] > 32 || scores[4] < 68 || scores[4] - scores[0] < 45) {
+    errors.push(`Daily ${dk} ramp too flat (${scores.join(",")})`);
   }
   const onTheme = b.events.filter((e) => e.themes.includes(b.theme)).length;
   if (onTheme < 4) {
     warnings.push(`Daily ${dk} (${b.theme}) only had ${onTheme}/5 on-theme events`);
   }
-  if (i < 3) sampleDates.push({ dk, theme: b.theme, onTheme, events: b.events.map((e) => `D${e.difficulty}:${e.title} (${e.displayYear})`) });
+  sampleDates.push({
+    dk,
+    theme: b.theme,
+    onTheme,
+    events: b.events.map((e) => `[${e.difficultyScore}] ${e.title} (${e.displayYear})`),
+  });
 }
 if (seenThemes.size !== 10) {
   errors.push(`Expected 10 distinct themes across 10 days, got ${seenThemes.size}`);

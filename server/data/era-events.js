@@ -1,7 +1,9 @@
 import { ANCIENT_EVENTS } from "./era-pack-ancient.js";
 import { MODERN_EVENTS } from "./era-pack-modern.js";
 import { CONTEMPORARY_EVENTS } from "./era-pack-contemporary.js";
+import { ICONIC_EVENTS } from "./era-pack-iconic.js";
 import { ERA_MEDIA } from "./era-media.js";
+import { ERA_CALIBRATION } from "./era-calibration.js";
 
 export const ERA_MIN_YEAR = -3500;
 export const ERA_MAX_YEAR = 2026;
@@ -40,16 +42,22 @@ export const DAILY_THEMES = [
 export const VALID_THEMES = new Set(DAILY_THEMES);
 
 export const ERA_EVENTS = [
+  ...ICONIC_EVENTS,
   ...ANCIENT_EVENTS,
   ...MODERN_EVENTS,
   ...CONTEMPORARY_EVENTS,
-].map((ev) => ({
-  ...ev,
-  difficulty: ev.difficulty || 2,
-  themes: Array.isArray(ev.themes) ? ev.themes : [],
-  hint: ev.hint || "",
-  media: ERA_MEDIA[ev.id] || null,
-}));
+].map((ev) => {
+  const cal = ERA_CALIBRATION[ev.id] || null;
+  return {
+    ...ev,
+    wikiViews: cal?.wikiViews ?? 0,
+    difficultyScore: cal?.difficultyScore ?? (ev.difficulty === 1 ? 25 : ev.difficulty === 3 ? 78 : 52),
+    difficulty: cal?.difficulty ?? (ev.difficulty || 2),
+    themes: Array.isArray(ev.themes) ? ev.themes : [],
+    hint: ev.hint || "",
+    media: ERA_MEDIA[ev.id] || null,
+  };
+});
 
 export const ERA_EVENT_MAP = new Map(ERA_EVENTS.map((ev) => [ev.id, ev]));
 

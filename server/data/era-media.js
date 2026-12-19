@@ -2,6 +2,156 @@
 // Generated from verified Wikipedia article sources.
 
 export const ERA_MEDIA = {
+  "ico-01": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/A_Man_on_the_Moon%2C_AS11-40-5903_%28cropped%29.jpg/960px-A_Man_on_the_Moon%2C_AS11-40-5903_%28cropped%29.jpg",
+    "imageAlt": "Apollo 11",
+    "imageCredit": "Wikimedia Commons · Apollo 11"
+  },
+  "ico-02": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Hubble_2009_close-up_2.jpg/960px-Hubble_2009_close-up_2.jpg",
+    "imageAlt": "Hubble Space Telescope",
+    "imageCredit": "Wikimedia Commons · Hubble Space Telescope"
+  },
+  "ico-03": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/b/b6/Vostok1_big.gif",
+    "imageAlt": "Vostok 1",
+    "imageCredit": "Wikimedia Commons · Vostok 1"
+  },
+  "ico-04": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/RMS_Titanic_3_%28cropped_to_ship%29.jpg/960px-RMS_Titanic_3_%28cropped_to_ship%29.jpg",
+    "imageAlt": "Titanic",
+    "imageCredit": "Wikimedia Commons · Titanic"
+  },
+  "ico-05": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/ColombusMap.jpg/500px-ColombusMap.jpg",
+    "imageAlt": "Voyages of Christopher Columbus",
+    "imageCredit": "Wikimedia Commons · Voyages of Christopher Columbus"
+  },
+  "ico-06": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Pm-map.png/500px-Pm-map.png",
+    "imageAlt": "Panama Canal",
+    "imageCredit": "Wikimedia Commons · Panama Canal"
+  },
+  "ico-07": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/IAEA_02790015_%285613115146%29.jpg/960px-IAEA_02790015_%285613115146%29.jpg",
+    "imageAlt": "Chernobyl disaster",
+    "imageCredit": "Wikimedia Commons · Chernobyl disaster"
+  },
+  "ico-08": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/MSH80_eruption_mount_st_helens_05-18-80-dramatic-edit.jpg/960px-MSH80_eruption_mount_st_helens_05-18-80-dramatic-edit.jpg",
+    "imageAlt": "1980 eruption of Mount St. Helens",
+    "imageCredit": "Wikimedia Commons · 1980 eruption of Mount St. Helens"
+  },
+  "ico-09": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Post-and-Grant-Avenue-Look.jpg/960px-Post-and-Grant-Avenue-Look.jpg",
+    "imageAlt": "1906 San Francisco earthquake",
+    "imageCredit": "Wikimedia Commons · 1906 San Francisco earthquake"
+  },
+  "ico-10": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Origin_of_Species_title_page.jpg/960px-Origin_of_Species_title_page.jpg",
+    "imageAlt": "On the Origin of Species",
+    "imageCredit": "Wikimedia Commons · On the Origin of Species"
+  },
+  "ico-11": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/6/6b/Harry_Potter_and_the_Philosopher%27s_Stone_Book_Cover.jpg",
+    "imageAlt": "Harry Potter and the Philosopher's Stone",
+    "imageCredit": "Wikimedia Commons · Harry Potter and the Philosopher's Stone"
+  },
+  "ico-12": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Magna_Carta_%28British_Library_Cotton_MS_Augustus_II.106%29.jpg/960px-Magna_Carta_%28British_Library_Cotton_MS_Augustus_II.106%29.jpg",
+    "imageAlt": "Magna Carta",
+    "imageCredit": "Wikimedia Commons · Magna Carta"
+  },
+  "ico-13": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Youtube_interface%2C_showing_search_results_of_Burger_Recipe.png/960px-Youtube_interface%2C_showing_search_results_of_Burger_Recipe.png",
+    "imageAlt": "YouTube",
+    "imageCredit": "Wikimedia Commons · YouTube"
+  },
+  "ico-14": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Gluehlampe_01_KMJ.png/500px-Gluehlampe_01_KMJ.png",
+    "imageAlt": "Incandescent light bulb",
+    "imageCredit": "Wikimedia Commons · Incandescent light bulb"
+  },
+  "ico-15": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Cooke_and_Wheatstone_electric_telegraph.jpg/960px-Cooke_and_Wheatstone_electric_telegraph.jpg",
+    "imageAlt": "Electrical telegraph",
+    "imageCredit": "Wikimedia Commons · Electrical telegraph"
+  },
+  "ico-16": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Yersinia_pestis_fluorescent.jpeg/500px-Yersinia_pestis_fluorescent.jpeg",
+    "imageAlt": "Black Death",
+    "imageCredit": "Wikimedia Commons · Black Death"
+  },
+  "ico-17": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Covid-19_SP_-_UTI_V._Nova_Cachoeirinha.jpg/960px-Covid-19_SP_-_UTI_V._Nova_Cachoeirinha.jpg",
+    "imageAlt": "COVID-19 pandemic",
+    "imageCredit": "Wikimedia Commons · COVID-19 pandemic"
+  },
+  "ico-18": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Logo_HGP.jpg/960px-Logo_HGP.jpg",
+    "imageAlt": "Human Genome Project",
+    "imageCredit": "Wikimedia Commons · Human Genome Project"
+  },
+  "ico-19": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/1925_Ford_Model_T_touring.jpg/960px-1925_Ford_Model_T_touring.jpg",
+    "imageAlt": "Ford Model T",
+    "imageCredit": "Wikimedia Commons · Ford Model T"
+  },
+  "ico-20": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Ralph_Schneider%2C_bust_portrait%2C_facing_front_%281958%2C_by_Herman_Hiller%2C_LCCN_00649704%29_%28cropped%29.tif/lossy-page1-1280px-Ralph_Schneider%2C_bust_portrait%2C_facing_front_%281958%2C_by_Herman_Hiller%2C_LCCN_00649704%29_%28cropped%29.tif.jpg",
+    "imageAlt": "Diners Club International",
+    "imageCredit": "Wikimedia Commons · Diners Club International"
+  },
+  "ico-21": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/20/Poliodrops.jpg",
+    "imageAlt": "Polio vaccine",
+    "imageCredit": "Wikimedia Commons · Polio vaccine"
+  },
+  "ico-22": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/West_and_East_Germans_at_the_Brandenburg_Gate_in_1989.jpg/500px-West_and_East_Germans_at_the_Brandenburg_Gate_in_1989.jpg",
+    "imageAlt": "Fall of the Berlin Wall",
+    "imageCredit": "Wikimedia Commons · Fall of the Berlin Wall"
+  },
+  "ico-23": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Anonymous_-_Prise_de_la_Bastille.jpg/960px-Anonymous_-_Prise_de_la_Bastille.jpg",
+    "imageAlt": "Storming of the Bastille",
+    "imageCredit": "Wikimedia Commons · Storming of the Bastille"
+  },
+  "ico-24": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/United_States_Declaration_of_Independence.jpg/960px-United_States_Declaration_of_Independence.jpg",
+    "imageAlt": "United States Declaration of Independence",
+    "imageCredit": "Wikimedia Commons · United States Declaration of Independence"
+  },
+  "ico-25": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/500px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
+    "imageAlt": "Eiffel Tower",
+    "imageCredit": "Wikimedia Commons · Eiffel Tower"
+  },
+  "ico-26": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/8/87/StarWarsMoviePoster1977.jpg",
+    "imageAlt": "Star Wars (film)",
+    "imageCredit": "Wikimedia Commons · Star Wars (film)"
+  },
+  "ico-27": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/960px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
+    "imageAlt": "Mona Lisa",
+    "imageCredit": "Wikimedia Commons · Mona Lisa"
+  },
+  "ico-28": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Color_X-ray_photogram.jpg/960px-Color_X-ray_photogram.jpg",
+    "imageAlt": "X-ray",
+    "imageCredit": "Wikimedia Commons · X-ray"
+  },
+  "ico-29": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Psalms_Scroll_%28cropped%29.jpg/500px-Psalms_Scroll_%28cropped%29.jpg",
+    "imageAlt": "Dead Sea Scrolls",
+    "imageCredit": "Wikimedia Commons · Dead Sea Scrolls"
+  },
+  "ico-30": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Edmund_Hillary_and_Tenzing_Norgay.jpg/500px-Edmund_Hillary_and_Tenzing_Norgay.jpg",
+    "imageAlt": "1953 British Mount Everest expedition",
+    "imageCredit": "Wikimedia Commons · 1953 British Mount Everest expedition"
+  },
   "anc-01": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Kushim_Illustration.png/960px-Kushim_Illustration.png",
     "imageAlt": "Kushim (Uruk period)",
