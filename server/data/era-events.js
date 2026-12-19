@@ -83,16 +83,13 @@ export function yearDistance(a, b) {
 }
 
 /**
- * Era-scaled tolerance in years so ancient and modern events feel equally fair.
+ * Smooth age-proportional tolerance (Weber-Fechner scaling):
+ * an error of N years is judged relative to how long ago the event occurred.
  */
 export function eraTolerance(trueYear) {
-  const y = clampYear(trueYear);
-  if (y >= 1900) return 12;
-  if (y >= 1750) return 25;
-  if (y >= 1450) return 55;
-  if (y >= 500) return 110;
-  if (y >= -500) return 180;
-  return 350;
+  const t = clampYear(trueYear);
+  const age = Math.max(1, yearDistance(t, ERA_MAX_YEAR));
+  return 4 + 0.2 * age;
 }
 
 export function scoreGuess(guessYear, trueYear, hintUsed = false) {
@@ -107,7 +104,7 @@ export function scoreGuess(guessYear, trueYear, hintUsed = false) {
   } else {
     rawScore = Math.min(
       999,
-      Math.max(0, Math.round(1000 * Math.exp(-Math.pow(diff / tolerance, 1.15))))
+      Math.max(0, Math.round(1000 * Math.exp(-Math.pow(diff / tolerance, 1.25))))
     );
   }
 

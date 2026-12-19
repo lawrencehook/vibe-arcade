@@ -91,6 +91,14 @@ const hintExact = scoreGuess(1969, 1969, true);
 if (hintExact.score !== 650 || hintExact.hintPenalty !== 350 || hintExact.emoji === "🎯") {
   errors.push(`Hint -35% exact check failed: ${JSON.stringify(hintExact)}`);
 }
+// Verify smooth age-proportional scaling for a fixed 10y error
+const e2022 = scoreGuess(2012, 2022).score;
+const e1995 = scoreGuess(1985, 1995).score;
+const e1960 = scoreGuess(1950, 1960).score;
+const e1CE = scoreGuess(11, 1).score;
+if (!(e2022 < 100 && e1995 < 420 && e1960 > 550 && e1CE >= 985)) {
+  errors.push(`Age-proportional 10y scaling check failed: 2022=${e2022}, 1995=${e1995}, 1960=${e1960}, 1CE=${e1CE}`);
+}
 
 // Verify 10 consecutive days for theme rotation + [1,1,2,3,3] difficulty curve
 const seenThemes = new Set();
