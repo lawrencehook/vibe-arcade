@@ -114,6 +114,16 @@ function connect() {
         state.rooms = msg.rooms || [];
         if (msg.history) state.history = msg.history;
         if (msg.eraLeaderboard) state.eraSummary = msg.eraLeaderboard;
+
+        // If already playing standalone Era or inside a room, do not reset on WS reconnect
+        if (state.standalone) {
+          if (state.mountedModule?.onEraLeaderboard && msg.eraLeaderboard) {
+            state.mountedModule.onEraLeaderboard(msg.eraLeaderboard);
+          }
+          break;
+        }
+        if (state.room) break;
+
         renderHub();
 
         const params = new URLSearchParams(location.search);
@@ -276,10 +286,11 @@ function renderHub() {
         const era = state.eraSummary;
         const myToday = era?.daily?.find((r) => r.playerId === state.playerId);
         const pNum = era?.puzzleNumber || 1;
+        const themeTxt = era?.theme ? ` · ${escapeHtml(era.theme)}` : "";
         const finishedCount = era?.dailyStats?.playersFinished || 0;
         const badgeHtml = myToday
           ? `<span class="daily-badge-pill done">✓ Daily #${pNum}: ${myToday.totalScore.toLocaleString()}</span>`
-          : `<span class="daily-badge-pill">Daily #${pNum}${finishedCount > 0 ? ` · ${finishedCount} played` : ""}</span>`;
+          : `<span class="daily-badge-pill">Daily #${pNum}${themeTxt}${finishedCount > 0 ? ` · ${finishedCount} played` : ""}</span>`;
 
         card.innerHTML = `
           <div class="game-card-head">
@@ -373,8 +384,8 @@ function renderHistory() {
   });
 
   if (state.hubLbTab === "era") {
-    const era = state.eraSummary || { puzzleNumber: 1, dateKey: "", daily: [], allTime: [], dailyStats: { playersFinished: 0, avgScore: 0 } };
-    if (leftTitle) leftTitle.textContent = `Today's Era Daily #${era.puzzleNumber || 1}${era.dateKey ? ` (${era.dateKey})` : ""}`;
+    const era = state.eraSummary || { puzzleNumber: 1, dateKey: "", theme: "", daily: [], allTime: [], dailyStats: { playersFinished: 0, avgScore: 0 } };
+    if (leftTitle) leftTitle.textContent = `Today's Era Daily #${era.puzzleNumber || 1}${era.theme ? ` · ${era.theme}` : ""}`;
     if (rightTitle) rightTitle.textContent = "All-Time Era Leaderboard";
     if (totEl) {
       const n = era.dailyStats?.playersFinished || 0;

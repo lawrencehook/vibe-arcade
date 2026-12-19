@@ -9,7 +9,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "New Brunswick, New Jersey, USA",
     story: "Earle Dickson covered the sticky strips with crinoline fabric so his wife Josephine could snip off a ready-made dressing whenever she nicked a finger. Impressed by the prototype, Johnson & Johnson launched the Band-Aid brand that June and eventually made Dickson a company vice president.",
     sourceTitle: "Band-Aid",
-    sourceUrl: "https://en.wikipedia.org/wiki/Band-Aid"
+    sourceUrl: "https://en.wikipedia.org/wiki/Band-Aid",
+    difficulty: 3,
+    themes: ["Everyday Firsts", "Medicine & Mind"],
+    hint: "Invented just as American Prohibition began and women across the United States finally won the federal right to vote."
   },
   {
     id: "con-02",
@@ -21,7 +24,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Prague, Czechoslovakia",
     story: "Premiering onstage in January 1921, Rossum's Universal Robots borrowed its famous term from the Czech word robota, meaning forced labor—a coinage Karel credited to his brother Josef. Within a few years the play was translated into more than thirty languages and permanently shaped how humanity imagines artificial beings.",
     sourceTitle: "R.U.R.",
-    sourceUrl: "https://en.wikipedia.org/wiki/R.U.R."
+    sourceUrl: "https://en.wikipedia.org/wiki/R.U.R.",
+    difficulty: 3,
+    themes: ["Paper, Ink & Stories", "Art, Sound & Spectacle", "Signals & Machines"],
+    hint: "Premiered in a newly independent Central European republic during the same year Albert Einstein received the Nobel Prize in Physics."
   },
   {
     id: "con-03",
@@ -33,7 +39,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Valley of the Kings, Egypt",
     story: "Funded by Lord Carnarvon, Carter's team uncovered a nearly untouched royal burial chamber packed with more than 5,000 gilded artifacts, chariots, and the boy pharaoh's solid-gold funerary mask. Cataloging and clearing the four cramped rooms took a full decade and sparked a worldwide wave of Egyptomania.",
     sourceTitle: "Discovery of the tomb of Tutankhamun",
-    sourceUrl: "https://en.wikipedia.org/wiki/Discovery_of_the_tomb_of_Tutankhamun"
+    sourceUrl: "https://en.wikipedia.org/wiki/Discovery_of_the_tomb_of_Tutankhamun",
+    difficulty: 2,
+    themes: ["Hidden Worlds", "Empires & Revolutions"],
+    hint: "Uncovered at the dawn of the Jazz Age, the same year the BBC began broadcasting and the Soviet Union formally formed."
   },
   {
     id: "con-04",
@@ -45,7 +54,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "London, UK",
     story: "Fleming nearly tossed out the contaminated culture plate before realizing the Penicillium mold was actively killing Staphylococcus bacteria around it. Once Howard Florey, Ernst Chain, and Norman Heatley solved mass purification more than a decade later, antibiotics transformed medicine and saved hundreds of millions of lives.",
     sourceTitle: "Penicillin",
-    sourceUrl: "https://en.wikipedia.org/wiki/Penicillin"
+    sourceUrl: "https://en.wikipedia.org/wiki/Penicillin",
+    difficulty: 1,
+    themes: ["Medicine & Mind", "Hidden Worlds"],
+    hint: "Stumbled upon shortly before the Wall Street Crash, the same year Mickey Mouse whistled onscreen in Steamboat Willie."
   },
   {
     id: "con-05",
@@ -57,7 +69,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Flagstaff, Arizona, USA",
     story: "Twenty-four-year-old Clyde Tombaugh found the distant world at Lowell Observatory after months of painstakingly scanning millions of star images. An eleven-year-old English schoolgirl named Venetia Burney suggested calling it Pluto over breakfast, and the observatory unanimously adopted her idea.",
     sourceTitle: "Pluto",
-    sourceUrl: "https://en.wikipedia.org/wiki/Pluto"
+    sourceUrl: "https://en.wikipedia.org/wiki/Pluto",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "Detected during the opening stretch of the Great Depression, the same year Uruguay hosted the very first FIFA World Cup."
   },
   {
     id: "con-06",
@@ -69,7 +84,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Rio de Janeiro, Brazil",
     story: "Designed by Brazilian engineer Heitor da Silva Costa with French-Polish sculptor Paul Landowski and Romanian sculptor Gheorghe Leonida, the 30-meter concrete monument took nine years to assemble on the steep peak. Its outstretched 28-meter arms quickly became Brazil's most recognizable silhouette.",
     sourceTitle: "Christ the Redeemer (statue)",
-    sourceUrl: "https://en.wikipedia.org/wiki/Christ_the_Redeemer_(statue)"
+    sourceUrl: "https://en.wikipedia.org/wiki/Christ_the_Redeemer_(statue)",
+    difficulty: 2,
+    themes: ["Art, Sound & Spectacle"],
+    hint: "Dedicated during the depths of the Great Depression, the very same year the Empire State Building opened in New York."
   },
   {
     id: "con-07",
@@ -81,7 +99,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "San Francisco, USA",
     story: "Engineered by Joseph Strauss, Charles Ellis, and Leon Moisseiff across a treacherous tidal strait once deemed unbridgeable, the bridge claimed the title of longest suspension span on Earth. Its innovative safety net suspended beneath the roadway saved nineteen construction workers who became known as the Halfway-to-Hell Club.",
     sourceTitle: "Golden Gate Bridge",
-    sourceUrl: "https://en.wikipedia.org/wiki/Golden_Gate_Bridge"
+    sourceUrl: "https://en.wikipedia.org/wiki/Golden_Gate_Bridge",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Sea, Ice & Voyages"],
+    hint: "Celebrated on foot during the New Deal era, just weeks after the Hindenburg disaster and the same year Amelia Earhart vanished."
   },
   {
     id: "con-08",
@@ -93,7 +114,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "East London, South Africa",
     story: "Museum curator Marjorie Courtenay-Latimer sketched and preserved the five-foot mystery fish before ichthyologist J. L. B. Smith identified it as a living coelacanth, a lineage presumed gone for 66 million years. Scientists named the species Latimeria chalumnae in her honor, hailing it as one of zoology's greatest surprises.",
     sourceTitle: "Coelacanth",
-    sourceUrl: "https://en.wikipedia.org/wiki/Coelacanth"
+    sourceUrl: "https://en.wikipedia.org/wiki/Coelacanth",
+    difficulty: 3,
+    themes: ["Hidden Worlds", "Sea, Ice & Voyages", "Earth & Cataclysm"],
+    hint: "Hauled ashore on the tense eve of World War II, the same year Orson Welles broadcast The War of the Worlds."
   },
   {
     id: "con-09",
@@ -105,7 +129,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Dordogne, France",
     story: "Eighteen-year-old Marcel Ravidat and three friends dropped down a fifteen-meter shaft with a makeshift lamp into a subterranean gallery painted roughly 17,000 years earlier. The site held nearly 600 vivid parietal paintings so fragile that France later closed the original cave and built exact replicas for visitors.",
     sourceTitle: "Lascaux",
-    sourceUrl: "https://en.wikipedia.org/wiki/Lascaux"
+    sourceUrl: "https://en.wikipedia.org/wiki/Lascaux",
+    difficulty: 3,
+    themes: ["Hidden Worlds", "Art, Sound & Spectacle"],
+    hint: "Found in rural France only months after German forces occupied Paris, while the Battle of Britain raged across the Channel."
   },
   {
     id: "con-10",
@@ -117,7 +144,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Vaud, Switzerland",
     story: "George de Mestral realized that reproducing the burr's hooks alongside soft fabric loops could create a zipperless fastener, naming it Velcro from the French words velours and crochet. Skeptical textile makers initially dismissed the idea until nylon trials and NASA's space program turned it into a household staple.",
     sourceTitle: "Velcro",
-    sourceUrl: "https://en.wikipedia.org/wiki/Velcro"
+    sourceUrl: "https://en.wikipedia.org/wiki/Velcro",
+    difficulty: 3,
+    themes: ["Everyday Firsts", "Hidden Worlds"],
+    hint: "Conceived in neutral Switzerland amid World War II, the same year Citizen Kane premiered and Pearl Harbor drew America into battle."
   },
   {
     id: "con-11",
@@ -129,7 +159,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Waltham, Massachusetts, USA",
     story: "Percy Spencer immediately tested the stray radio waves on popcorn kernels—which burst across the lab—and a raw egg that exploded in a colleague's face. Raytheon patented his cooking box that October and later sold the first commercial Radarange, a fridge-sized 750-pound behemoth.",
     sourceTitle: "Microwave oven",
-    sourceUrl: "https://en.wikipedia.org/wiki/Microwave_oven"
+    sourceUrl: "https://en.wikipedia.org/wiki/Microwave_oven",
+    difficulty: 3,
+    themes: ["Everyday Firsts", "Signals & Machines"],
+    hint: "Discovered from wartime radar tubes in the closing year of World War II, right as the United Nations took shape."
   },
   {
     id: "con-12",
@@ -141,7 +174,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Murray Hill, New Jersey, USA",
     story: "John Bardeen, Walter Brattain, and William Shockley's point-contact transistor proved that solid-state semiconductors could switch and amplify electric currents reliably. Today, billions of microscopic descendants of that tabletop prototype sit inside every smartphone and laptop on Earth.",
     sourceTitle: "Transistor",
-    sourceUrl: "https://en.wikipedia.org/wiki/Transistor"
+    sourceUrl: "https://en.wikipedia.org/wiki/Transistor",
+    difficulty: 2,
+    themes: ["Signals & Machines"],
+    hint: "Demonstrated at the dawn of the Cold War, the same year Chuck Yeager broke the sound barrier and India gained independence."
   },
   {
     id: "con-13",
@@ -153,7 +189,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Cambridge, UK",
     story: "James Watson and Francis Crick published their landmark one-page Nature paper alongside crucial experimental data from Maurice Wilkins and Rosalind Franklin, whose crisp Photo 51 confirmed the helical shape. Their famous understatement—that the pairing \"immediately suggests a possible copying mechanism\"—launched modern molecular biology.",
     sourceTitle: "DNA",
-    sourceUrl: "https://en.wikipedia.org/wiki/DNA"
+    sourceUrl: "https://en.wikipedia.org/wiki/DNA",
+    difficulty: 1,
+    themes: ["Medicine & Mind", "Hidden Worlds"],
+    hint: "Published the very same spring Edmund Hillary and Tenzing Norgay conquered Mount Everest and Queen Elizabeth II was crowned in London."
   },
   {
     id: "con-14",
@@ -165,7 +204,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Newark, New Jersey, USA",
     story: "Trucking entrepreneur Malcom McLean's intermodal containers slashed loading costs from nearly six dollars a ton to sixteen cents and cut dockside turnaround from days to hours. By letting cranes move sealed boxes directly between ships, trains, and trucks, the humble steel box rewired global commerce.",
     sourceTitle: "SS Ideal X",
-    sourceUrl: "https://en.wikipedia.org/wiki/SS_Ideal_X"
+    sourceUrl: "https://en.wikipedia.org/wiki/SS_Ideal_X",
+    difficulty: 3,
+    themes: ["Sea, Ice & Voyages", "Everyday Firsts"],
+    hint: "Set sail during the Eisenhower era, the same year the Interstate Highway Act passed and Elvis Presley swept American television."
   },
   {
     id: "con-15",
@@ -177,7 +219,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Baikonur Cosmodrome, Kazakhstan",
     story: "Launched atop a Soviet R-7 rocket engineered under Sergei Korolev, Sputnik 1 became humanity's first artificial satellite with four whip antennas trailing behind its polished shell. Its simple radio beep shocked the West, triggered the Space Race, and opened the orbital era.",
     sourceTitle: "Sputnik 1",
-    sourceUrl: "https://en.wikipedia.org/wiki/Sputnik_1"
+    sourceUrl: "https://en.wikipedia.org/wiki/Sputnik_1",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Signals & Machines", "Empires & Revolutions"],
+    hint: "Launched during the International Geophysical Year, shortly after the Treaty of Rome laid the groundwork for European economic integration."
   },
   {
     id: "con-16",
@@ -189,7 +234,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Ikeda, Osaka, Japan",
     story: "Taiwanese-Japanese inventor Momofuku Ando debuted Chikin Ramen as a quick, shelf-stable answer to postwar food queues, though it initially sold as a novelty pricier than fresh udon. His flash-frying technique eventually spawned a worldwide comfort food consumed over 100 billion times a year.",
     sourceTitle: "Instant noodle",
-    sourceUrl: "https://en.wikipedia.org/wiki/Instant_noodle"
+    sourceUrl: "https://en.wikipedia.org/wiki/Instant_noodle",
+    difficulty: 3,
+    themes: ["Everyday Firsts"],
+    hint: "Perfected during Japan's postwar economic boom, the very same year NASA opened its doors and Lego patented its interlocking brick."
   },
   {
     id: "con-17",
@@ -201,7 +249,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Mariana Trench, Pacific Ocean",
     story: "Swiss oceanographer Jacques Piccard and U.S. Navy lieutenant Don Walsh endured a cracking outer window and crushing pressure over a thousand times sea level to reach the ocean's deepest known point. Through the viewports they spotted a living flatfish—proving complex vertebrate life thrives even in Earth's darkest abyss.",
     sourceTitle: "Trieste (bathyscaphe)",
-    sourceUrl: "https://en.wikipedia.org/wiki/Trieste_(bathyscaphe)"
+    sourceUrl: "https://en.wikipedia.org/wiki/Trieste_(bathyscaphe)",
+    difficulty: 3,
+    themes: ["Sea, Ice & Voyages", "Hidden Worlds", "Earth & Cataclysm"],
+    hint: "Completed the same year the first working laser fired and John F. Kennedy debated Richard Nixon on live American television."
   },
   {
     id: "con-18",
@@ -213,7 +264,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Berlin, Germany",
     story: "East German authorities erected the barrier rapidly to halt a mass exodus of millions of citizens fleeing westward for freedom and economic opportunity. Reinforced into concrete slabs and watchtowers, the wall stood for twenty-eight years as the starkest physical emblem of the Cold War.",
     sourceTitle: "Berlin Wall",
-    sourceUrl: "https://en.wikipedia.org/wiki/Berlin_Wall"
+    sourceUrl: "https://en.wikipedia.org/wiki/Berlin_Wall",
+    difficulty: 1,
+    themes: ["Empires & Revolutions"],
+    hint: "Erected during a razor-sharp Cold War standoff, just months after Yuri Gagarin orbited Earth and the Bay of Pigs failed."
   },
   {
     id: "con-19",
@@ -225,7 +279,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Tokyo to Osaka, Japan",
     story: "Inaugurated just days before the Tokyo Olympic Games, the Tokaido Shinkansen introduced dedicated grade-separated tracks and aerodynamic nose cones inspired by aircraft. It pioneered modern high-speed rail while building an astonishing safety record of zero passenger fatalities from derailments or collisions.",
     sourceTitle: "Shinkansen",
-    sourceUrl: "https://en.wikipedia.org/wiki/Shinkansen"
+    sourceUrl: "https://en.wikipedia.org/wiki/Shinkansen",
+    difficulty: 2,
+    themes: ["Signals & Machines", "Everyday Firsts"],
+    hint: "Unveiled just in time for Tokyo's first Summer Olympics, the same year Beatlemania swept America and the Civil Rights Act passed."
   },
   {
     id: "con-20",
@@ -237,7 +294,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Cape Town, South Africa",
     story: "South African surgeon Christiaan Barnard led the nine-hour operation at Groote Schuur Hospital, giving patient Louis Washkansky eighteen additional days of life before pneumonia intervened. Though immune rejection remained a formidable hurdle at first, the breakthrough ushered in the era of modern organ transplantation.",
     sourceTitle: "Heart transplantation",
-    sourceUrl: "https://en.wikipedia.org/wiki/Heart_transplantation"
+    sourceUrl: "https://en.wikipedia.org/wiki/Heart_transplantation",
+    difficulty: 2,
+    themes: ["Medicine & Mind"],
+    hint: "Performed near the close of the Summer of Love year, alongside Sgt. Pepper's release and the very first Super Bowl."
   },
   {
     id: "con-21",
@@ -249,7 +309,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Los Angeles, USA",
     story: "UCLA programmer Charley Kline and his supervisor Leonard Kleinrock intended to send the command \"LOGIN\" to Stanford Research Institute, accidentally making \"LO\" the prophetic first message of the internet's predecessor. After a quick software fix an hour later, the full login succeeded and packet-switched networking was born.",
     sourceTitle: "ARPANET",
-    sourceUrl: "https://en.wikipedia.org/wiki/ARPANET"
+    sourceUrl: "https://en.wikipedia.org/wiki/ARPANET",
+    difficulty: 2,
+    themes: ["Signals & Machines"],
+    hint: "Transmitted only months after Apollo astronauts walked on the Moon and hundreds of thousands gathered in the mud at Woodstock."
   },
   {
     id: "con-22",
@@ -261,7 +324,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Sunnyvale, California, USA",
     story: "Atari engineer Allan Alcorn built Pong as a warm-up training exercise from co-founder Nolan Bushnell before installing a test unit at Andy Capp's Tavern. Players lined up before the bar even opened, proving video games could ignite a mass commercial entertainment industry.",
     sourceTitle: "Pong",
-    sourceUrl: "https://en.wikipedia.org/wiki/Pong"
+    sourceUrl: "https://en.wikipedia.org/wiki/Pong",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Signals & Machines", "Everyday Firsts"],
+    hint: "Installed in a tavern the same year Richard Nixon visited China, The Godfather hit theaters, and Apollo made its final lunar landing."
   },
   {
     id: "con-23",
@@ -273,7 +339,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Sydney, Australia",
     story: "Danish architect Jørn Utzon won the design competition with bold sailboat-like vaults that required ingenious spherical geometry and over a million Swedish ceramic tiles to construct. Finishing a decade behind schedule and far over budget, the masterpiece nonetheless became Australia's defining cultural landmark.",
     sourceTitle: "Sydney Opera House",
-    sourceUrl: "https://en.wikipedia.org/wiki/Sydney_Opera_House"
+    sourceUrl: "https://en.wikipedia.org/wiki/Sydney_Opera_House",
+    difficulty: 2,
+    themes: ["Art, Sound & Spectacle"],
+    hint: "Inaugurated just as the global oil crisis struck, the same year Motorola demonstrated the first handheld mobile phone call."
   },
   {
     id: "con-24",
@@ -285,7 +354,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Xi'an, China",
     story: "Excavations revealed over 8,000 individually sculpted warriors, hundreds of horses, and bronze chariots buried to protect China's first emperor, Qin Shi Huang, in the afterlife. Each soldier originally bore vivid mineral pigments and distinct facial features crafted by an imperial workforce of hundreds of thousands.",
     sourceTitle: "Terracotta Army",
-    sourceUrl: "https://en.wikipedia.org/wiki/Terracotta_Army"
+    sourceUrl: "https://en.wikipedia.org/wiki/Terracotta_Army",
+    difficulty: 2,
+    themes: ["Hidden Worlds", "Empires & Revolutions"],
+    hint: "Discovered during the late Cultural Revolution, the same year Richard Nixon resigned over Watergate and Ernő Rubik invented his puzzle cube."
   },
   {
     id: "con-25",
@@ -297,7 +369,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Cape Canaveral, Florida, USA",
     story: "Curated by a committee chaired by Carl Sagan, the Voyager Golden Records serve as cosmic time capsules complete with a stylus and pulsar map showing Earth's location. Both spacecraft exploited a rare planetary alignment to tour the giant planets and have since crossed into interstellar space.",
     sourceTitle: "Voyager Golden Record",
-    sourceUrl: "https://en.wikipedia.org/wiki/Voyager_Golden_Record"
+    sourceUrl: "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
+    difficulty: 2,
+    themes: ["Sky & Cosmos", "Art, Sound & Spectacle", "Paper, Ink & Stories"],
+    hint: "Blasted off during the same summer Star Wars revolutionized cinema and the Apple II brought color graphics to home computers."
   },
   {
     id: "con-26",
@@ -309,7 +384,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Geneva, Switzerland",
     story: "Achieved through an unprecedented global vaccination and \"ring containment\" campaign led by the World Health Organization, smallpox became the first—and still only—human disease completely wiped out. The triumph spared tens of millions of future lives and ended routine smallpox vaccination worldwide.",
     sourceTitle: "Smallpox",
-    sourceUrl: "https://en.wikipedia.org/wiki/Smallpox"
+    sourceUrl: "https://en.wikipedia.org/wiki/Smallpox",
+    difficulty: 2,
+    themes: ["Medicine & Mind", "Earth & Cataclysm"],
+    hint: "Certified just days before Mount St. Helens erupted, the same year Pac-Man debuted in arcades and CNN launched round-the-clock news."
   },
   {
     id: "con-27",
@@ -321,7 +399,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Moscow, USSR",
     story: "Inspired by wooden pentomino puzzles, Alexey Pajitnov programmed Tetris on an Elektronika 60 and watched colleagues stop working as floppy disks spread across Moscow. Bundled later with Nintendo's Game Boy, the Soviet puzzle crossed the Iron Curtain to become one of the best-selling games in history.",
     sourceTitle: "Tetris",
-    sourceUrl: "https://en.wikipedia.org/wiki/Tetris"
+    sourceUrl: "https://en.wikipedia.org/wiki/Tetris",
+    difficulty: 2,
+    themes: ["Art, Sound & Spectacle", "Signals & Machines"],
+    hint: "Programmed behind the Iron Curtain the very same year Apple unveiled the Macintosh and Los Angeles hosted the Summer Olympics."
   },
   {
     id: "con-28",
@@ -333,7 +414,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "North Atlantic Ocean",
     story: "Oceanographer Robert Ballard and French engineer Jean-Louis Michel found the sunken liner nearly four kilometers down by tracking its mile-long debris trail—while secretly completing a U.S. Navy survey of two lost nuclear submarines. The footage proved the ship had snapped cleanly in two before reaching the seabed.",
     sourceTitle: "Wreck of the Titanic",
-    sourceUrl: "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic"
+    sourceUrl: "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic",
+    difficulty: 2,
+    themes: ["Sea, Ice & Voyages", "Hidden Worlds", "Earth & Cataclysm"],
+    hint: "Spotted on the seabed the same year Mikhail Gorbachev led the Soviet Union, Live Aid rocked stadiums, and Back to the Future premiered."
   },
   {
     id: "con-29",
@@ -345,7 +429,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Geneva, Switzerland",
     story: "Tim Berners-Lee sketched a decentralized hypertext system to help visiting physicists keep track of scattered documents across CERN's mismatched computers. By releasing HTTP, HTML, and URLs royalty-free to the public a few years later, he gave humanity the open World Wide Web.",
     sourceTitle: "World Wide Web",
-    sourceUrl: "https://en.wikipedia.org/wiki/World_Wide_Web"
+    sourceUrl: "https://en.wikipedia.org/wiki/World_Wide_Web",
+    difficulty: 1,
+    themes: ["Signals & Machines", "Paper, Ink & Stories"],
+    hint: "Circulated at a Swiss physics lab months before crowds tore down the Berlin Wall and Nintendo released the handheld Game Boy."
   },
   {
     id: "con-30",
@@ -357,7 +444,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Johannesburg, South Africa",
     story: "Nearly twenty million South Africans voted across four days in April 1994, sweeping the African National Congress to victory and making Nelson Mandela the nation's first Black president. International observers marveled as a country long feared to be on the brink of civil war achieved a peaceful democratic transition.",
     sourceTitle: "1994 South African general election",
-    sourceUrl: "https://en.wikipedia.org/wiki/1994_South_African_general_election"
+    sourceUrl: "https://en.wikipedia.org/wiki/1994_South_African_general_election",
+    difficulty: 1,
+    themes: ["Empires & Revolutions"],
+    hint: "Held the same spring the Channel Tunnel linked Britain to France, shortly before Jeff Bezos founded Amazon and Sony launched PlayStation."
   },
   {
     id: "con-31",
@@ -369,7 +459,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Midlothian, Scotland, UK",
     story: "Keith Campbell, Ian Wilmut, and colleagues proved that DNA from a mature mammary gland cell could be reprogrammed to grow an entire organism—playfully naming the lamb after singer Dolly Parton. Her unveiling sparked intense global debates over cloning ethics while accelerating stem-cell research.",
     sourceTitle: "Dolly (sheep)",
-    sourceUrl: "https://en.wikipedia.org/wiki/Dolly_(sheep)"
+    sourceUrl: "https://en.wikipedia.org/wiki/Dolly_(sheep)",
+    difficulty: 1,
+    themes: ["Medicine & Mind"],
+    hint: "Born the same summer Atlanta hosted the Olympic Games, while IBM's Deep Blue challenged Garry Kasparov and the Nintendo 64 debuted."
   },
   {
     id: "con-32",
@@ -381,7 +474,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Tokyo, Japan",
     story: "Drawing inspiration from manga shorthand, kanji characters, and street signs, Kurita built the icons for NTT DoCoMo's i-mode service so short messages could convey emotional tone. Once Unicode standardized them worldwide, those humble pixel pictograms evolved into a global visual dialect—and entered MoMA's permanent collection.",
     sourceTitle: "Emoji",
-    sourceUrl: "https://en.wikipedia.org/wiki/Emoji"
+    sourceUrl: "https://en.wikipedia.org/wiki/Emoji",
+    difficulty: 3,
+    themes: ["Paper, Ink & Stories", "Everyday Firsts", "Art, Sound & Spectacle"],
+    hint: "Launched as the world braced for the Y2K bug, the same year the euro entered financial markets and The Matrix stunned moviegoers."
   },
   {
     id: "con-33",
@@ -393,7 +489,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Worldwide",
     story: "Jimmy Wales and Larry Sanger originally created Wikipedia as a feeder project for their expert-written Nupedia, never expecting volunteers to write 20,000 articles in its first year alone. Relying on open collaboration and citation norms, it grew into the largest reference work ever assembled across more than 300 languages.",
     sourceTitle: "Wikipedia",
-    sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia"
+    sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia",
+    difficulty: 1,
+    themes: ["Paper, Ink & Stories", "Signals & Machines"],
+    hint: "Opened online right after the dot-com boom peaked, the same year Apple unveiled the original iPod and Harry Potter hit cinemas."
   },
   {
     id: "con-34",
@@ -405,7 +504,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "San Francisco, USA",
     story: "Although backstage engineers nervously rehearsed a precise sequence of taps so the finicky demo units wouldn't crash during the keynote, multi-touch pinch-to-zoom dazzled audiences instantly. Paired soon after with an open mobile app ecosystem, the touchscreen smartphone reshaped daily communication, photography, navigation, and commerce.",
     sourceTitle: "iPhone (1st generation)",
-    sourceUrl: "https://en.wikipedia.org/wiki/iPhone_(1st_generation)"
+    sourceUrl: "https://en.wikipedia.org/wiki/iPhone_(1st_generation)",
+    difficulty: 1,
+    themes: ["Signals & Machines", "Everyday Firsts"],
+    hint: "Unveiled just before the global financial crisis struck, the same year Netflix introduced online streaming and the final Harry Potter novel arrived."
   },
   {
     id: "con-35",
@@ -417,7 +519,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Spitsbergen, Norway",
     story: "Funded by Norway and dubbed the \"Doomsday Vault,\" the facility stores duplicate seed samples from gene banks across the globe at minus eighteen degrees Celsius so crops can survive war, floods, or equipment failure. Its mission proved vital just seven years later when Syrian researchers made the first withdrawal to rebuild Aleppo's war-damaged seed collection.",
     sourceTitle: "Svalbard Global Seed Vault",
-    sourceUrl: "https://en.wikipedia.org/wiki/Svalbard_Global_Seed_Vault"
+    sourceUrl: "https://en.wikipedia.org/wiki/Svalbard_Global_Seed_Vault",
+    difficulty: 3,
+    themes: ["Earth & Cataclysm", "Sea, Ice & Voyages"],
+    hint: "Opened in the Arctic during the year Lehman Brothers collapsed, Beijing hosted the Summer Olympics, and the Large Hadron Collider powered on."
   },
   {
     id: "con-36",
@@ -429,7 +534,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Hanford & Livingston, USA",
     story: "Arriving after a 1.3-billion-year journey across the cosmos, the faint \"chirp\" confirmed Albert Einstein's gravitational-wave prediction exactly a century after general relativity. The twin observatories opened an entirely new sense for astronomy, allowing scientists to listen to cosmic mergers invisible to ordinary telescopes.",
     sourceTitle: "First observation of gravitational waves",
-    sourceUrl: "https://en.wikipedia.org/wiki/First_observation_of_gravitational_waves"
+    sourceUrl: "https://en.wikipedia.org/wiki/First_observation_of_gravitational_waves",
+    difficulty: 2,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "Recorded the same year New Horizons zipped past Pluto, world leaders signed the Paris Climate Agreement, and Hamilton opened on Broadway."
   },
   {
     id: "con-37",
@@ -441,7 +549,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Seoul, South Korea",
     story: "Watched by an estimated 200 million viewers worldwide, Google DeepMind's AlphaGo defeated eighteen-time world champion Lee Sedol four games to one, though Lee's brilliant \"Move 78\" won Game Four. The match demonstrated the creative power of deep reinforcement learning a full decade earlier than many experts had predicted.",
     sourceTitle: "AlphaGo versus Lee Sedol",
-    sourceUrl: "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol"
+    sourceUrl: "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol",
+    difficulty: 1,
+    themes: ["Signals & Machines", "Medicine & Mind"],
+    hint: "Played out in Seoul the same year Pokémon Go sent crowds outdoors, Britain voted for Brexit, and Rio hosted the Olympics."
   },
   {
     id: "con-38",
@@ -453,7 +564,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Global Telescope Array",
     story: "The Event Horizon Telescope collaboration processed five petabytes of synchronized data—shipped physically on crates of hard drives—to image the supermassive black hole at the heart of galaxy Messier 87. Spanning 55 million light-years away, the fiery silhouette matched general relativity's predictions with eerie precision.",
     sourceTitle: "Event Horizon Telescope",
-    sourceUrl: "https://en.wikipedia.org/wiki/Event_Horizon_Telescope"
+    sourceUrl: "https://en.wikipedia.org/wiki/Event_Horizon_Telescope",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "Revealed right before the pandemic era, the very same month Notre-Dame's spire burned in Paris and Avengers: Endgame hit theaters."
   },
   {
     id: "con-39",
@@ -465,7 +579,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "Sun–Earth L2 Orbit",
     story: "The James Webb Space Telescope captured galaxy cluster SMACS 0723 in just twelve and a half hours, using gravitational lensing to magnify light emitted over thirteen billion years ago. Its razor-sharp infrared eyes immediately revolutionized astronomy, from probing exoplanet atmospheres to discovering unexpectedly bright early galaxies.",
     sourceTitle: "Webb's First Deep Field",
-    sourceUrl: "https://en.wikipedia.org/wiki/Webb%27s_First_Deep_Field"
+    sourceUrl: "https://en.wikipedia.org/wiki/Webb%27s_First_Deep_Field",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "Unveiled the same year war erupted in Ukraine, Queen Elizabeth II passed away, and OpenAI introduced ChatGPT to the public."
   },
   {
     id: "con-40",
@@ -477,6 +594,9 @@ export const CONTEMPORARY_EVENTS = [
     location: "Inner Mongolia, China / Moon",
     story: "Relaying signals via a dedicated lunar satellite, China's Chang'e 6 lander touched down inside the Apollo Basin on the lunar far side, drilled subsurface core samples, and launched them back to Earth. Scientists welcomed the 1,935-gram haul as a Rosetta Stone for why the Moon's two faces look so dramatically different.",
     sourceTitle: "Chang'e 6",
-    sourceUrl: "https://en.wikipedia.org/wiki/Chang%27e_6"
+    sourceUrl: "https://en.wikipedia.org/wiki/Chang%27e_6",
+    difficulty: 3,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "Touched down on Earth the same summer Paris hosted the Olympic Games, following a total solar eclipse across North America."
   }
 ];

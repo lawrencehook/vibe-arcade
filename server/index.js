@@ -9,9 +9,12 @@ import { recordMatch, getHistorySummary } from "./history.js";
 import {
   getDailyState,
   submitDailyGuess,
+  revealDailyHint,
   startPracticeRun,
   submitPracticeGuess,
+  revealPracticeHint,
   getEraLeaderboard,
+  getEventById,
   updatePlayerName,
 } from "./era-daily.js";
 
@@ -56,6 +59,14 @@ app.post("/api/era/daily/guess", (req, res) => {
   res.json(result);
 });
 
+app.post("/api/era/daily/hint", (req, res) => {
+  const result = revealDailyHint(req.body || {});
+  if (result.error) {
+    return res.status(400).json(result);
+  }
+  res.json(result);
+});
+
 app.post("/api/era/practice/start", (req, res) => {
   const pid = req.body?.playerId ? String(req.body.playerId) : "";
   res.json(startPracticeRun(pid));
@@ -67,6 +78,51 @@ app.post("/api/era/practice/guess", (req, res) => {
     return res.status(400).json(result);
   }
   res.json(result);
+});
+
+app.post("/api/era/practice/hint", (req, res) => {
+  const result = revealPracticeHint(req.body || {});
+  if (result.error) {
+    return res.status(400).json(result);
+  }
+  res.json(result);
+});
+
+// Spoiler-free cached proxy for Wikimedia Commons event artwork (hides source filename from client)
+const eraImageCache = new Map(); // id -> { contentType, buf }
+const ERA_IMAGE_CACHE_MAX = 80;
+const WIKI_IMG_UA = "VibeArcadeEraGame/1.0 (https://github.com/lawrencehook/vibe-arcade)";
+
+app.get("/api/era/img/:id", async (req, res) => {
+  const ev = getEventById(String(req.params.id || ""));
+  const imgUrl = ev?.media?.imageUrl;
+  if (!imgUrl) return res.status(404).end();
+
+  const cached = eraImageCache.get(ev.id);
+  if (cached) {
+    res.setHeader("Content-Type", cached.contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(cached.buf);
+  }
+
+  try {
+    const upstream = await fetch(imgUrl, {
+      headers: { "User-Agent": WIKI_IMG_UA },
+    });
+    if (!upstream.ok) return res.status(502).end();
+    const contentType = upstream.headers.get("content-type") || "image/jpeg";
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (eraImageCache.size >= ERA_IMAGE_CACHE_MAX) {
+      const oldest = eraImageCache.keys().next().value;
+      if (oldest) eraImageCache.delete(oldest);
+    }
+    eraImageCache.set(ev.id, { contentType, buf });
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(buf);
+  } catch {
+    return res.status(502).end();
+  }
 });
 
 app.get("/api/era/leaderboard", (req, res) => {

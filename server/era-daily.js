@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 import {
   ERA_EVENTS,
   ERA_EVENT_MAP,
+  DAILY_THEMES,
+  DIFFICULTY_LABELS,
+  HINT_PENALTY_PCT,
+  HINT_MULTIPLIER,
   clampYear,
   formatYear,
   scoreGuess,
@@ -15,6 +19,7 @@ const DATA_DIR = path.join(__dirname, "..", "data");
 const ERA_DAILY_FILE = path.join(DATA_DIR, "era-daily.json");
 
 const ROUNDS_PER_RUN = 5;
+const DIFFICULTY_CURVE = [1, 1, 2, 3, 3]; // Iconic, Iconic -> Medium -> Deep Cut, Deep Cut
 const LAUNCH_UTC_DATE = "2026-12-18"; // Daily #1
 const MAX_STORED_DAYS = 120;
 const MAX_PRACTICE_SESSIONS = 250;
@@ -48,7 +53,6 @@ function saveStore() {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
-    // Prune very old days if needed
     const keys = Object.keys(store.dailySessions).sort();
     if (keys.length > MAX_STORED_DAYS) {
       for (const oldKey of keys.slice(0, keys.length - MAX_STORED_DAYS)) {
@@ -86,15 +90,6 @@ function mulberry32(seed) {
   };
 }
 
-function shuffleWithRng(arr, rng) {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
 export function getTodayKey(now = new Date()) {
   return now.toISOString().slice(0, 10);
 }
@@ -129,69 +124,139 @@ export function getMsUntilNextDaily(now = new Date()) {
   return Math.max(1000, tomorrow - now.getTime());
 }
 
-/**
- * 5 balanced era buckets so every daily spans deep history through modern times.
- */
-const ERA_BUCKETS = [
-  (ev) => ev.year < 500, // Ancient & Classical
-  (ev) => ev.year >= 500 && ev.year <= 1799, // Medieval & Early Modern
-  (ev) => ev.year >= 1800 && ev.year <= 1919, // Long 19th Century
-  (ev) => ev.year >= 1920 && ev.year <= 1979, // Mid-20th Century
-  (ev) => ev.year >= 1980, // Contemporary
-];
+function getEraBucketIndex(year) {
+  if (year < 500) return 0; // Ancient & Classical
+  if (year <= 1799) return 1; // Medieval & Early Modern
+  if (year <= 1919) return 2; // Long 19th Century
+  if (year <= 1979) return 3; // Mid-20th Century
+  return 4; // Contemporary
+}
 
-function pickDeckWithRng(rng, excludedIds = new Set()) {
+function pickThemeForDate(dateKey) {
+  // Deterministic non-repeating rotation across DAILY_THEMES
+  const pNum = getPuzzleNumber(dateKey);
+  const cycle = Math.floor((pNum - 1) / DAILY_THEMES.length);
+  const idxInCycle = (pNum - 1) % DAILY_THEMES.length;
+  const rng = mulberry32(hashStringToUint32(`era-theme-cycle-v2:${cycle}`));
+  const order = [...DAILY_THEMES];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order[idxInCycle] || DAILY_THEMES[0];
+}
+
+/**
+ * Picks 5 events following strict difficulty scaling [1, 1, 2, 3, 3]
+ * with strong thematic cohesion to `theme` and maximal era/category spread.
+ */
+function pickThemedDeckWithRng(rng, theme, excludedIds = new Set()) {
   const usedIds = new Set();
+  const usedBuckets = new Set();
   const usedCategories = new Set();
   const picked = [];
 
-  for (const predicate of ERA_BUCKETS) {
-    let candidates = ERA_EVENTS.filter(
-      (ev) => predicate(ev) && !usedIds.has(ev.id) && !excludedIds.has(ev.id)
-    );
-    if (candidates.length === 0) {
-      candidates = ERA_EVENTS.filter((ev) => predicate(ev) && !usedIds.has(ev.id));
-    }
-    if (candidates.length === 0) {
-      candidates = ERA_EVENTS.filter((ev) => !usedIds.has(ev.id));
+  for (const targetDiff of DIFFICULTY_CURVE) {
+    const basePool = ERA_EVENTS.filter((ev) => !usedIds.has(ev.id));
+
+    // Candidate priority cascade:
+    // 1) Matches theme + exact difficulty + not recently used
+    // 2) Matches theme + exact difficulty (allow repeat only if exhausted)
+    // 3) Matches theme + adjacent difficulty + not recently used
+    // 4) Any theme + exact difficulty + not recently used
+    // 5) Any theme + exact difficulty
+    const tiers = [
+      basePool.filter(
+        (ev) =>
+          ev.themes.includes(theme) &&
+          ev.difficulty === targetDiff &&
+          !excludedIds.has(ev.id)
+      ),
+      basePool.filter(
+        (ev) => ev.themes.includes(theme) && ev.difficulty === targetDiff
+      ),
+      basePool.filter(
+        (ev) =>
+          ev.themes.includes(theme) &&
+          Math.abs(ev.difficulty - targetDiff) <= 1 &&
+          !excludedIds.has(ev.id)
+      ),
+      basePool.filter(
+        (ev) => ev.difficulty === targetDiff && !excludedIds.has(ev.id)
+      ),
+      basePool.filter((ev) => ev.difficulty === targetDiff),
+      basePool,
+    ];
+
+    const pool = tiers.find((t) => t.length > 0) || basePool;
+
+    // Score each candidate in the chosen pool for era spread & category diversity + deterministic tie-break jitter
+    let best = null;
+    let bestScore = -Infinity;
+    for (const ev of pool) {
+      const bucket = getEraBucketIndex(ev.year);
+      let s = rng() * 0.9;
+      if (!usedBuckets.has(bucket)) s += 2.2;
+      if (!usedCategories.has(ev.category)) s += 1.0;
+      if (ev.themes.includes(theme)) s += 0.8;
+      if (ev.difficulty === targetDiff) s += 0.5;
+      if (s > bestScore) {
+        bestScore = s;
+        best = ev;
+      }
     }
 
-    // Prefer fresh categories for thematic variety
-    const freshCat = candidates.filter((ev) => !usedCategories.has(ev.category));
-    const pool = freshCat.length > 0 ? freshCat : candidates;
-    const chosen = pool[Math.floor(rng() * pool.length)];
-    if (chosen) {
-      picked.push(chosen);
-      usedIds.add(chosen.id);
-      usedCategories.add(chosen.category);
+    if (best) {
+      picked.push(best);
+      usedIds.add(best.id);
+      usedBuckets.add(getEraBucketIndex(best.year));
+      usedCategories.add(best.category);
     }
   }
 
-  return shuffleWithRng(picked, rng);
+  // Keep strict [1, 1, 2, 3, 3] difficulty progression (optional swap within 0-1 or 3-4)
+  if (picked.length === 5) {
+    if (rng() < 0.5 && picked[0].difficulty === picked[1].difficulty) {
+      [picked[0], picked[1]] = [picked[1], picked[0]];
+    }
+    if (rng() < 0.5 && picked[3].difficulty === picked[4].difficulty) {
+      [picked[3], picked[4]] = [picked[4], picked[3]];
+    }
+  }
+
+  return picked;
 }
 
 const dailyDeckCache = new Map();
 
-export function getDailyDeck(dateKey = getTodayKey()) {
+export function getDailyBundle(dateKey = getTodayKey()) {
   const key = isValidDateKey(dateKey) ? dateKey : getTodayKey();
   if (dailyDeckCache.has(key)) return dailyDeckCache.get(key);
 
-  // Exclude events used in the prior 7 days to keep daily runs fresh
+  const theme = pickThemeForDate(key);
+
+  // Exclude events used in the prior 5 days to keep dailies fresh
   const recentIds = new Set();
-  for (let d = 1; d <= 7; d++) {
+  for (let d = 1; d <= 5; d++) {
     const prevKey = shiftDateKey(key, -d);
-    const prevRng = mulberry32(hashStringToUint32(`era-daily-v1:${prevKey}`));
-    const prevDeck = pickDeckWithRng(prevRng, new Set());
+    const prevTheme = pickThemeForDate(prevKey);
+    const prevRng = mulberry32(hashStringToUint32(`era-daily-v2:${prevKey}`));
+    const prevDeck = pickThemedDeckWithRng(prevRng, prevTheme, new Set());
     for (const ev of prevDeck) recentIds.add(ev.id);
   }
 
-  const rng = mulberry32(hashStringToUint32(`era-daily-v1:${key}`));
-  const deck = pickDeckWithRng(rng, recentIds);
-  dailyDeckCache.set(key, deck);
-  return deck;
+  const rng = mulberry32(hashStringToUint32(`era-daily-v2:${key}`));
+  const events = pickThemedDeckWithRng(rng, theme, recentIds);
+  const bundle = { theme, events };
+  dailyDeckCache.set(key, bundle);
+  return bundle;
 }
 
-export function createRandomDeck(excludeToday = true) {
+export function getDailyDeck(dateKey = getTodayKey()) {
+  return getDailyBundle(dateKey).events;
+}
+
+export function createRandomBundle(excludeToday = true) {
   const excluded = new Set();
   if (excludeToday) {
     for (const ev of getDailyDeck(getTodayKey())) {
@@ -200,7 +265,13 @@ export function createRandomDeck(excludeToday = true) {
   }
   const seed = crypto.randomBytes(4).readUInt32BE(0);
   const rng = mulberry32(seed);
-  return pickDeckWithRng(rng, excluded);
+  const theme = DAILY_THEMES[Math.floor(rng() * DAILY_THEMES.length)];
+  const events = pickThemedDeckWithRng(rng, theme, excluded);
+  return { theme, events };
+}
+
+export function createRandomDeck(excludeToday = true) {
+  return createRandomBundle(excludeToday).events;
 }
 
 function sanitizePlayerName(raw) {
@@ -217,7 +288,7 @@ function sanitizePlayerId(raw) {
   return null;
 }
 
-function serializePromptOnly(ev, roundIdx) {
+function serializePromptOnly(ev, roundIdx, hintRevealed = false) {
   return {
     roundIdx,
     id: ev.id,
@@ -225,6 +296,13 @@ function serializePromptOnly(ev, roundIdx) {
     clue: ev.clue,
     category: ev.category,
     location: ev.location,
+    difficulty: ev.difficulty || 2,
+    difficultyLabel: DIFFICULTY_LABELS[ev.difficulty || 2] || "Medium",
+    imageUrl: ev.media ? `./api/era/img/${encodeURIComponent(ev.id)}` : null,
+    hasHint: Boolean(ev.hint),
+    hintUsed: Boolean(hintRevealed),
+    hint: hintRevealed ? ev.hint : null,
+    hintPenaltyPct: HINT_PENALTY_PCT,
     revealed: false,
   };
 }
@@ -237,9 +315,15 @@ function serializeRevealed(ev, roundIdx, guessRecord) {
     clue: ev.clue,
     category: ev.category,
     location: ev.location,
+    difficulty: ev.difficulty || 2,
+    difficultyLabel: DIFFICULTY_LABELS[ev.difficulty || 2] || "Medium",
+    imageUrl: ev.media ? `./api/era/img/${encodeURIComponent(ev.id)}` : null,
+    imageCredit: ev.media?.imageCredit || null,
     year: ev.year,
     displayYear: ev.displayYear || formatYear(ev.year),
     story: ev.story,
+    hint: ev.hint || null,
+    hintUsed: Boolean(guessRecord?.hintUsed),
     sourceTitle: ev.sourceTitle,
     sourceUrl: ev.sourceUrl,
     revealed: true,
@@ -249,19 +333,27 @@ function serializeRevealed(ev, roundIdx, guessRecord) {
 
 function buildRunPayload(deck, session, extra = {}) {
   const guesses = session?.guesses || [];
+  const hintsUsed = session?.hintsUsed || {};
   const currentRound = guesses.length;
   const finished = currentRound >= deck.length;
 
   const rounds = deck.map((ev, idx) => {
     const g = guesses[idx];
     if (g) return serializeRevealed(ev, idx, g);
-    if (idx === currentRound) return serializePromptOnly(ev, idx);
-    return { roundIdx: idx, locked: true, revealed: false };
+    if (idx === currentRound) return serializePromptOnly(ev, idx, Boolean(hintsUsed[idx]));
+    return {
+      roundIdx: idx,
+      difficulty: ev.difficulty || 2,
+      difficultyLabel: DIFFICULTY_LABELS[ev.difficulty || 2] || "Medium",
+      locked: true,
+      revealed: false,
+    };
   });
 
   const totalScore = guesses.reduce((sum, g) => sum + (g.score || 0), 0);
   const totalDiff = guesses.reduce((sum, g) => sum + (g.diff || 0), 0);
-  const exactCount = guesses.filter((g) => g.diff === 0).length;
+  const exactCount = guesses.filter((g) => g.diff === 0 && !g.hintUsed).length;
+  const hintsCount = guesses.filter((g) => g.hintUsed).length;
 
   return {
     totalRounds: deck.length,
@@ -271,6 +363,9 @@ function buildRunPayload(deck, session, extra = {}) {
     maxScore: deck.length * 1000,
     totalDiff,
     exactCount,
+    hintsCount,
+    hintPenaltyPct: HINT_PENALTY_PCT,
+    hintMaxScore: Math.round(1000 * HINT_MULTIPLIER),
     emojis: guesses.map((g) => g.emoji),
     rounds,
     ...extra,
@@ -282,7 +377,7 @@ export function getDailyState(playerIdRaw, playerNameRaw = "", requestedDate = n
     requestedDate && isValidDateKey(requestedDate) && requestedDate <= getTodayKey()
       ? requestedDate
       : getTodayKey();
-  const deck = getDailyDeck(dateKey);
+  const { theme, events: deck } = getDailyBundle(dateKey);
   const pid = sanitizePlayerId(playerIdRaw);
   const dayBucket = store.dailySessions[dateKey] || {};
   const session = pid ? dayBucket[pid] || null : null;
@@ -300,11 +395,70 @@ export function getDailyState(playerIdRaw, playerNameRaw = "", requestedDate = n
     mode: "daily",
     dateKey,
     puzzleNumber: getPuzzleNumber(dateKey),
+    theme,
     nextResetMs: getMsUntilNextDaily(),
     ...buildRunPayload(deck, session),
     leaderboard: lb.daily,
     allTime: lb.allTime,
     dailyStats: lb.dailyStats,
+  };
+}
+
+function ensureDailySession(dateKey, pid, playerName) {
+  if (!store.dailySessions[dateKey]) {
+    store.dailySessions[dateKey] = {};
+  }
+  let session = store.dailySessions[dateKey][pid];
+  if (!session) {
+    session = {
+      playerId: pid,
+      playerName: sanitizePlayerName(playerName),
+      startedAt: new Date().toISOString(),
+      completedAt: null,
+      guesses: [],
+      hintsUsed: {},
+      totalScore: 0,
+      totalDiff: 0,
+      exactCount: 0,
+    };
+    store.dailySessions[dateKey][pid] = session;
+  } else {
+    if (!session.hintsUsed) session.hintsUsed = {};
+    if (playerName && String(playerName).trim()) {
+      session.playerName = sanitizePlayerName(playerName);
+    }
+  }
+  return session;
+}
+
+export function revealDailyHint({ playerId, playerName, roundIdx, dateKey: reqDate }) {
+  const pid = sanitizePlayerId(playerId);
+  if (!pid) return { error: "Missing valid player ID." };
+  const dateKey =
+    reqDate && isValidDateKey(reqDate) && reqDate === getTodayKey()
+      ? reqDate
+      : getTodayKey();
+  const { events: deck } = getDailyBundle(dateKey);
+  const session = ensureDailySession(dateKey, pid, playerName);
+
+  const expectedRound = session.guesses.length;
+  if (expectedRound >= deck.length) {
+    return { error: "Daily run already completed." };
+  }
+  if (roundIdx !== undefined && Number(roundIdx) !== expectedRound) {
+    return { error: "Round out of sync.", state: getDailyState(pid, session.playerName, dateKey) };
+  }
+
+  session.hintsUsed[expectedRound] = true;
+  saveStore();
+  const ev = deck[expectedRound];
+  return {
+    ok: true,
+    roundIdx: expectedRound,
+    hint: ev.hint || "",
+    penaltyPct: HINT_PENALTY_PCT,
+    maxScore: Math.round(1000 * HINT_MULTIPLIER),
+    state: getDailyState(pid, session.playerName, dateKey),
   };
 }
 
@@ -317,27 +471,8 @@ export function submitDailyGuess({ playerId, playerName, guessYear, roundIdx, da
     reqDate && isValidDateKey(reqDate) && reqDate === getTodayKey()
       ? reqDate
       : getTodayKey();
-  const deck = getDailyDeck(dateKey);
-
-  if (!store.dailySessions[dateKey]) {
-    store.dailySessions[dateKey] = {};
-  }
-  let session = store.dailySessions[dateKey][pid];
-  if (!session) {
-    session = {
-      playerId: pid,
-      playerName: sanitizePlayerName(playerName),
-      startedAt: new Date().toISOString(),
-      completedAt: null,
-      guesses: [],
-      totalScore: 0,
-      totalDiff: 0,
-      exactCount: 0,
-    };
-    store.dailySessions[dateKey][pid] = session;
-  } else if (playerName && String(playerName).trim()) {
-    session.playerName = sanitizePlayerName(playerName);
-  }
+  const { events: deck } = getDailyBundle(dateKey);
+  const session = ensureDailySession(dateKey, pid, playerName);
 
   if (session.guesses.length >= deck.length) {
     return {
@@ -355,7 +490,8 @@ export function submitDailyGuess({ playerId, playerName, guessYear, roundIdx, da
   }
 
   const ev = deck[expectedRound];
-  const scored = scoreGuess(clampYear(guessYear), ev.year);
+  const usedHint = Boolean(session.hintsUsed?.[expectedRound]);
+  const scored = scoreGuess(clampYear(guessYear), ev.year, usedHint);
   const guessRecord = {
     roundIdx: expectedRound,
     eventId: ev.id,
@@ -365,7 +501,7 @@ export function submitDailyGuess({ playerId, playerName, guessYear, roundIdx, da
   session.guesses.push(guessRecord);
   session.totalScore = session.guesses.reduce((s, g) => s + g.score, 0);
   session.totalDiff = session.guesses.reduce((s, g) => s + g.diff, 0);
-  session.exactCount = session.guesses.filter((g) => g.diff === 0).length;
+  session.exactCount = session.guesses.filter((g) => g.diff === 0 && !g.hintUsed).length;
 
   let justCompleted = false;
   if (session.guesses.length >= deck.length && !session.completedAt) {
@@ -385,12 +521,14 @@ export function submitDailyGuess({ playerId, playerName, guessYear, roundIdx, da
 // --- Practice Mode ---
 export function startPracticeRun(playerIdRaw) {
   const runId = crypto.randomBytes(6).toString("hex");
-  const deck = createRandomDeck(true);
+  const { theme, events: deck } = createRandomBundle(true);
   const session = {
     runId,
+    theme,
     playerId: sanitizePlayerId(playerIdRaw),
     deck,
     guesses: [],
+    hintsUsed: {},
     createdAt: Date.now(),
   };
 
@@ -403,7 +541,38 @@ export function startPracticeRun(playerIdRaw) {
   return {
     mode: "practice",
     runId,
+    theme,
     ...buildRunPayload(deck, session),
+  };
+}
+
+export function revealPracticeHint({ runId, roundIdx }) {
+  const session = practiceSessions.get(String(runId || ""));
+  if (!session) {
+    return { error: "Practice session expired. Start a new practice run." };
+  }
+  const { deck, theme } = session;
+  const expectedRound = session.guesses.length;
+  if (expectedRound >= deck.length) {
+    return { error: "Practice run already finished." };
+  }
+  if (roundIdx !== undefined && Number(roundIdx) !== expectedRound) {
+    return { error: "Round out of sync." };
+  }
+  session.hintsUsed[expectedRound] = true;
+  const ev = deck[expectedRound];
+  return {
+    ok: true,
+    roundIdx: expectedRound,
+    hint: ev.hint || "",
+    penaltyPct: HINT_PENALTY_PCT,
+    maxScore: Math.round(1000 * HINT_MULTIPLIER),
+    state: {
+      mode: "practice",
+      runId,
+      theme,
+      ...buildRunPayload(deck, session),
+    },
   };
 }
 
@@ -412,23 +581,24 @@ export function submitPracticeGuess({ runId, guessYear, roundIdx }) {
   if (!session) {
     return { error: "Practice session expired. Start a new practice run." };
   }
-  const { deck } = session;
+  const { deck, theme } = session;
   if (session.guesses.length >= deck.length) {
     return {
       alreadyFinished: true,
-      state: { mode: "practice", runId, ...buildRunPayload(deck, session) },
+      state: { mode: "practice", runId, theme, ...buildRunPayload(deck, session) },
     };
   }
   const expectedRound = session.guesses.length;
   if (roundIdx !== undefined && Number(roundIdx) !== expectedRound) {
     return {
       error: "Round out of sync.",
-      state: { mode: "practice", runId, ...buildRunPayload(deck, session) },
+      state: { mode: "practice", runId, theme, ...buildRunPayload(deck, session) },
     };
   }
 
   const ev = deck[expectedRound];
-  const scored = scoreGuess(clampYear(guessYear), ev.year);
+  const usedHint = Boolean(session.hintsUsed?.[expectedRound]);
+  const scored = scoreGuess(clampYear(guessYear), ev.year, usedHint);
   const guessRecord = {
     roundIdx: expectedRound,
     eventId: ev.id,
@@ -441,6 +611,7 @@ export function submitPracticeGuess({ runId, guessYear, roundIdx }) {
     state: {
       mode: "practice",
       runId,
+      theme,
       ...buildRunPayload(deck, session),
     },
   };
@@ -449,6 +620,7 @@ export function submitPracticeGuess({ runId, guessYear, roundIdx }) {
 // --- Leaderboards (Humans Only) ---
 export function getEraLeaderboard(dateKey = getTodayKey()) {
   const key = isValidDateKey(dateKey) ? dateKey : getTodayKey();
+  const { theme } = getDailyBundle(key);
   const dayBucket = store.dailySessions[key] || {};
 
   const daily = Object.values(dayBucket)
@@ -458,6 +630,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
       name: s.playerName || "Time Traveler",
       totalScore: s.totalScore || 0,
       exactCount: s.exactCount || 0,
+      hintsCount: s.guesses.filter((g) => g.hintUsed).length,
       totalDiff: s.totalDiff ?? 0,
       emojis: s.guesses.map((g) => g.emoji),
       completedAt: s.completedAt,
@@ -471,6 +644,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
   const dailyStats = {
     dateKey: key,
     puzzleNumber: getPuzzleNumber(key),
+    theme,
     playersFinished: daily.length,
     avgScore:
       daily.length > 0
@@ -479,7 +653,6 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
     highestScore: daily.length > 0 ? daily[0].totalScore : 0,
   };
 
-  // All-time daily aggregation
   const byPlayer = new Map();
   const sortedDays = Object.keys(store.dailySessions).sort();
 
@@ -564,6 +737,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
   return {
     dateKey: key,
     puzzleNumber: getPuzzleNumber(key),
+    theme,
     daily: daily.slice(0, 30),
     allTime,
     dailyStats,

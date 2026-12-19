@@ -1,5 +1,11 @@
-import { clampYear, formatYear, scoreGuess } from "../data/era-events.js";
-import { createRandomDeck } from "../era-daily.js";
+import {
+  DIFFICULTY_LABELS,
+  HINT_PENALTY_PCT,
+  clampYear,
+  formatYear,
+  scoreGuess,
+} from "../data/era-events.js";
+import { createRandomBundle } from "../era-daily.js";
 
 const ROUND_SECONDS = 35;
 
@@ -7,7 +13,7 @@ export const eraGame = {
   id: "era",
   name: "Era",
   tagline:
-    "Pin 5 historical moments on a zoomable timeline — daily challenge with leaderboard or live versus.",
+    "Pin 5 themed moments from human history on a zoomable timeline — scaling from iconic to deep cut.",
   minPlayers: 1,
   maxPlayers: 8,
   dropIn: false,
@@ -15,7 +21,7 @@ export const eraGame = {
   tickMs: 1000,
 
   createState(room) {
-    const deck = createRandomDeck(true);
+    const { theme, events: deck } = createRandomBundle(true);
     const scores = {};
     for (const p of room.players) {
       scores[p.id] = {
@@ -30,12 +36,14 @@ export const eraGame = {
     }
 
     return {
+      theme,
       deck,
       roundIdx: 0,
       phase: "guessing", // "guessing" | "reveal" | "finished"
       timeLeft: ROUND_SECONDS,
       roundGuesses: {}, // playerId -> { guessYear, lockedAt }
-      revealedRounds: [], // Array of { roundIdx, event, results: { [pid]: scored } }
+      roundHints: {}, // playerId -> true
+      revealedRounds: [],
       readyNext: new Set(),
       scores,
       startedAt: Date.now(),
@@ -56,6 +64,13 @@ export const eraGame = {
   onAction(room, player, action, helpers) {
     const st = room.state;
     if (!st) return;
+
+    if (action.type === "use_hint" && st.phase === "guessing") {
+      if (st.roundGuesses[player.id] || st.roundHints[player.id]) return;
+      st.roundHints[player.id] = true;
+      helpers.broadcastRoom();
+      return;
+    }
 
     if (action.type === "submit_guess" && st.phase === "guessing") {
       if (st.roundGuesses[player.id]) return;
@@ -113,9 +128,15 @@ export const eraGame = {
           clue: ev.clue,
           category: ev.category,
           location: ev.location,
+          difficulty: ev.difficulty || 2,
+          difficultyLabel: DIFFICULTY_LABELS[ev.difficulty || 2] || "Medium",
+          imageUrl: ev.media ? `./api/era/img/${encodeURIComponent(ev.id)}` : null,
+          imageCredit: ev.media?.imageCredit || null,
           year: ev.year,
           displayYear: ev.displayYear || formatYear(ev.year),
           story: ev.story,
+          hint: ev.hint || null,
+          hintUsed: Boolean(myGuess?.hintUsed),
           sourceTitle: ev.sourceTitle,
           sourceUrl: ev.sourceUrl,
           revealed: true,
@@ -124,6 +145,7 @@ export const eraGame = {
         };
       }
       if (idx === st.roundIdx && currentEv) {
+        const hintRevealed = Boolean(st.roundHints[viewerId]);
         return {
           roundIdx: idx,
           id: ev.id,
@@ -131,11 +153,24 @@ export const eraGame = {
           clue: ev.clue,
           category: ev.category,
           location: ev.location,
+          difficulty: ev.difficulty || 2,
+          difficultyLabel: DIFFICULTY_LABELS[ev.difficulty || 2] || "Medium",
+          imageUrl: ev.media ? `./api/era/img/${encodeURIComponent(ev.id)}` : null,
+          hasHint: Boolean(ev.hint),
+          hintUsed: hintRevealed,
+          hint: hintRevealed ? ev.hint : null,
+          hintPenaltyPct: HINT_PENALTY_PCT,
           revealed: false,
           myLockedGuess: st.roundGuesses[viewerId]?.guessYear ?? null,
         };
       }
-      return { roundIdx: idx, locked: true, revealed: false };
+      return {
+        roundIdx: idx,
+        difficulty: ev.difficulty || 2,
+        difficultyLabel: DIFFICULTY_LABELS[ev.difficulty || 2] || "Medium",
+        locked: true,
+        revealed: false,
+      };
     });
 
     const standings = Object.values(st.scores).sort((a, b) => {
@@ -145,10 +180,12 @@ export const eraGame = {
 
     return {
       mode: "versus",
+      theme: st.theme,
       phase: st.phase,
       roundIdx: st.roundIdx,
       totalRounds: st.deck.length,
       timeLeft: st.timeLeft,
+      hintPenaltyPct: HINT_PENALTY_PCT,
       lockedPlayerIds: Object.keys(st.roundGuesses),
       readyPlayerIds: [...st.readyNext],
       rounds,
@@ -165,6 +202,7 @@ function revealCurrentRound(room, helpers) {
   const results = {};
   for (const p of room.players) {
     const raw = st.roundGuesses[p.id];
+    const usedHint = Boolean(st.roundHints[p.id]);
     const scoreEntry = st.scores[p.id] || {
       id: p.id,
       name: p.name,
@@ -177,7 +215,7 @@ function revealCurrentRound(room, helpers) {
     st.scores[p.id] = scoreEntry;
 
     if (raw) {
-      const scored = scoreGuess(raw.guessYear, ev.year);
+      const scored = scoreGuess(raw.guessYear, ev.year, usedHint);
       results[p.id] = {
         ...scored,
         playerId: p.id,
@@ -186,7 +224,7 @@ function revealCurrentRound(room, helpers) {
       };
       scoreEntry.totalScore += scored.score;
       scoreEntry.totalDiff += scored.diff;
-      if (scored.diff === 0) scoreEntry.exactCount += 1;
+      if (scored.diff === 0 && !usedHint) scoreEntry.exactCount += 1;
       scoreEntry.emojis.push(scored.emoji);
     } else {
       results[p.id] = {
@@ -196,7 +234,10 @@ function revealCurrentRound(room, helpers) {
         guessYear: null,
         trueYear: ev.year,
         diff: null,
+        rawScore: 0,
         score: 0,
+        hintUsed: usedHint,
+        hintPenalty: 0,
         tier: "Timed Out",
         emoji: "⬛",
         color: "#64748b",
@@ -231,6 +272,7 @@ function advanceRound(room, helpers) {
   st.phase = "guessing";
   st.timeLeft = ROUND_SECONDS;
   st.roundGuesses = {};
+  st.roundHints = {};
   st.readyNext = new Set();
   helpers.broadcastRoom();
 }

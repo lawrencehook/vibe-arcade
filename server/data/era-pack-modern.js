@@ -9,7 +9,10 @@ export const MODERN_EVENTS = [
     location: "Porto Seguro, Brazil",
     story: "Cabral's landing brought Portugal into formal contact with the indigenous Tupiniquim people and laid the foundation for Portuguese Brazil. After celebrating Mass on shore and dispatching one ship back to Lisbon with news, his fleet continued around Africa to India.",
     sourceTitle: "Pedro Álvares Cabral",
-    sourceUrl: "https://en.wikipedia.org/wiki/Pedro_%C3%81lvares_Cabral"
+    sourceUrl: "https://en.wikipedia.org/wiki/Pedro_%C3%81lvares_Cabral",
+    difficulty: 2,
+    themes: ["Sea, Ice & Voyages", "Empires & Revolutions"],
+    hint: "This Atlantic landfall occurred shortly after Columbus's initial Caribbean voyages and Vasco da Gama's sea route to India."
   },
   {
     id: "mod-02",
@@ -21,7 +24,10 @@ export const MODERN_EVENTS = [
     location: "Vatican City",
     story: "Reluctant at first because he considered himself a sculptor rather than a painter, Michelangelo worked standing upright with his head tilted back, not lying flat as popular myth claims. The completed vault spans over 500 square meters and features more than 300 painted figures.",
     sourceTitle: "Sistine Chapel ceiling",
-    sourceUrl: "https://en.wikipedia.org/wiki/Sistine_Chapel_ceiling"
+    sourceUrl: "https://en.wikipedia.org/wiki/Sistine_Chapel_ceiling",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle"],
+    hint: "This High Renaissance unveiling came just a few years before Martin Luther sparked the Protestant Reformation in Wittenberg."
   },
   {
     id: "mod-03",
@@ -33,7 +39,10 @@ export const MODERN_EVENTS = [
     location: "Strasbourg, France",
     story: "Believing the affliction stemmed from overheated blood, civic leaders cleared a wooden stage and hired musicians so the afflicted could dance the ailment out—a cure that only made the outbreak worse. Modern historians point to stress-induced mass psychogenic illness triggered by famine and disease.",
     sourceTitle: "Dancing plague of 1518",
-    sourceUrl: "https://en.wikipedia.org/wiki/Dancing_plague_of_1518"
+    sourceUrl: "https://en.wikipedia.org/wiki/Dancing_plague_of_1518",
+    difficulty: 3,
+    themes: ["Medicine & Mind"],
+    hint: "This eerie Rhineland outbreak struck right as Martin Luther challenged papal indulgences and Hernán Cortés prepared to invade Mexico."
   },
   {
     id: "mod-04",
@@ -45,7 +54,10 @@ export const MODERN_EVENTS = [
     location: "Sanlúcar de Barrameda, Spain",
     story: "Ferdinand Magellan had launched the expedition with five ships and roughly 260 men before being killed in the Philippines, leaving Basque navigator Juan Sebastián Elcano to guide the lone surviving vessel home. When the crew compared their meticulous ship's log with local calendars, they were startled to discover they had lost an entire day by sailing westward around the globe.",
     sourceTitle: "Magellan expedition",
-    sourceUrl: "https://en.wikipedia.org/wiki/Magellan_expedition"
+    sourceUrl: "https://en.wikipedia.org/wiki/Magellan_expedition",
+    difficulty: 1,
+    themes: ["Sea, Ice & Voyages"],
+    hint: "The surviving vessel returned to Spain shortly after Hernán Cortés toppled the Aztec capital of Tenochtitlan."
   },
   {
     id: "mod-05",
@@ -57,7 +69,10 @@ export const MODERN_EVENTS = [
     location: "Shaanxi, China",
     story: "Because millions of residents lived in yaodongs carved directly into soft yellow loess cliffs, the tremor caused catastrophic cave-ins that wiped out up to 60 percent of the population in the hardest-hit counties. Imperial chronicles recorded a total population loss of roughly 830,000 people from the quake and its aftermath, making it history's deadliest earthquake.",
     sourceTitle: "1556 Shaanxi earthquake",
-    sourceUrl: "https://en.wikipedia.org/wiki/1556_Shaanxi_earthquake"
+    sourceUrl: "https://en.wikipedia.org/wiki/1556_Shaanxi_earthquake",
+    difficulty: 3,
+    themes: ["Earth & Cataclysm"],
+    hint: "This catastrophic Ming dynasty tremor struck while Queen Mary Tudor ruled England and Charles V abdicated the Habsburg throne."
   },
   {
     id: "mod-06",
@@ -69,7 +84,10 @@ export const MODERN_EVENTS = [
     location: "Skåne, Denmark",
     story: "By showing that the gleaming point of light exhibited no measurable parallax against neighboring stars, Danish astronomer Tycho Brahe proved it lay far beyond the planets in the supposedly immutable stellar sphere. His treatise De nova stella coined the term 'nova' for exploding stars.",
     sourceTitle: "SN 1572",
-    sourceUrl: "https://en.wikipedia.org/wiki/SN_1572"
+    sourceUrl: "https://en.wikipedia.org/wiki/SN_1572",
+    difficulty: 3,
+    themes: ["Sky & Cosmos"],
+    hint: "This blazing stellar observation took place during Elizabeth I's reign, the same year as France's St. Bartholomew's Day massacre."
   },
   {
     id: "mod-07",
@@ -81,7 +99,10 @@ export const MODERN_EVENTS = [
     location: "Rome, Italy",
     story: "The old Julian calendar drifted roughly one day every 128 years, pushing seasonal festivals steadily out of sync with the Sun. Catholic nations like Spain, Italy, and Poland jumped ahead right away, while Protestant Britain waited 170 years and Russia did not adopt it until 1918.",
     sourceTitle: "Gregorian calendar",
-    sourceUrl: "https://en.wikipedia.org/wiki/Gregorian_calendar"
+    sourceUrl: "https://en.wikipedia.org/wiki/Gregorian_calendar",
+    difficulty: 2,
+    themes: ["Everyday Firsts", "Sky & Cosmos"],
+    hint: "This papal calendar reform launched during Elizabeth I's reign, several years before England defeated the Spanish Armada."
   },
   {
     id: "mod-08",
@@ -93,7 +114,10 @@ export const MODERN_EVENTS = [
     location: "Tondibi, Mali",
     story: "Led by Judar Pasha, roughly 4,000 gunpowder-equipped soldiers routed tens of thousands of Songhai troops and even stampeded a defensive herd of cattle back into Songhai ranks. Moroccan forces soon captured Gao and the famed scholarly hub of Timbuktu, ending the great savannah empire.",
     sourceTitle: "Battle of Tondibi",
-    sourceUrl: "https://en.wikipedia.org/wiki/Battle_of_Tondibi"
+    sourceUrl: "https://en.wikipedia.org/wiki/Battle_of_Tondibi",
+    difficulty: 3,
+    themes: ["Empires & Revolutions"],
+    hint: "This trans-Saharan gunpowder campaign unfolded shortly after the Spanish Armada failed and as William Shakespeare began staging plays in London."
   },
   {
     id: "mod-09",
@@ -105,7 +129,10 @@ export const MODERN_EVENTS = [
     location: "Kyoto, Japan",
     story: "Okuni's troupe delighted crowds by dressing in outrageous streetwear and cross-dressing as swaggering samurai or foreign merchants, inspiring the word 'kabuki' from a slang term for eccentric behavior. Ironically, the Tokugawa shogunate banned women from the kabuki stage in 1629, transforming it into the all-male art form known today.",
     sourceTitle: "Kabuki",
-    sourceUrl: "https://en.wikipedia.org/wiki/Kabuki"
+    sourceUrl: "https://en.wikipedia.org/wiki/Kabuki",
+    difficulty: 3,
+    themes: ["Art, Sound & Spectacle"],
+    hint: "This vibrant street performance emerged the exact year Queen Elizabeth I died and Tokugawa Ieyasu became Japan's shogun."
   },
   {
     id: "mod-10",
@@ -117,7 +144,10 @@ export const MODERN_EVENTS = [
     location: "Madrid, Spain",
     story: "The book became an instant bestseller across Europe—published the very same year as London's Gunpowder Plot—and even spawned an unauthorized sequel by a rival author. Irritated by the knockoff, Cervantes wrote an official second volume in 1615 in which his characters openly complain about the fake book.",
     sourceTitle: "Don Quixote",
-    sourceUrl: "https://en.wikipedia.org/wiki/Don_Quixote"
+    sourceUrl: "https://en.wikipedia.org/wiki/Don_Quixote",
+    difficulty: 2,
+    themes: ["Paper, Ink & Stories", "Art, Sound & Spectacle"],
+    hint: "Cervantes released his satirical masterpiece during King James I's early reign, the same year conspirators hatched London's Gunpowder Plot."
   },
   {
     id: "mod-11",
@@ -129,7 +159,10 @@ export const MODERN_EVENTS = [
     location: "Padua, Italy",
     story: "Galileo named the four satellites the Medicean Stars to flatter his Tuscan patrons, though astronomy later adopted Simon Marius's mythological names: Io, Europa, Ganymede, and Callisto. His rapid-fire pamphlet Sidereus Nuncius sold out within days and struck a decisive blow against geocentrism.",
     sourceTitle: "Galilean moons",
-    sourceUrl: "https://en.wikipedia.org/wiki/Galilean_moons"
+    sourceUrl: "https://en.wikipedia.org/wiki/Galilean_moons",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "These telescopic observations debuted shortly after English settlers founded Jamestown and right before the King James Bible entered print."
   },
   {
     id: "mod-12",
@@ -141,7 +174,10 @@ export const MODERN_EVENTS = [
     location: "London, England",
     story: "Built the very same year the Mayflower crossed the Atlantic, Drebbel's submersible used water-filled pigskin bladders to dive and surface at depths of up to 15 feet. Contemporary accounts even claim King James I took a brief underwater ride, making him the first monarch to travel by submarine.",
     sourceTitle: "Cornelis Drebbel",
-    sourceUrl: "https://en.wikipedia.org/wiki/Cornelis_Drebbel"
+    sourceUrl: "https://en.wikipedia.org/wiki/Cornelis_Drebbel",
+    difficulty: 3,
+    themes: ["Sea, Ice & Voyages", "Signals & Machines"],
+    hint: "This underwater demonstration unfolded beneath London's river during the same year the Mayflower carried Pilgrims across the Atlantic."
   },
   {
     id: "mod-13",
@@ -153,7 +189,10 @@ export const MODERN_EVENTS = [
     location: "Haarlem, Netherlands",
     story: "The prized flame-like streaks on coveted bulbs like Semper Augustus were actually caused by a mosaic virus that weakened the plant and made propagation agonizingly slow. Though modern economists note the crash mostly burned wealthy futures traders rather than the whole Dutch economy, it became the archetype of financial bubbles.",
     sourceTitle: "Tulip mania",
-    sourceUrl: "https://en.wikipedia.org/wiki/Tulip_mania"
+    sourceUrl: "https://en.wikipedia.org/wiki/Tulip_mania",
+    difficulty: 2,
+    themes: ["Everyday Firsts"],
+    hint: "This notorious Dutch financial crash happened amid Europe's Thirty Years' War, just after Harvard College was founded in Massachusetts."
   },
   {
     id: "mod-14",
@@ -165,7 +204,10 @@ export const MODERN_EVENTS = [
     location: "Agra, India",
     story: "Built on the banks of the Yamuna River to house the tomb of Shah Jahan's beloved wife Mumtaz Mahal, the complex fused Persian, Islamic, and Indian architectural traditions with inlaid semi-precious stones from across Asia. Only five years after its completion, Shah Jahan was deposed by his son Aurangzeb and spent his final years viewing the monument from Agra Fort.",
     sourceTitle: "Taj Mahal",
-    sourceUrl: "https://en.wikipedia.org/wiki/Taj_Mahal"
+    sourceUrl: "https://en.wikipedia.org/wiki/Taj_Mahal",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Empires & Revolutions"],
+    hint: "The marble mausoleum wrapped up construction the same year Oliver Cromwell became Lord Protector of England after its Civil War."
   },
   {
     id: "mod-15",
@@ -177,7 +219,10 @@ export const MODERN_EVENTS = [
     location: "Delft, Netherlands",
     story: "Antonie van Leeuwenhoek had no formal university training and kept his superior lens-grinding techniques a closely guarded secret for life. The Royal Society of London initially doubted his October letter until Robert Hooke independently confirmed the invisible microbial world.",
     sourceTitle: "Antonie van Leeuwenhoek",
-    sourceUrl: "https://en.wikipedia.org/wiki/Antonie_van_Leeuwenhoek"
+    sourceUrl: "https://en.wikipedia.org/wiki/Antonie_van_Leeuwenhoek",
+    difficulty: 2,
+    themes: ["Hidden Worlds", "Medicine & Mind"],
+    hint: "This microscopic breakthrough occurred during Louis XIV's reign in France, shortly before Isaac Newton published his laws of motion in Principia."
   },
   {
     id: "mod-16",
@@ -189,7 +234,10 @@ export const MODERN_EVENTS = [
     location: "Moscow, Russia",
     story: "Upon returning from his Grand Embassy, Peter personally took shears to several stunned noblemen before codifying a tiered beard tax that charged wealthy merchants up to 100 rubles a year. Men caught in cities without a clean-shaven face or a valid beard token faced fines or forcible public shaving.",
     sourceTitle: "Beard tax",
-    sourceUrl: "https://en.wikipedia.org/wiki/Beard_tax"
+    sourceUrl: "https://en.wikipedia.org/wiki/Beard_tax",
+    difficulty: 3,
+    themes: ["Everyday Firsts", "Empires & Revolutions"],
+    hint: "This quirky Russian decree followed the Salem witch trials and arrived just before the Great Northern War against Sweden began."
   },
   {
     id: "mod-17",
@@ -201,7 +249,10 @@ export const MODERN_EVENTS = [
     location: "Pacific Northwest, North America",
     story: "With no written colonial chronicles in the Pacific Northwest at the time, geologists combined Indigenous oral histories, drowned 'ghost forest' tree rings, and meticulous Japanese harbor logs to pinpoint the exact hour of the quake. That detective work traced the magnitude-9 rupture to 9:00 PM on January 26.",
     sourceTitle: "1700 Cascadia earthquake",
-    sourceUrl: "https://en.wikipedia.org/wiki/1700_Cascadia_earthquake"
+    sourceUrl: "https://en.wikipedia.org/wiki/1700_Cascadia_earthquake",
+    difficulty: 3,
+    themes: ["Earth & Cataclysm", "Sea, Ice & Voyages"],
+    hint: "This trans-Pacific shockwave hit Tokugawa Japan right as Europe stood on the brink of the War of the Spanish Succession."
   },
   {
     id: "mod-18",
@@ -213,7 +264,10 @@ export const MODERN_EVENTS = [
     location: "Pompeii, Italy",
     story: "Spanish engineer Roque Joaquín de Alcubierre initially thought he had stumbled upon ancient Stabiae, and fifteen years passed before an unearthed inscription confirmed the city was Pompeii. The finds sparked a neoclassical craze across Europe and helped birth modern archaeology.",
     sourceTitle: "Pompeii",
-    sourceUrl: "https://en.wikipedia.org/wiki/Pompeii"
+    sourceUrl: "https://en.wikipedia.org/wiki/Pompeii",
+    difficulty: 3,
+    themes: ["Hidden Worlds", "Earth & Cataclysm"],
+    hint: "Digging beneath Vesuvius began the same year Montesquieu published The Spirit of the Laws, shortly before the Seven Years' War."
   },
   {
     id: "mod-19",
@@ -225,7 +279,10 @@ export const MODERN_EVENTS = [
     location: "Tahiti, French Polynesia",
     story: "Astronomers dispatched observers across the globe to measure the transit of Venus and calculate the true distance between Earth and the Sun, though an optical 'black drop' illusion blurred their exact timings. Once the skies cleared, James Cook unsealed his confidential instructions and sailed southwest to chart New Zealand and eastern Australia.",
     sourceTitle: "First voyage of James Cook",
-    sourceUrl: "https://en.wikipedia.org/wiki/First_voyage_of_James_Cook"
+    sourceUrl: "https://en.wikipedia.org/wiki/First_voyage_of_James_Cook",
+    difficulty: 2,
+    themes: ["Sea, Ice & Voyages", "Sky & Cosmos"],
+    hint: "This Pacific astronomy expedition unfolded the year Napoleon Bonaparte was born and James Watt patented his improved steam engine."
   },
   {
     id: "mod-20",
@@ -237,7 +294,10 @@ export const MODERN_EVENTS = [
     location: "Paris, France",
     story: "Before risking human lives, the Montgolfier brothers tested the sky with a sheep, a duck, and a rooster at Versailles before Jean-François Pilâtre de Rozier and the Marquis d'Arlandes climbed aboard in November. Watching from the crowd, Benjamin Franklin famously answered a skeptic asking what use a balloon was with, 'What good is a newborn baby?'",
     sourceTitle: "Montgolfier brothers",
-    sourceUrl: "https://en.wikipedia.org/wiki/Montgolfier_brothers"
+    sourceUrl: "https://en.wikipedia.org/wiki/Montgolfier_brothers",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Everyday Firsts"],
+    hint: "This pioneering Parisian ascent floated aloft the same year the Treaty of Paris formally ended the American Revolutionary War."
   },
   {
     id: "mod-21",
@@ -249,7 +309,10 @@ export const MODERN_EVENTS = [
     location: "Cap-Haïtien, Haiti",
     story: "Beginning with a secret gathering at Bois Caïman in August, the revolt grew under leaders like Toussaint Louverture and Jean-Jacques Dessalines to defeat French, British, and Spanish forces. In 1804 it culminated in the founding of Haiti, the world's first independent Black republic and the only nation born from a successful slave revolution.",
     sourceTitle: "Haitian Revolution",
-    sourceUrl: "https://en.wikipedia.org/wiki/Haitian_Revolution"
+    sourceUrl: "https://en.wikipedia.org/wiki/Haitian_Revolution",
+    difficulty: 1,
+    themes: ["Empires & Revolutions"],
+    hint: "This Caribbean uprising ignited during the radical opening phase of the French Revolution, the year the U.S. ratified its Bill of Rights."
   },
   {
     id: "mod-22",
@@ -261,7 +324,10 @@ export const MODERN_EVENTS = [
     location: "Berkeley, England",
     story: "Jenner named the technique 'vaccination' after vacca, the Latin word for cow, drawing on rural folklore that milkmaids rarely caught smallpox. Nearly two centuries of global immunization campaigns inspired by his experiment finally eradicated smallpox from the planet in 1980.",
     sourceTitle: "Edward Jenner",
-    sourceUrl: "https://en.wikipedia.org/wiki/Edward_Jenner"
+    sourceUrl: "https://en.wikipedia.org/wiki/Edward_Jenner",
+    difficulty: 1,
+    themes: ["Medicine & Mind", "Everyday Firsts"],
+    hint: "This landmark immunization trial took place as George Washington prepared to leave the presidency and General Bonaparte campaigned in Italy."
   },
   {
     id: "mod-23",
@@ -273,7 +339,10 @@ export const MODERN_EVENTS = [
     location: "Rashid, Egypt",
     story: "Because the stele carried the same text in Egyptian hieroglyphs, Demotic script, and readable Ancient Greek, scholars immediately recognized its potential as a linguistic key. British forces seized the stone in 1801, yet it was French linguist Jean-François Champollion who finally cracked the hieroglyphs in 1822.",
     sourceTitle: "Rosetta Stone",
-    sourceUrl: "https://en.wikipedia.org/wiki/Rosetta_Stone"
+    sourceUrl: "https://en.wikipedia.org/wiki/Rosetta_Stone",
+    difficulty: 1,
+    themes: ["Paper, Ink & Stories", "Hidden Worlds"],
+    hint: "French troops uncovered this inscribed slab during Napoleon's Egyptian campaign, the same year he seized power in Paris as First Consul."
   },
   {
     id: "mod-24",
@@ -285,7 +354,10 @@ export const MODERN_EVENTS = [
     location: "London, England",
     story: "Early wrought-iron tin cans were so thick and heavy that labels instructed hungry soldiers to hack them open with a hammer and chisel. Nearly half a century passed before dedicated claw and lever can openers were patented in Britain and the United States.",
     sourceTitle: "Peter Durand",
-    sourceUrl: "https://en.wikipedia.org/wiki/Peter_Durand"
+    sourceUrl: "https://en.wikipedia.org/wiki/Peter_Durand",
+    difficulty: 3,
+    themes: ["Everyday Firsts"],
+    hint: "This airtight ration breakthrough was patented during the Napoleonic Wars, shortly before Napoleon launched his ill-fated invasion of Russia."
   },
   {
     id: "mod-25",
@@ -297,7 +369,10 @@ export const MODERN_EVENTS = [
     location: "Geneva, Switzerland",
     story: "Trapped indoors by relentless cold and gloomy skies beside Lake Geneva, Lord Byron challenged his houseguests to a ghost-story contest that led an eighteen-year-old Mary Shelley to conceive Frankenstein. Meanwhile, famine-driven grain shortages inspired German inventor Karl Drais to build a horseless running machine—the ancestor of the bicycle.",
     sourceTitle: "Year Without a Summer",
-    sourceUrl: "https://en.wikipedia.org/wiki/Year_Without_a_Summer"
+    sourceUrl: "https://en.wikipedia.org/wiki/Year_Without_a_Summer",
+    difficulty: 2,
+    themes: ["Earth & Cataclysm", "Paper, Ink & Stories"],
+    hint: "These freezing volcanic skies descended immediately after Napoleon's final defeat at Waterloo and inspired Mary Shelley to conceive Frankenstein."
   },
   {
     id: "mod-26",
@@ -309,7 +384,10 @@ export const MODERN_EVENTS = [
     location: "Tokyo, Japan",
     story: "Sold cheaply on Edo streets for about the price of two bowls of noodles, the woodblock print blended traditional Japanese linework with European linear perspective. After Japan opened to foreign trade, the print dazzled Impressionists like Monet and Van Gogh and became one of the most reproduced images on Earth.",
     sourceTitle: "The Great Wave off Kanagawa",
-    sourceUrl: "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa"
+    sourceUrl: "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Sea, Ice & Voyages", "Paper, Ink & Stories"],
+    hint: "This iconic Japanese print hit Edo shops the same year Charles Darwin set sail aboard HMS Beagle and Faraday discovered electromagnetic induction."
   },
   {
     id: "mod-27",
@@ -321,7 +399,10 @@ export const MODERN_EVENTS = [
     location: "Paris, France",
     story: "Crowds packed the Institut de France in August to hear the announcement, and opticians across Paris sold out of lenses and cameras within hours. Ironically, Daguerre's agent had quietly filed a patent in England days earlier, making Britain the one major country where photographers still had to pay for licenses.",
     sourceTitle: "Daguerreotype",
-    sourceUrl: "https://en.wikipedia.org/wiki/Daguerreotype"
+    sourceUrl: "https://en.wikipedia.org/wiki/Daguerreotype",
+    difficulty: 2,
+    themes: ["Art, Sound & Spectacle", "Signals & Machines", "Everyday Firsts"],
+    hint: "This photographic milestone arrived early in Queen Victoria's reign, right as the First Opium War erupted between Britain and Qing China."
   },
   {
     id: "mod-28",
@@ -333,7 +414,10 @@ export const MODERN_EVENTS = [
     location: "London, England",
     story: "Beyond calculating numbers, Lovelace envisioned a general-purpose machine capable of manipulating symbols to compose music or weave algebraic patterns—ideas far ahead of Babbage's own focus on arithmetic. Remarkably, the very same year also saw Scottish clockmaker Alexander Bain patent the world's first fax machine.",
     sourceTitle: "Ada Lovelace",
-    sourceUrl: "https://en.wikipedia.org/wiki/Ada_Lovelace"
+    sourceUrl: "https://en.wikipedia.org/wiki/Ada_Lovelace",
+    difficulty: 2,
+    themes: ["Signals & Machines", "Paper, Ink & Stories"],
+    hint: "These pioneering computing notes appeared early in the Victorian era, the same year Charles Dickens published A Christmas Carol."
   },
   {
     id: "mod-29",
@@ -345,7 +429,10 @@ export const MODERN_EVENTS = [
     location: "Redhill, England",
     story: "Spotted by English astronomer Richard Carrington on September 1—the same autumn Charles Darwin published On the Origin of Species—the storm set telegraph paper on fire and lit Rocky Mountain skies so brightly that gold miners woke up and started making breakfast. A geomagnetic storm of similar strength today could knock out satellites and power grids worldwide.",
     sourceTitle: "Carrington Event",
-    sourceUrl: "https://en.wikipedia.org/wiki/Carrington_Event"
+    sourceUrl: "https://en.wikipedia.org/wiki/Carrington_Event",
+    difficulty: 3,
+    themes: ["Sky & Cosmos", "Signals & Machines"],
+    hint: "This geomagnetic tempest struck the same autumn Charles Darwin published On the Origin of Species, just before the American Civil War."
   },
   {
     id: "mod-30",
@@ -357,7 +444,10 @@ export const MODERN_EVENTS = [
     location: "London, England",
     story: "Opened just nine days after Abraham Lincoln signed the Emancipation Proclamation across the Atlantic, the Metropolitan Railway initially linked Paddington to Farringdon along shallow cut-and-cover trenches. Engineers had to invent special condensing steam engines to stop passengers from suffocating in coal smoke underground.",
     sourceTitle: "London Underground",
-    sourceUrl: "https://en.wikipedia.org/wiki/London_Underground"
+    sourceUrl: "https://en.wikipedia.org/wiki/London_Underground",
+    difficulty: 1,
+    themes: ["Everyday Firsts", "Signals & Machines"],
+    hint: "Commuters boarded these subterranean steam trains just days after Abraham Lincoln issued the Emancipation Proclamation during the American Civil War."
   },
   {
     id: "mod-31",
@@ -369,7 +459,10 @@ export const MODERN_EVENTS = [
     location: "Kyoto & Tokyo, Japan",
     story: "Ending more than 260 years of feudal military rule and strict isolation, the new government abolished the samurai class and launched a breakneck drive to build railways, factories, and a modern navy. Within a single generation, Japan vaulted from a closed archipelago into a global industrial power.",
     sourceTitle: "Meiji Restoration",
-    sourceUrl: "https://en.wikipedia.org/wiki/Meiji_Restoration"
+    sourceUrl: "https://en.wikipedia.org/wiki/Meiji_Restoration",
+    difficulty: 2,
+    themes: ["Empires & Revolutions"],
+    hint: "Japan's imperial transformation began right after the United States bought Alaska from Russia and just before the Suez Canal opened."
   },
   {
     id: "mod-32",
@@ -381,7 +474,10 @@ export const MODERN_EVENTS = [
     location: "Sunda Strait, Indonesia",
     story: "Monstrous tsunamis swept surrounding coasts and killed over 36,000 people, while stratospheric ash lowered global temperatures and painted vivid crimson sunsets across Europe and America. Art historians have long linked those eerie volcanic skies to the blood-red horizon in Edvard Munch's painting The Scream.",
     sourceTitle: "1883 eruption of Krakatoa",
-    sourceUrl: "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa"
+    sourceUrl: "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
+    difficulty: 1,
+    themes: ["Earth & Cataclysm"],
+    hint: "This Indonesian volcanic cataclysm roared the same year New York's Brooklyn Bridge opened and the Orient Express made its inaugural run."
   },
   {
     id: "mod-33",
@@ -393,7 +489,10 @@ export const MODERN_EVENTS = [
     location: "Kyoto, Japan",
     story: "Founded in the very same year the Eiffel Tower opened in Paris and Vincent van Gogh painted The Starry Night, Nintendo thrived for generations as Japan's premier cardmaker before experimenting with taxis, instant rice, and toys. Nearly a century later, its pivot to electronic arcade games and home consoles reshaped global pop culture.",
     sourceTitle: "Nintendo",
-    sourceUrl: "https://en.wikipedia.org/wiki/Nintendo"
+    sourceUrl: "https://en.wikipedia.org/wiki/Nintendo",
+    difficulty: 3,
+    themes: ["Everyday Firsts", "Art, Sound & Spectacle", "Paper, Ink & Stories"],
+    hint: "This Kyoto card shop opened the exact year Paris unveiled the Eiffel Tower and Vincent van Gogh painted The Starry Night."
   },
   {
     id: "mod-34",
@@ -405,7 +504,10 @@ export const MODERN_EVENTS = [
     location: "Wellington, New Zealand",
     story: "Campaigners led by Kate Sheppard glued hundreds of signature sheets end to end into a scroll over 270 meters long to win passage of the Electoral Act. Just ten weeks later, roughly two-thirds of eligible New Zealand women turned out to cast ballots in the general election.",
     sourceTitle: "Women's suffrage in New Zealand",
-    sourceUrl: "https://en.wikipedia.org/wiki/Women%27s_suffrage_in_New_Zealand"
+    sourceUrl: "https://en.wikipedia.org/wiki/Women%27s_suffrage_in_New_Zealand",
+    difficulty: 2,
+    themes: ["Empires & Revolutions"],
+    hint: "This voting-rights breakthrough passed the same year Chicago hosted its grand World's Columbian Exposition and Henry Ford built his first engine."
   },
   {
     id: "mod-35",
@@ -417,7 +519,10 @@ export const MODERN_EVENTS = [
     location: "Athens, Greece",
     story: "Champions at the inaugural Games did not receive gold medals at all, instead accepting a silver medal, an olive branch, and a diploma. Greek water-carrier Spyridon Louis became an overnight national hero by winning the brand-new marathon race inspired by the legend of Pheidippides.",
     sourceTitle: "1896 Summer Olympics",
-    sourceUrl: "https://en.wikipedia.org/wiki/1896_Summer_Olympics"
+    sourceUrl: "https://en.wikipedia.org/wiki/1896_Summer_Olympics",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Everyday Firsts"],
+    hint: "Athletes gathered in Athens just after Wilhelm Röntgen discovered X-rays and right as the Klondike Gold Rush began in Canada."
   },
   {
     id: "mod-36",
@@ -429,7 +534,10 @@ export const MODERN_EVENTS = [
     location: "Kitty Hawk, North Carolina, USA",
     story: "Orville's historic opening hop covered just 120 feet—shorter than the wingspan of a modern Boeing 747—before Wilbur flew 852 feet in 59 seconds later that morning. Only five locals witnessed the feat, and most major newspapers initially dismissed the brothers' telegram as a hoax.",
     sourceTitle: "Wright brothers",
-    sourceUrl: "https://en.wikipedia.org/wiki/Wright_brothers"
+    sourceUrl: "https://en.wikipedia.org/wiki/Wright_brothers",
+    difficulty: 1,
+    themes: ["Signals & Machines", "Sky & Cosmos"],
+    hint: "This windswept dune flight happened during Theodore Roosevelt's presidency, the same year Marie and Pierre Curie won the Nobel Prize in Physics."
   },
   {
     id: "mod-37",
@@ -441,7 +549,10 @@ export const MODERN_EVENTS = [
     location: "Krasnoyarsk Krai, Russia",
     story: "Releasing hundreds of times more energy than the Hiroshima bomb, the asteroid airburst rattled windows hundreds of miles away and lit night skies over London bright enough to read newspapers. Because the taiga was so remote, the first scientific expedition did not reach the blast zone until 1927.",
     sourceTitle: "Tunguska event",
-    sourceUrl: "https://en.wikipedia.org/wiki/Tunguska_event"
+    sourceUrl: "https://en.wikipedia.org/wiki/Tunguska_event",
+    difficulty: 3,
+    themes: ["Sky & Cosmos", "Earth & Cataclysm"],
+    hint: "This Siberian airburst flattened the taiga the same year Henry Ford introduced the Model T and London hosted the Summer Olympics."
   },
   {
     id: "mod-38",
@@ -453,7 +564,10 @@ export const MODERN_EVENTS = [
     location: "South Pole, Antarctica",
     story: "Amundsen had originally planned to drift toward the North Pole before secretly pivoting south after learning Robert Peary had claimed the Arctic. When Robert Falcon Scott's exhausted party finally hauled their sledges to the Pole 34 days later, they found Amundsen's black tent and a polite letter waiting for them.",
     sourceTitle: "Amundsen's South Pole expedition",
-    sourceUrl: "https://en.wikipedia.org/wiki/Amundsen%27s_South_Pole_expedition"
+    sourceUrl: "https://en.wikipedia.org/wiki/Amundsen%27s_South_Pole_expedition",
+    difficulty: 1,
+    themes: ["Sea, Ice & Voyages"],
+    hint: "This Antarctic triumph occurred shortly before the Titanic sank and the same year China's Xinhai Revolution toppled the Qing dynasty."
   },
   {
     id: "mod-39",
@@ -465,7 +579,10 @@ export const MODERN_EVENTS = [
     location: "Weddell Sea, Antarctica",
     story: "Shackleton led his crew by lifeboat to barren Elephant Island, then sailed 800 miles across the stormiest ocean on Earth in a tiny modified whaler to reach a whaling station on South Georgia. Against staggering odds, every single member of the Endurance crew survived, and the shipwreck itself was finally rediscovered intact on the seafloor in 2022.",
     sourceTitle: "Imperial Trans-Antarctic Expedition",
-    sourceUrl: "https://en.wikipedia.org/wiki/Imperial_Trans-Antarctic_Expedition"
+    sourceUrl: "https://en.wikipedia.org/wiki/Imperial_Trans-Antarctic_Expedition",
+    difficulty: 2,
+    themes: ["Sea, Ice & Voyages"],
+    hint: "While these explorers drifted marooned on Antarctic pack ice, Europe was locked in the early trenches of World War I."
   },
   {
     id: "mod-40",
@@ -477,6 +594,9 @@ export const MODERN_EVENTS = [
     location: "Príncipe Island & Sobral, Brazil",
     story: "Arthur Eddington's measurements showed star positions shifting by twice what classical Newtonian gravity predicted, prompting front-page headlines announcing that 'Lights All Askew in the Heavens.' Almost overnight, the relatively unknown German physicist became a household name and global icon of genius.",
     sourceTitle: "Eddington experiment",
-    sourceUrl: "https://en.wikipedia.org/wiki/Eddington_experiment"
+    sourceUrl: "https://en.wikipedia.org/wiki/Eddington_experiment",
+    difficulty: 2,
+    themes: ["Sky & Cosmos", "Hidden Worlds"],
+    hint: "Astronomers photographed this starlight shift right after World War I ended, the same year diplomats signed the Treaty of Versailles."
   }
 ];

@@ -1,0 +1,605 @@
+// Curated Wikimedia Commons artwork & historical photography for Era events.
+// Generated from verified Wikipedia article sources.
+
+export const ERA_MEDIA = {
+  "anc-01": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Kushim_Illustration.png/960px-Kushim_Illustration.png",
+    "imageAlt": "Kushim (Uruk period)",
+    "imageCredit": "Wikimedia Commons · Kushim (Uruk period)"
+  },
+  "anc-02": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Great_Pyramid_of_Giza_-_Pyramid_of_Khufu.jpg/960px-Great_Pyramid_of_Giza_-_Pyramid_of_Khufu.jpg",
+    "imageAlt": "Great Pyramid of Giza",
+    "imageCredit": "Wikimedia Commons · Great Pyramid of Giza"
+  },
+  "anc-03": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Mohenjodaro_Sindh.jpeg/500px-Mohenjodaro_Sindh.jpeg",
+    "imageAlt": "Great Bath, Mohenjo-daro",
+    "imageCredit": "Wikimedia Commons · Great Bath, Mohenjo-daro"
+  },
+  "anc-04": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/%D0%9D%D0%B8%D0%B7%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%87%D0%BD%D0%BE%D1%81%D1%82%D1%8C_%D0%BD%D0%B0%D0%B4_%D0%A1%D0%BE%D0%BC%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%BC%D0%B8_%D0%B3%D0%BE%D1%80%D0%B0%D0%BC%D0%B8.jpg/960px-%D0%9D%D0%B8%D0%B7%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%87%D0%BD%D0%BE%D1%81%D1%82%D1%8C_%D0%BD%D0%B0%D0%B4_%D0%A1%D0%BE%D0%BC%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%BC%D0%B8_%D0%B3%D0%BE%D1%80%D0%B0%D0%BC%D0%B8.jpg",
+    "imageAlt": "Wrangel Island",
+    "imageCredit": "Wikimedia Commons · Wrangel Island"
+  },
+  "anc-05": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Complaint_tablet_to_Ea-Nasir_2023.JPG/960px-Complaint_tablet_to_Ea-Nasir_2023.JPG",
+    "imageAlt": "Complaint tablet to Ea-nāṣir",
+    "imageCredit": "Wikimedia Commons · Complaint tablet to Ea-nāṣir"
+  },
+  "anc-06": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Santorini_ASTER.jpg/960px-Santorini_ASTER.jpg",
+    "imageAlt": "Minoan eruption",
+    "imageCredit": "Wikimedia Commons · Minoan eruption"
+  },
+  "anc-07": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Karnak_%C3%84gyptisch-Hethitischer_Friedensvertrag_06.jpg/960px-Karnak_%C3%84gyptisch-Hethitischer_Friedensvertrag_06.jpg",
+    "imageAlt": "Egyptian–Hittite peace treaty",
+    "imageCredit": "Wikimedia Commons · Egyptian–Hittite peace treaty"
+  },
+  "anc-08": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/GR-olympia-palaestra.jpg/960px-GR-olympia-palaestra.jpg",
+    "imageAlt": "Ancient Olympic Games",
+    "imageCredit": "Wikimedia Commons · Ancient Olympic Games"
+  },
+  "anc-09": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Kingdom_of_Lydia.png/960px-Kingdom_of_Lydia.png",
+    "imageAlt": "Lydia",
+    "imageCredit": "Wikimedia Commons · Lydia"
+  },
+  "anc-10": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/SoFi-584-05-28.gif/500px-SoFi-584-05-28.gif",
+    "imageAlt": "Eclipse of Thales",
+    "imageCredit": "Wikimedia Commons · Eclipse of Thales"
+  },
+  "anc-11": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Parisinus_gr_1397_f.162_pytheas_of_massalia_from_Strabo_7.3.1.jpg/960px-Parisinus_gr_1397_f.162_pytheas_of_massalia_from_Strabo_7.3.1.jpg",
+    "imageAlt": "Pytheas",
+    "imageCredit": "Wikimedia Commons · Pytheas"
+  },
+  "anc-12": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Portrait_of_Eratosthenes.png",
+    "imageAlt": "Eratosthenes",
+    "imageCredit": "Wikimedia Commons · Eratosthenes"
+  },
+  "anc-13": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Rosetta_Stone.JPG/960px-Rosetta_Stone.JPG",
+    "imageAlt": "Rosetta Stone",
+    "imageCredit": "Wikimedia Commons · Rosetta Stone"
+  },
+  "anc-14": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/ZhangQianTravels.jpg/500px-ZhangQianTravels.jpg",
+    "imageAlt": "Zhang Qian",
+    "imageCredit": "Wikimedia Commons · Zhang Qian"
+  },
+  "anc-15": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
+    "imageAlt": "Antikythera mechanism",
+    "imageCredit": "Wikimedia Commons · Antikythera mechanism"
+  },
+  "anc-16": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Retrato_de_Julio_C%C3%A9sar_%2826724093101%29_%28cropped%29.jpg/960px-Retrato_de_Julio_C%C3%A9sar_%2826724093101%29_%28cropped%29.jpg",
+    "imageAlt": "Julian calendar",
+    "imageCredit": "Wikimedia Commons · Julian calendar"
+  },
+  "anc-17": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Destruction_of_Pompeii_and_Herculaneum.jpg/960px-Destruction_of_Pompeii_and_Herculaneum.jpg",
+    "imageAlt": "Eruption of Mount Vesuvius in 79 AD",
+    "imageCredit": "Wikimedia Commons · Eruption of Mount Vesuvius in 79 AD"
+  },
+  "anc-18": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Cai-lun.jpg/330px-Cai-lun.jpg",
+    "imageAlt": "Cai Lun",
+    "imageCredit": "Wikimedia Commons · Cai Lun"
+  },
+  "anc-19": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/20251004_Tomb_of_Zhang_Heng_03.jpg/960px-20251004_Tomb_of_Zhang_Heng_03.jpg",
+    "imageAlt": "Zhang Heng",
+    "imageCredit": "Wikimedia Commons · Zhang Heng"
+  },
+  "anc-20": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Tikal_3.jpg/960px-Tikal_3.jpg",
+    "imageAlt": "Tikal",
+    "imageCredit": "Wikimedia Commons · Tikal"
+  },
+  "anc-21": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Aryabhatta.jpg/960px-Aryabhatta.jpg",
+    "imageAlt": "Aryabhatiya",
+    "imageCredit": "Wikimedia Commons · Aryabhatiya"
+  },
+  "anc-22": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/SS_Filippo_e_Giacomo%2C_Nosedo._Lapide_del_536_d.c._Photo_by_Giovanni_Dall%27Orto%2C_3_July_2022_2.jpg/960px-SS_Filippo_e_Giacomo%2C_Nosedo._Lapide_del_536_d.c._Photo_by_Giovanni_Dall%27Orto%2C_3_July_2022_2.jpg",
+    "imageAlt": "Volcanic winter of 536",
+    "imageCredit": "Wikimedia Commons · Volcanic winter of 536"
+  },
+  "anc-23": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/Image-Al-Kit%C4%81b_al-mu%E1%B8%ABta%E1%B9%A3ar_f%C4%AB_%E1%B8%A5is%C4%81b_al-%C4%9Fabr_wa-l-muq%C4%81bala.jpg",
+    "imageAlt": "Al-Jabr",
+    "imageCredit": "Wikimedia Commons · Al-Jabr"
+  },
+  "anc-24": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/University_of_Al_Qaraouiyine.jpg/960px-University_of_Al_Qaraouiyine.jpg",
+    "imageAlt": "University of al-Qarawiyyin",
+    "imageCredit": "Wikimedia Commons · University of al-Qarawiyyin"
+  },
+  "anc-25": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Genji_emaki_01003_002.jpg/960px-Genji_emaki_01003_002.jpg",
+    "imageAlt": "The Tale of Genji",
+    "imageCredit": "Wikimedia Commons · The Tale of Genji"
+  },
+  "anc-26": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Authentic_Viking_recreation.jpg/960px-Authentic_Viking_recreation.jpg",
+    "imageAlt": "L'Anse aux Meadows",
+    "imageCredit": "Wikimedia Commons · L'Anse aux Meadows"
+  },
+  "anc-27": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Hue-tzu_%28Song_Dynasty_government_issue%29%2C_1023_-_John_E._Sandrock.jpg",
+    "imageAlt": "Jiaozi (currency)",
+    "imageCredit": "Wikimedia Commons · Jiaozi (currency)"
+  },
+  "anc-28": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Crab_Nebula.jpg/960px-Crab_Nebula.jpg",
+    "imageAlt": "SN 1054",
+    "imageCredit": "Wikimedia Commons · SN 1054"
+  },
+  "anc-29": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Mob_Quad_from_Chapel_Tower.jpg/500px-Mob_Quad_from_Chapel_Tower.jpg",
+    "imageAlt": "University of Oxford",
+    "imageCredit": "Wikimedia Commons · University of Oxford"
+  },
+  "anc-30": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Angkor_Wat.jpg/960px-Angkor_Wat.jpg",
+    "imageAlt": "Angkor Wat",
+    "imageCredit": "Wikimedia Commons · Angkor Wat"
+  },
+  "anc-31": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Conical_Tower_-_Great_Enclosure_III_%2833736918448%29.jpg/960px-Conical_Tower_-_Great_Enclosure_III_%2833736918448%29.jpg",
+    "imageAlt": "Great Zimbabwe",
+    "imageCredit": "Wikimedia Commons · Great Zimbabwe"
+  },
+  "anc-32": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/A_Maori_man_and_Joseph_Banks_exchanging_a_crayfish_for_a_piece_of_cloth%2C_c._1769.jpg/500px-A_Maori_man_and_Joseph_Banks_exchanging_a_crayfish_for_a_piece_of_cloth%2C_c._1769.jpg",
+    "imageAlt": "History of New Zealand",
+    "imageCredit": "Wikimedia Commons · History of New Zealand"
+  },
+  "anc-33": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
+    "imageAlt": "Mansa Musa",
+    "imageCredit": "Wikimedia Commons · Mansa Musa"
+  },
+  "anc-34": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Vista_completa_de_Tenochtitl%C3%A1n.jpg/960px-Vista_completa_de_Tenochtitl%C3%A1n.jpg",
+    "imageAlt": "Tenochtitlan",
+    "imageCredit": "Wikimedia Commons · Tenochtitlan"
+  },
+  "anc-35": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Jikji_pages.jpg/960px-Jikji_pages.jpg",
+    "imageAlt": "Jikji",
+    "imageCredit": "Wikimedia Commons · Jikji"
+  },
+  "anc-36": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/ZhengHeShips.gif/330px-ZhengHeShips.gif",
+    "imageAlt": "Ming treasure voyages",
+    "imageCredit": "Wikimedia Commons · Ming treasure voyages"
+  },
+  "anc-37": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Gutenberg_press.png/960px-Gutenberg_press.png",
+    "imageAlt": "Printing press",
+    "imageCredit": "Wikimedia Commons · Printing press"
+  },
+  "anc-38": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Hunminjeongum.jpg/500px-Hunminjeongum.jpg",
+    "imageAlt": "Hangul",
+    "imageCredit": "Wikimedia Commons · Hangul"
+  },
+  "anc-39": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Machu_Picchu%2C_2023_%28012%29.jpg/960px-Machu_Picchu%2C_2023_%28012%29.jpg",
+    "imageAlt": "Machu Picchu",
+    "imageCredit": "Wikimedia Commons · Machu Picchu"
+  },
+  "anc-40": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Titelbladet_till_%22Summa_de_arithmetica_...%22.jpg/960px-Titelbladet_till_%22Summa_de_arithmetica_...%22.jpg",
+    "imageAlt": "Summa de arithmetica",
+    "imageCredit": "Wikimedia Commons · Summa de arithmetica"
+  },
+  "mod-01": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Pedro_%C3%81lvares_Cabral.jpg/960px-Pedro_%C3%81lvares_Cabral.jpg",
+    "imageAlt": "Pedro Álvares Cabral",
+    "imageCredit": "Wikimedia Commons · Pedro Álvares Cabral"
+  },
+  "mod-02": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Sistine_Chapel_ceiling_02_%28brightened%29.jpg/960px-Sistine_Chapel_ceiling_02_%28brightened%29.jpg",
+    "imageAlt": "Sistine Chapel ceiling",
+    "imageCredit": "Wikimedia Commons · Sistine Chapel ceiling"
+  },
+  "mod-03": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Dancingplague2_%28alt%29.jpg/960px-Dancingplague2_%28alt%29.jpg",
+    "imageAlt": "Dancing plague of 1518",
+    "imageCredit": "Wikimedia Commons · Dancing plague of 1518"
+  },
+  "mod-04": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Detail_from_a_map_of_Ortelius_-_Magellan%27s_ship_Victoria.png/960px-Detail_from_a_map_of_Ortelius_-_Magellan%27s_ship_Victoria.png",
+    "imageAlt": "Magellan expedition",
+    "imageCredit": "Wikimedia Commons · Magellan expedition"
+  },
+  "mod-05": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Shaanxi_1556_earthquake_map_of_provinces.png/500px-Shaanxi_1556_earthquake_map_of_provinces.png",
+    "imageAlt": "1556 Shaanxi earthquake",
+    "imageCredit": "Wikimedia Commons · 1556 Shaanxi earthquake"
+  },
+  "mod-06": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Tycho-supernova-xray.jpg/960px-Tycho-supernova-xray.jpg",
+    "imageAlt": "SN 1572",
+    "imageCredit": "Wikimedia Commons · SN 1572"
+  },
+  "mod-07": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Christopher_Clavius.jpg/500px-Christopher_Clavius.jpg",
+    "imageAlt": "Gregorian calendar",
+    "imageCredit": "Wikimedia Commons · Gregorian calendar"
+  },
+  "mod-08": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Donkeys%2C_Timbuktu.jpg/960px-Donkeys%2C_Timbuktu.jpg",
+    "imageAlt": "Battle of Tondibi",
+    "imageCredit": "Wikimedia Commons · Battle of Tondibi"
+  },
+  "mod-09": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Kikugor%C5%8D_Onoe_VI_as_Ume%C5%8D-maru.jpg/330px-Kikugor%C5%8D_Onoe_VI_as_Ume%C5%8D-maru.jpg",
+    "imageAlt": "Kabuki",
+    "imageCredit": "Wikimedia Commons · Kabuki"
+  },
+  "mod-10": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Title_page_first_edition_Don_Quijote.jpg/960px-Title_page_first_edition_Don_Quijote.jpg",
+    "imageAlt": "Don Quixote",
+    "imageCredit": "Wikimedia Commons · Don Quixote"
+  },
+  "mod-11": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Jupiter_and_the_Galilean_Satellites_%28True_Color%29.png/500px-Jupiter_and_the_Galilean_Satellites_%28True_Color%29.png",
+    "imageAlt": "Galilean moons",
+    "imageCredit": "Wikimedia Commons · Galilean moons"
+  },
+  "mod-12": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Drebbel_Van_Sichem_ca_1631_groot.jpg/500px-Drebbel_Van_Sichem_ca_1631_groot.jpg",
+    "imageAlt": "Cornelis Drebbel",
+    "imageCredit": "Wikimedia Commons · Cornelis Drebbel"
+  },
+  "mod-13": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Jan_Brueghel_the_Younger%2C_Satire_on_Tulip_Mania%2C_c._1640.jpg/960px-Jan_Brueghel_the_Younger%2C_Satire_on_Tulip_Mania%2C_c._1640.jpg",
+    "imageAlt": "Tulip mania",
+    "imageCredit": "Wikimedia Commons · Tulip mania"
+  },
+  "mod-14": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/960px-Taj_Mahal_%28Edited%29.jpeg",
+    "imageAlt": "Taj Mahal",
+    "imageCredit": "Wikimedia Commons · Taj Mahal"
+  },
+  "mod-15": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Anthonie_van_Leeuwenhoek_%281632-1723%29._Natuurkundige_te_Delft_Rijksmuseum_SK-A-957.jpeg/960px-Anthonie_van_Leeuwenhoek_%281632-1723%29._Natuurkundige_te_Delft_Rijksmuseum_SK-A-957.jpeg",
+    "imageAlt": "Antonie van Leeuwenhoek",
+    "imageCredit": "Wikimedia Commons · Antonie van Leeuwenhoek"
+  },
+  "mod-16": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Beard_token.jpg/330px-Beard_token.jpg",
+    "imageAlt": "Beard tax",
+    "imageCredit": "Wikimedia Commons · Beard tax"
+  },
+  "mod-17": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Cascadia_subduction_zone_USGS.png/330px-Cascadia_subduction_zone_USGS.png",
+    "imageAlt": "1700 Cascadia earthquake",
+    "imageCredit": "Wikimedia Commons · 1700 Cascadia earthquake"
+  },
+  "mod-18": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg/960px-Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg",
+    "imageAlt": "Pompeii",
+    "imageCredit": "Wikimedia Commons · Pompeii"
+  },
+  "mod-19": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Cook%27sFirstVoyage54.png/500px-Cook%27sFirstVoyage54.png",
+    "imageAlt": "First voyage of James Cook",
+    "imageCredit": "Wikimedia Commons · First voyage of James Cook"
+  },
+  "mod-20": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Joseph-montgolfier.jpg/500px-Joseph-montgolfier.jpg",
+    "imageAlt": "Montgolfier brothers",
+    "imageCredit": "Wikimedia Commons · Montgolfier brothers"
+  },
+  "mod-21": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Incendie_de_la_Plaine_du_Cap._Massacre_des_Blancs_par_les_esclaves_noirs_r%C3%A9volt%C3%A9s._France_militaire._Martinet_et_Masson.jpg/960px-Incendie_de_la_Plaine_du_Cap._Massacre_des_Blancs_par_les_esclaves_noirs_r%C3%A9volt%C3%A9s._France_militaire._Martinet_et_Masson.jpg",
+    "imageAlt": "Haitian Revolution",
+    "imageCredit": "Wikimedia Commons · Haitian Revolution"
+  },
+  "mod-22": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Edward_Jenner_by_James_Northcote.jpg/500px-Edward_Jenner_by_James_Northcote.jpg",
+    "imageAlt": "Edward Jenner",
+    "imageCredit": "Wikimedia Commons · Edward Jenner"
+  },
+  "mod-23": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Rosetta_Stone.JPG/960px-Rosetta_Stone.JPG",
+    "imageAlt": "Rosetta Stone",
+    "imageCredit": "Wikimedia Commons · Rosetta Stone"
+  },
+  "mod-24": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Empty_tin_can2009-01-19.jpg/960px-Empty_tin_can2009-01-19.jpg",
+    "imageAlt": "Peter Durand",
+    "imageCredit": "Wikimedia Commons · Peter Durand"
+  },
+  "mod-25": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/1816_summer.png/960px-1816_summer.png",
+    "imageAlt": "Year Without a Summer",
+    "imageCredit": "Wikimedia Commons · Year Without a Summer"
+  },
+  "mod-26": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/960px-Tsunami_by_hokusai_19th_century.jpg",
+    "imageAlt": "The Great Wave off Kanagawa",
+    "imageCredit": "Wikimedia Commons · The Great Wave off Kanagawa"
+  },
+  "mod-27": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Louis_Daguerre_2.jpg/960px-Louis_Daguerre_2.jpg",
+    "imageAlt": "Daguerreotype",
+    "imageCredit": "Wikimedia Commons · Daguerreotype"
+  },
+  "mod-28": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png/500px-Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "imageAlt": "Ada Lovelace",
+    "imageCredit": "Wikimedia Commons · Ada Lovelace"
+  },
+  "mod-29": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Carrington_Richard_drawing_of_1859_sunspots.jpeg/960px-Carrington_Richard_drawing_of_1859_sunspots.jpeg",
+    "imageAlt": "Carrington Event",
+    "imageCredit": "Wikimedia Commons · Carrington Event"
+  },
+  "mod-30": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Why_London_Underground_is_nicknamed_The_Tube.jpg/500px-Why_London_Underground_is_nicknamed_The_Tube.jpg",
+    "imageAlt": "London Underground",
+    "imageCredit": "Wikimedia Commons · London Underground"
+  },
+  "mod-31": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Emperor_Meiji_by_Takahashi_Yuichi.jpg/960px-Emperor_Meiji_by_Takahashi_Yuichi.jpg",
+    "imageAlt": "Meiji Restoration",
+    "imageCredit": "Wikimedia Commons · Meiji Restoration"
+  },
+  "mod-32": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/De_uitbarsting_van_de_Krakatau%2C_KITLV_5888.tiff/lossy-page1-330px-De_uitbarsting_van_de_Krakatau%2C_KITLV_5888.tiff.jpg",
+    "imageAlt": "1883 eruption of Krakatoa",
+    "imageCredit": "Wikimedia Commons · 1883 eruption of Krakatoa"
+  },
+  "mod-33": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Headquarters_of_Nintendo_Co.%2C_Ltd.jpg/960px-Headquarters_of_Nintendo_Co.%2C_Ltd.jpg",
+    "imageAlt": "Nintendo",
+    "imageCredit": "Wikimedia Commons · Nintendo"
+  },
+  "mod-34": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Tribute_to_the_Suffragettes%2C_Christchurch%2C_NZ_-_cropped.jpg/500px-Tribute_to_the_Suffragettes%2C_Christchurch%2C_NZ_-_cropped.jpg",
+    "imageAlt": "Women's suffrage in New Zealand",
+    "imageCredit": "Wikimedia Commons · Women's suffrage in New Zealand"
+  },
+  "mod-35": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Commemorative_album_of_1896_Olympic_Games_-_cover_by_E._Gilli%C3%A9ron.jpg/960px-Commemorative_album_of_1896_Olympic_Games_-_cover_by_E._Gilli%C3%A9ron.jpg",
+    "imageAlt": "1896 Summer Olympics",
+    "imageCredit": "Wikimedia Commons · 1896 Summer Olympics"
+  },
+  "mod-36": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Orville_Wright_1905-crop.jpg/960px-Orville_Wright_1905-crop.jpg",
+    "imageAlt": "Wright brothers",
+    "imageCredit": "Wikimedia Commons · Wright brothers"
+  },
+  "mod-37": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
+    "imageAlt": "Tunguska event",
+    "imageCredit": "Wikimedia Commons · Tunguska event"
+  },
+  "mod-38": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/1e/At_the_South_Pole%2C_December_1911.jpg/960px-At_the_South_Pole%2C_December_1911.jpg",
+    "imageAlt": "Amundsen's South Pole expedition",
+    "imageCredit": "Wikimedia Commons · Amundsen's South Pole expedition"
+  },
+  "mod-39": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Endurance_under_full_sail_Frank_Hurley_State_Library_NSW_a090012h.jpg/960px-Endurance_under_full_sail_Frank_Hurley_State_Library_NSW_a090012h.jpg",
+    "imageAlt": "Imperial Trans-Antarctic Expedition",
+    "imageCredit": "Wikimedia Commons · Imperial Trans-Antarctic Expedition"
+  },
+  "mod-40": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Highest_resolution_image_of_the_1919_solar_eclipse.tif/lossy-page1-330px-Highest_resolution_image_of_the_1919_solar_eclipse.tif.jpg",
+    "imageAlt": "Eddington experiment",
+    "imageCredit": "Wikimedia Commons · Eddington experiment"
+  },
+  "con-01": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/BandAid.jpg/960px-BandAid.jpg",
+    "imageAlt": "Band-Aid",
+    "imageCredit": "Wikimedia Commons · Band-Aid"
+  },
+  "con-02": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Rosumovi_Univerz%C3%A1ln%C3%AD_Roboti_1920.jpg/500px-Rosumovi_Univerz%C3%A1ln%C3%AD_Roboti_1920.jpg",
+    "imageAlt": "R.U.R.",
+    "imageCredit": "Wikimedia Commons · R.U.R."
+  },
+  "con-03": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/The_Moment_Carter_Opens_the_Shrine.jpg/960px-The_Moment_Carter_Opens_the_Shrine.jpg",
+    "imageAlt": "Discovery of the tomb of Tutankhamun",
+    "imageCredit": "Wikimedia Commons · Discovery of the tomb of Tutankhamun"
+  },
+  "con-04": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Penicillin-G_3D.png/500px-Penicillin-G_3D.png",
+    "imageAlt": "Penicillin",
+    "imageCredit": "Wikimedia Commons · Penicillin"
+  },
+  "con-05": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Pluto_in_True_Color_-_High-Res.png/960px-Pluto_in_True_Color_-_High-Res.png",
+    "imageAlt": "Pluto",
+    "imageCredit": "Wikimedia Commons · Pluto"
+  },
+  "con-06": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Christ_the_Redeemer_-_Cristo_Redentor.jpg/960px-Christ_the_Redeemer_-_Cristo_Redentor.jpg",
+    "imageAlt": "Christ the Redeemer (statue)",
+    "imageCredit": "Wikimedia Commons · Christ the Redeemer (statue)"
+  },
+  "con-07": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Golden_Gate_Bridge_as_seen_from_Battery_East.jpg/960px-Golden_Gate_Bridge_as_seen_from_Battery_East.jpg",
+    "imageAlt": "Golden Gate Bridge",
+    "imageCredit": "Wikimedia Commons · Golden Gate Bridge"
+  },
+  "con-08": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Coelacanth_off_Pumula_on_the_KwaZulu-Natal_South_Coast%2C_South_Africa%2C_on_22_November_2019.png/960px-Coelacanth_off_Pumula_on_the_KwaZulu-Natal_South_Coast%2C_South_Africa%2C_on_22_November_2019.png",
+    "imageAlt": "Coelacanth",
+    "imageCredit": "Wikimedia Commons · Coelacanth"
+  },
+  "con-09": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Lascaux_painting.jpg/500px-Lascaux_painting.jpg",
+    "imageAlt": "Lascaux",
+    "imageCredit": "Wikimedia Commons · Lascaux"
+  },
+  "con-10": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Velcro_Hooks.jpg/960px-Velcro_Hooks.jpg",
+    "imageAlt": "Velcro",
+    "imageCredit": "Wikimedia Commons · Velcro"
+  },
+  "con-11": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Panasonic_NN-SD69LS_20220410.jpg/960px-Panasonic_NN-SD69LS_20220410.jpg",
+    "imageAlt": "Microwave oven",
+    "imageCredit": "Wikimedia Commons · Microwave oven"
+  },
+  "con-12": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Transbauformen.jpg/500px-Transbauformen.jpg",
+    "imageAlt": "Transistor",
+    "imageCredit": "Wikimedia Commons · Transistor"
+  },
+  "con-13": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/DNA_Structure%2BKey%2BLabelled.pn_NoBB.png/960px-DNA_Structure%2BKey%2BLabelled.pn_NoBB.png",
+    "imageAlt": "DNA",
+    "imageCredit": "Wikimedia Commons · DNA"
+  },
+  "con-14": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Type_T2-SE-A1_tanker_Hat_Creek_underway_at_sea_on_16_August_1943.jpg/960px-Type_T2-SE-A1_tanker_Hat_Creek_underway_at_sea_on_16_August_1943.jpg",
+    "imageAlt": "SS Ideal X",
+    "imageCredit": "Wikimedia Commons · SS Ideal X"
+  },
+  "con-15": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9_%D0%B2_%D0%BC%D0%B8%D1%80%D0%B5_%D0%B8%D1%81%D0%BA%D1%83%D1%81%D1%81%D1%82%D0%B2%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D1%81%D0%BF%D1%83%D1%82%D0%BD%D0%B8%D0%BA_%D0%97%D0%B5%D0%BC%D0%BB%D0%B8.jpg/960px-%D0%9F%D0%B5%D1%80%D0%B2%D1%8B%D0%B9_%D0%B2_%D0%BC%D0%B8%D1%80%D0%B5_%D0%B8%D1%81%D0%BA%D1%83%D1%81%D1%81%D1%82%D0%B2%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D1%81%D0%BF%D1%83%D1%82%D0%BD%D0%B8%D0%BA_%D0%97%D0%B5%D0%BC%D0%BB%D0%B8.jpg",
+    "imageAlt": "Sputnik 1",
+    "imageCredit": "Wikimedia Commons · Sputnik 1"
+  },
+  "con-16": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Mama_instant_noodle_block.jpg/960px-Mama_instant_noodle_block.jpg",
+    "imageAlt": "Instant noodle",
+    "imageCredit": "Wikimedia Commons · Instant noodle"
+  },
+  "con-17": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Bathyscaphe_Trieste.jpg/960px-Bathyscaphe_Trieste.jpg",
+    "imageAlt": "Trieste (bathyscaphe)",
+    "imageCredit": "Wikimedia Commons · Trieste (bathyscaphe)"
+  },
+  "con-18": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Berlinermauer.jpg/960px-Berlinermauer.jpg",
+    "imageAlt": "Berlin Wall",
+    "imageCredit": "Wikimedia Commons · Berlin Wall"
+  },
+  "con-19": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Shinkansen_map_202405_en.png/960px-Shinkansen_map_202405_en.png",
+    "imageAlt": "Shinkansen",
+    "imageCredit": "Wikimedia Commons · Shinkansen"
+  },
+  "con-20": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/%D0%9F%D0%B5%D1%80%D0%B5%D1%81%D0%B0%D0%B6%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5_%D1%81%D0%B5%D1%80%D0%B4%D1%86%D0%B5_%D0%B2_%D0%B3%D1%80%D1%83%D0%B4%D0%BD%D0%BE%D0%B9_%D0%BA%D0%BB%D0%B5%D1%82%D0%BA%D0%B5_%D1%80%D0%B5%D1%86%D0%B8%D0%BF%D0%B8%D0%B5%D0%BD%D1%82%D0%B0.JPG/960px-%D0%9F%D0%B5%D1%80%D0%B5%D1%81%D0%B0%D0%B6%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5_%D1%81%D0%B5%D1%80%D0%B4%D1%86%D0%B5_%D0%B2_%D0%B3%D1%80%D1%83%D0%B4%D0%BD%D0%BE%D0%B9_%D0%BA%D0%BB%D0%B5%D1%82%D0%BA%D0%B5_%D1%80%D0%B5%D1%86%D0%B8%D0%BF%D0%B8%D0%B5%D0%BD%D1%82%D0%B0.JPG",
+    "imageAlt": "Heart transplantation",
+    "imageCredit": "Wikimedia Commons · Heart transplantation"
+  },
+  "con-21": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Arpanet_logical_map%2C_march_1977.png/960px-Arpanet_logical_map%2C_march_1977.png",
+    "imageAlt": "ARPANET",
+    "imageCredit": "Wikimedia Commons · ARPANET"
+  },
+  "con-22": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Signed_Pong_Cabinet.jpg/960px-Signed_Pong_Cabinet.jpg",
+    "imageAlt": "Pong",
+    "imageCredit": "Wikimedia Commons · Pong"
+  },
+  "con-23": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Sydney_opera_house_side_view.jpg/960px-Sydney_opera_house_side_view.jpg",
+    "imageAlt": "Sydney Opera House",
+    "imageCredit": "Wikimedia Commons · Sydney Opera House"
+  },
+  "con-24": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/51714-Terracota-Army.jpg/960px-51714-Terracota-Army.jpg",
+    "imageAlt": "Terracotta Army",
+    "imageCredit": "Wikimedia Commons · Terracotta Army"
+  },
+  "con-25": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/The_Sounds_of_Earth_-_GPN-2000-001976.jpg/960px-The_Sounds_of_Earth_-_GPN-2000-001976.jpg",
+    "imageAlt": "Voyager Golden Record",
+    "imageCredit": "Wikimedia Commons · Voyager Golden Record"
+  },
+  "con-26": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Child_with_Smallpox_Bangladesh.jpg/960px-Child_with_Smallpox_Bangladesh.jpg",
+    "imageAlt": "Smallpox",
+    "imageCredit": "Wikimedia Commons · Smallpox"
+  },
+  "con-27": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Alexey_Pajitnov_January_2008_cropped.jpg",
+    "imageAlt": "Tetris",
+    "imageCredit": "Wikimedia Commons · Tetris"
+  },
+  "con-28": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Titanic_wreck_bow.jpg/960px-Titanic_wreck_bow.jpg",
+    "imageAlt": "Wreck of the Titanic",
+    "imageCredit": "Wikimedia Commons · Wreck of the Titanic"
+  },
+  "con-29": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Chrome_on_Linux.png/960px-Chrome_on_Linux.png",
+    "imageAlt": "World Wide Web",
+    "imageCredit": "Wikimedia Commons · World Wide Web"
+  },
+  "con-30": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Nelson_Mandela_1994.jpg/960px-Nelson_Mandela_1994.jpg",
+    "imageAlt": "1994 South African general election",
+    "imageCredit": "Wikimedia Commons · 1994 South African general election"
+  },
+  "con-31": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/b/b4/Dolly_the_Sheep_with_her_First_Born_Bonnie.jpg",
+    "imageAlt": "Dolly (sheep)",
+    "imageCredit": "Wikimedia Commons · Dolly (sheep)"
+  },
+  "con-32": {
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/Codepage-437_%28cropped%29.png",
+    "imageAlt": "Emoji",
+    "imageCredit": "Wikimedia Commons · Emoji"
+  },
+  "con-33": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Wikipedia_founders_Jimmy_Wales_and_Larry_Sanger_in_2026.jpg/500px-Wikipedia_founders_Jimmy_Wales_and_Larry_Sanger_in_2026.jpg",
+    "imageAlt": "Wikipedia",
+    "imageCredit": "Wikimedia Commons · Wikipedia"
+  },
+  "con-34": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/IPhone_First_Generation_8GB_%283677961514%29.jpg/500px-IPhone_First_Generation_8GB_%283677961514%29.jpg",
+    "imageAlt": "iPhone (1st generation)",
+    "imageCredit": "Wikimedia Commons · iPhone (1st generation)"
+  },
+  "con-35": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Logo_Svalbard_Global_Seed_Vault.png/500px-Logo_Svalbard_Global_Seed_Vault.png",
+    "imageAlt": "Svalbard Global Seed Vault",
+    "imageCredit": "Wikimedia Commons · Svalbard Global Seed Vault"
+  },
+  "con-36": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Northern_leg_of_LIGO_interferometer_on_Hanford_Reservation.JPG/500px-Northern_leg_of_LIGO_interferometer_on_Hanford_Reservation.JPG",
+    "imageAlt": "First observation of gravitational waves",
+    "imageCredit": "Wikimedia Commons · First observation of gravitational waves"
+  },
+  "con-37": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/FHvAG5.jpg/500px-FHvAG5.jpg",
+    "imageAlt": "AlphaGo versus Lee Sedol",
+    "imageCredit": "Wikimedia Commons · AlphaGo versus Lee Sedol"
+  },
+  "con-38": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Event_Horizon_Telescope_Collaboration_%28testing-general-relativity-with-the-event-horizon%29.jpg/960px-Event_Horizon_Telescope_Collaboration_%28testing-general-relativity-with-the-event-horizon%29.jpg",
+    "imageAlt": "Event Horizon Telescope",
+    "imageCredit": "Wikimedia Commons · Event Horizon Telescope"
+  },
+  "con-39": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Webb%27s_First_Deep_Field.jpg/960px-Webb%27s_First_Deep_Field.jpg",
+    "imageAlt": "Webb's First Deep Field",
+    "imageCredit": "Wikimedia Commons · Webb's First Deep Field"
+  },
+  "con-40": {
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/46/Chang%27e_6_lander_and_ascender.jpg/330px-Chang%27e_6_lander_and_ascender.jpg",
+    "imageAlt": "Chang'e 6",
+    "imageCredit": "Wikimedia Commons · Chang'e 6"
+  }
+};

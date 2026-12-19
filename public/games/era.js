@@ -1051,6 +1051,9 @@ export function createClient() {
   let showLeaderboardModal = false;
   let lbTab = "daily"; // "daily" | "allTime"
   let editingTopbarName = false;
+  let confirmingHint = false;
+  let loadingHint = false;
+  let lightboxImg = null; // { url, caption }
 
   function getPlayerName() {
     const el = document.getElementById("player-name");
@@ -1187,9 +1190,52 @@ export function createClient() {
     }
   }
 
+  async function revealHint() {
+    if (loadingHint || !runData) return;
+    if (mode === "versus") {
+      confirmingHint = false;
+      ctxOpts.sendAction({ type: "use_hint" });
+      return;
+    }
+    if (runData.status !== "playing" || showingReveal) return;
+    loadingHint = true;
+    render();
+    try {
+      const endpoint = mode === "daily" ? "./api/era/daily/hint" : "./api/era/practice/hint";
+      const body =
+        mode === "daily"
+          ? {
+              playerId: ctxOpts.playerId,
+              playerName: getPlayerName(),
+              roundIdx: runData.currentRound,
+              dateKey: runData.dateKey,
+            }
+          : {
+              runId: runData.runId,
+              roundIdx: runData.currentRound,
+            };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not reveal hint");
+      if (data.state) runData = data.state;
+      confirmingHint = false;
+      sound.playTick();
+    } catch (err) {
+      toast(err.message || "Hint failed.");
+    } finally {
+      loadingHint = false;
+      render();
+    }
+  }
+
   function advanceFromReveal() {
     if (!showingReveal) return;
     showingReveal = null;
+    confirmingHint = false;
     resetGuessForNextRound();
     if (timeline) timeline.resetZoom();
     zoomLevel = 1;
@@ -1231,13 +1277,16 @@ export function createClient() {
       .join("");
 
     let badge = "";
+    const themeChip = runData.theme
+      ? `<span class="era-theme-pill" title="Today's loose connecting theme">✦ ${escapeHtml(runData.theme)}</span>`
+      : "";
     if (mode === "daily") {
-      badge = `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)}</span>`;
+      badge = `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)}</span>${themeChip}`;
     } else if (mode === "practice") {
-      badge = `<span class="era-mode-pill practice">Practice</span>`;
+      badge = `<span class="era-mode-pill practice">Practice</span>${themeChip}`;
     } else {
       const timerTxt = runData.phase === "guessing" ? ` · ${runData.timeLeft}s` : "";
-      badge = `<span class="era-mode-pill versus">Versus${timerTxt}</span>`;
+      badge = `<span class="era-mode-pill versus">Versus${timerTxt}</span>${themeChip}`;
     }
 
     let scoreVal = runData.totalScore || 0;
@@ -1454,6 +1503,46 @@ export function createClient() {
     });
   }
 
+  function renderLightbox() {
+    let lb = root?.querySelector("#era-lightbox");
+    if (!lightboxImg) {
+      if (lb) lb.remove();
+      return;
+    }
+    if (!lb) {
+      lb = document.createElement("div");
+      lb.id = "era-lightbox";
+      lb.className = "era-modal-backdrop";
+      root.appendChild(lb);
+    }
+    lb.innerHTML = `
+      <div class="era-lightbox-card">
+        <img src="${escapeHtml(lightboxImg.url)}" alt="${escapeHtml(lightboxImg.caption || "Historical artwork")}" />
+        <div class="era-lightbox-foot">
+          <span>${escapeHtml(lightboxImg.caption || "Historical artwork")}</span>
+          <button class="btn ghost sm" id="era-lb-close">Close</button>
+        </div>
+      </div>
+    `;
+    lb.addEventListener("click", (e) => {
+      if (e.target === lb) {
+        lightboxImg = null;
+        renderLightbox();
+      }
+    });
+    lb.querySelector("#era-lb-close")?.addEventListener("click", () => {
+      lightboxImg = null;
+      renderLightbox();
+    });
+  }
+
+  function renderDifficultyBadge(round) {
+    const d = round.difficulty || 2;
+    const label = round.difficultyLabel || (d === 1 ? "Iconic" : d === 3 ? "Deep Cut" : "Medium");
+    const stars = d === 1 ? "★" : d === 2 ? "★★" : "★★★";
+    return `<span class="era-diff-pill d${d}">${stars} ${escapeHtml(label)}</span>`;
+  }
+
   function render() {
     if (!root || !runData) return;
     renderTopbar();
@@ -1568,6 +1657,15 @@ export function createClient() {
           ? "Exact year! Bullseye perfection."
           : `Off by ${myGuess.diff.toLocaleString()} year${myGuess.diff === 1 ? "" : "s"}`;
 
+      const hintMathLine =
+        myGuess?.hintUsed && myGuess.rawScore != null
+          ? `<div class="era-hint-penalty-line">💡 Context hint used (−35%): ${myGuess.rawScore} × 0.65 = <strong>+${myGuess.score} pts</strong></div>`
+          : "";
+
+      const bgStyle = revealObj.imageUrl
+        ? `style="--era-bg-img: url('${escapeHtml(revealObj.imageUrl)}')"`
+        : "";
+
       const versusRows =
         mode === "versus" && Array.isArray(revealObj.allGuesses)
           ? `<div class="era-vs-strip">${[...revealObj.allGuesses]
@@ -1578,17 +1676,23 @@ export function createClient() {
                   <span class="player-swatch" style="background:${ag.playerColor || "#60a5fa"}"></span>
                   <strong>${escapeHtml(ag.name)}</strong>
                   <span>${ag.guessYear != null ? formatYear(ag.guessYear) : "—"}</span>
-                  <span style="color:${ag.color || "#fbbf24"};font-weight:700">+${ag.score || 0}</span>
+                  <span style="color:${ag.color || "#fbbf24"};font-weight:700">+${ag.score || 0}${ag.hintUsed ? " 💡" : ""}</span>
                 </span>
               `
               )
               .join("")}</div>`
           : "";
 
-      stageCard.className = "era-stage-card is-reveal";
+      stageCard.className = `era-stage-card is-reveal${revealObj.imageUrl ? " has-art" : ""}`;
+      if (revealObj.imageUrl) {
+        stageCard.style.setProperty("--era-bg-img", `url("${revealObj.imageUrl}")`);
+      } else {
+        stageCard.style.removeProperty("--era-bg-img");
+      }
       stageCard.innerHTML = `
         <div class="era-reveal-left">
           <div class="era-meta-row">
+            ${renderDifficultyBadge(revealObj)}
             <span class="era-cat-pill" style="background:${catStyle.bg};border-color:${catStyle.border};color:${catStyle.text}">
               ${catStyle.icon} ${escapeHtml(revealObj.category)}
             </span>
@@ -1606,10 +1710,20 @@ export function createClient() {
           </div>
           <h2 class="era-event-title compact">${escapeHtml(revealObj.title)}</h2>
           <div class="era-delta-line">${escapeHtml(diffText)}${myGuess?.guessYear != null ? ` · Your pin: <strong>${formatYear(myGuess.guessYear)}</strong>` : ""}</div>
+          ${hintMathLine}
           ${versusRows}
         </div>
         <div class="era-reveal-right">
-          <p class="era-story">${escapeHtml(revealObj.story)}</p>
+          <div class="era-reveal-story-wrap">
+            ${
+              revealObj.imageUrl
+                ? `<button class="era-art-thumb small" id="era-art-zoom" title="Click to inspect artwork">
+                     <img src="${escapeHtml(revealObj.imageUrl)}" alt="${escapeHtml(revealObj.title)}" loading="eager" />
+                   </button>`
+                : ""
+            }
+            <p class="era-story">${escapeHtml(revealObj.story)}</p>
+          </div>
           <div class="era-reveal-actions">
             ${
               revealObj.sourceUrl
@@ -1622,6 +1736,14 @@ export function createClient() {
           </div>
         </div>
       `;
+
+      stageCard.querySelector("#era-art-zoom")?.addEventListener("click", () => {
+        lightboxImg = {
+          url: revealObj.imageUrl,
+          caption: revealObj.imageCredit || revealObj.title,
+        };
+        renderLightbox();
+      });
 
       stageCard.querySelector("#era-next-btn").addEventListener("click", () => {
         if (mode === "versus") {
@@ -1646,24 +1768,92 @@ export function createClient() {
       const roundNum = activeRound.roundIdx + 1;
       const lockedCount = mode === "versus" ? (runData.lockedPlayerIds || []).length : 0;
       const totalPlayers = mode === "versus" ? roomMeta?.players?.length || 1 : 1;
+      const penaltyPct = activeRound.hintPenaltyPct || runData.hintPenaltyPct || 35;
 
-      stageCard.className = "era-stage-card is-prompt";
+      let hintBlockHtml = "";
+      if (activeRound.hintUsed && activeRound.hint) {
+        hintBlockHtml = `
+          <div class="era-hint-box">
+            <span class="era-hint-tag">💡 Context Hint (−${penaltyPct}% · max 650 pts)</span>
+            <span>${escapeHtml(activeRound.hint)}</span>
+          </div>
+        `;
+      } else if (activeRound.hasHint && !isVersusLocked) {
+        if (confirmingHint) {
+          hintBlockHtml = `
+            <div class="era-hint-confirm">
+              <span>Reveal contemporary context hint for <strong>−${penaltyPct}% score</strong> (max 650 pts)?</span>
+              <div style="display:flex;gap:6px">
+                <button class="era-mini-btn warn" id="era-hint-confirm-btn" ${loadingHint ? "disabled" : ""}>${loadingHint ? "Loading…" : `Use Hint (−${penaltyPct}%)`}</button>
+                <button class="era-mini-btn" id="era-hint-cancel-btn">Cancel</button>
+              </div>
+            </div>
+          `;
+        } else {
+          hintBlockHtml = `
+            <div class="era-hint-row">
+              <button class="era-hint-trigger" id="era-hint-ask-btn">💡 Context Hint <span class="era-hint-cost">−${penaltyPct}% pts</span></button>
+            </div>
+          `;
+        }
+      }
+
+      stageCard.className = `era-stage-card is-prompt${activeRound.imageUrl ? " has-art" : ""}`;
+      if (activeRound.imageUrl) {
+        stageCard.style.setProperty("--era-bg-img", `url("${activeRound.imageUrl}")`);
+      } else {
+        stageCard.style.removeProperty("--era-bg-img");
+      }
       stageCard.innerHTML = `
-        <div class="era-meta-row">
-          <span class="era-round-tag">Event ${roundNum} of ${runData.totalRounds}</span>
-          <span class="era-cat-pill" style="background:${catStyle.bg};border-color:${catStyle.border};color:${catStyle.text}">
-            ${catStyle.icon} ${escapeHtml(activeRound.category)}
-          </span>
-          <span class="era-loc-pill">📍 ${escapeHtml(activeRound.location)}</span>
+        <div class="era-prompt-grid">
+          <div class="era-prompt-main">
+            <div class="era-meta-row">
+              <span class="era-round-tag">Event ${roundNum} of ${runData.totalRounds}</span>
+              ${renderDifficultyBadge(activeRound)}
+              <span class="era-cat-pill" style="background:${catStyle.bg};border-color:${catStyle.border};color:${catStyle.text}">
+                ${catStyle.icon} ${escapeHtml(activeRound.category)}
+              </span>
+              <span class="era-loc-pill">📍 ${escapeHtml(activeRound.location)}</span>
+              ${
+                mode === "versus"
+                  ? `<span class="era-vs-status">${lockedCount}/${totalPlayers} locked · ${runData.timeLeft}s</span>`
+                  : ""
+              }
+            </div>
+            <h2 class="era-event-title">${escapeHtml(activeRound.title)}</h2>
+            <p class="era-event-clue">${escapeHtml(activeRound.clue)}</p>
+            ${hintBlockHtml}
+          </div>
           ${
-            mode === "versus"
-              ? `<span class="era-vs-status">${lockedCount}/${totalPlayers} locked · ${runData.timeLeft}s</span>`
+            activeRound.imageUrl
+              ? `<button class="era-art-thumb" id="era-art-zoom" title="Click to enlarge artwork">
+                   <img src="${escapeHtml(activeRound.imageUrl)}" alt="Historical artwork for this event" loading="eager" />
+                   <span class="era-art-zoom-cue">⤢</span>
+                 </button>`
               : ""
           }
         </div>
-        <h2 class="era-event-title">${escapeHtml(activeRound.title)}</h2>
-        <p class="era-event-clue">${escapeHtml(activeRound.clue)}</p>
       `;
+
+      stageCard.querySelector("#era-art-zoom")?.addEventListener("click", () => {
+        lightboxImg = {
+          url: activeRound.imageUrl,
+          caption: activeRound.title,
+        };
+        renderLightbox();
+      });
+
+      stageCard.querySelector("#era-hint-ask-btn")?.addEventListener("click", () => {
+        confirmingHint = true;
+        render();
+      });
+      stageCard.querySelector("#era-hint-cancel-btn")?.addEventListener("click", () => {
+        confirmingHint = false;
+        render();
+      });
+      stageCard.querySelector("#era-hint-confirm-btn")?.addEventListener("click", () => {
+        revealHint();
+      });
 
       hintEl.textContent =
         revealedAnchors.length > 0
@@ -1754,6 +1944,7 @@ export function createClient() {
     }
 
     renderModal();
+    renderLightbox();
   }
 
   function renderSummary() {
@@ -1809,10 +2000,10 @@ export function createClient() {
               <div class="era-sum-eyebrow">
                 ${
                   isDaily
-                    ? `Daily #${runData.puzzleNumber} · ${runData.dateKey}`
+                    ? `Daily #${runData.puzzleNumber} · ${runData.dateKey}${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                     : isPractice
-                      ? "Practice Run Complete"
-                      : "Live Versus Final"
+                      ? `Practice Run Complete${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
+                      : `Live Versus Final${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                 }
               </div>
               <div class="era-sum-score-line">
@@ -1865,9 +2056,10 @@ export function createClient() {
                       <div class="era-rr-title">
                         <strong>${escapeHtml(r.title)}</strong>
                         <span class="era-rr-year">${escapeHtml(r.displayYear || formatYear(r.year))}</span>
+                        ${renderDifficultyBadge(r)}
                       </div>
                       <div class="era-rr-sub">
-                        <span>${escapeHtml(r.location)} · ${escapeHtml(r.category)}</span>
+                        <span>${escapeHtml(r.location)} · ${escapeHtml(r.category)}${g?.hintUsed ? " · 💡 Hint (−35%)" : ""}</span>
                         ${
                           r.sourceUrl
                             ? ` · <a href="${escapeHtml(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>`
@@ -2023,12 +2215,17 @@ export function createClient() {
     if (!root || !runData) return;
     const activeEl = document.activeElement;
     const tag = activeEl?.tagName;
+    if (e.key === "Escape" && lightboxImg) {
+      lightboxImg = null;
+      renderLightbox();
+      return;
+    }
     if (e.key === "Escape" && showLeaderboardModal) {
       showLeaderboardModal = false;
       renderModal();
       return;
     }
-    if (showLeaderboardModal) return;
+    if (showLeaderboardModal || lightboxImg) return;
 
     // Never hijack typing inside name inputs (only allow Enter to submit when inside the numeric year box)
     if ((tag === "INPUT" || tag === "TEXTAREA") && activeEl?.id !== "era-year-input") {

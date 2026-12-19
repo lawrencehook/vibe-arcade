@@ -10,6 +10,9 @@ export const ANCIENT_EVENTS = [
     story: "Rather than a king or general, the first individual named in surviving writing was likely a humble Mesopotamian administrator tallying 29,086 measures of barley over 37 months. Scholars still debate whether 'Kushim' was one person's name or an official title, yet the tablet shows how bookkeeping drove the birth of writing.",
     sourceTitle: "Kushim (Uruk period)",
     sourceUrl: "https://en.wikipedia.org/wiki/Kushim_(Uruk_period)",
+    difficulty: 3,
+    themes: ["Paper, Ink & Stories", "Everyday Firsts"],
+    hint: "This clay tally was pressed around the same era Pharaoh Narmer unified Egypt and Neolithic builders began the earliest earthworks at Stonehenge.",
   },
   {
     id: "anc-02",
@@ -22,6 +25,9 @@ export const ANCIENT_EVENTS = [
     story: "Built for Pharaoh Khufu under the oversight of royal architect Hemiunu, the Great Pyramid originally gleamed in smooth white Tura limestone casing stones standing 146.6 meters high. It held the record as humanity's tallest structure for over 3,800 years until England's Lincoln Cathedral surpassed it.",
     sourceTitle: "Great Pyramid of Giza",
     sourceUrl: "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza",
+    difficulty: 1,
+    themes: ["Empires & Revolutions", "Art, Sound & Spectacle"],
+    hint: "Its limestone casing gleamed just as Indus Valley cities flourished in South Asia and sarsen trilithons were being raised at Stonehenge.",
   },
   {
     id: "anc-03",
@@ -34,6 +40,9 @@ export const ANCIENT_EVENTS = [
     story: "Measuring roughly 12 by 7 meters and sealed with a thick layer of bitumen between finely fitted baked bricks, the Great Bath is the earliest known public water tank in the world. Archaeologists believe it hosted ritual purification ceremonies at the heart of one of the ancient world's best-planned cities.",
     sourceTitle: "Great Bath, Mohenjo-daro",
     sourceUrl: "https://en.wikipedia.org/wiki/Great_Bath,_Mohenjo-daro",
+    difficulty: 2,
+    themes: ["Everyday Firsts", "Hidden Worlds"],
+    hint: "Indus masons sealed this brick pool while Egypt's Old Kingdom pharaohs were finishing the monumental tombs on the Giza plateau.",
   },
   {
     id: "anc-04",
@@ -46,6 +55,9 @@ export const ANCIENT_EVENTS = [
     story: "Long after mainland mammoths disappeared at the end of the Ice Age, a small population survived on Wrangel Island—meaning woolly mammoths still roamed Earth while the pyramids of Giza already stood. Genetic studies suggest inbreeding and a sudden environmental event finally wiped out this last refuge.",
     sourceTitle: "Wrangel Island",
     sourceUrl: "https://en.wikipedia.org/wiki/Wrangel_Island",
+    difficulty: 3,
+    themes: ["Earth & Cataclysm", "Sea, Ice & Voyages", "Hidden Worlds"],
+    hint: "These final Arctic survivors vanished well after the Great Pyramid stood, right as Minoan palace culture began flourishing on Crete.",
   },
   {
     id: "anc-05",
@@ -58,6 +70,9 @@ export const ANCIENT_EVENTS = [
     story: "Written in Akkadian cuneiform, Nanni's tirade demands a refund and asks, 'What do you take me for, that you treat somebody like me with such contempt?' Excavators found the tablet inside Ea-nāṣir's own house alongside several other angry complaints he had curiously kept on file.",
     sourceTitle: "Complaint tablet to Ea-nāṣir",
     sourceUrl: "https://en.wikipedia.org/wiki/Complaint_tablet_to_Ea-n%C4%81%E1%B9%A3ir",
+    difficulty: 2,
+    themes: ["Paper, Ink & Stories", "Everyday Firsts"],
+    hint: "This furious copper dispute unfolded in Mesopotamia right around the reign of Babylonian king Hammurabi and his carved law code.",
   },
   {
     id: "anc-06",
@@ -70,6 +85,9 @@ export const ANCIENT_EVENTS = [
     story: "The eruption of Thera unleashed towering ash plumes and Mediterranean tsunamis, yet inhabitants of the buried port of Akrotiri apparently had enough warning to evacuate before the worst hit. Its preserved multi-story houses and vivid frescoes remain a haunting snapshot of Aegean life.",
     sourceTitle: "Minoan eruption",
     sourceUrl: "https://en.wikipedia.org/wiki/Minoan_eruption",
+    difficulty: 2,
+    themes: ["Earth & Cataclysm", "Hidden Worlds"],
+    hint: "This Aegean cataclysm struck near the dawn of Egypt's New Kingdom, around the same time China's early Shang dynasty emerged.",
   },
   {
     id: "anc-07",
@@ -82,6 +100,9 @@ export const ANCIENT_EVENTS = [
     story: "After years of stalemate following the Battle of Kadesh, both empires etched the agreement into silver tablets, stone temple walls in Egypt, and clay archives in Anatolia. A bronze replica of the Hittite cuneiform version now hangs at United Nations headquarters in New York.",
     sourceTitle: "Egyptian–Hittite peace treaty",
     sourceUrl: "https://en.wikipedia.org/wiki/Egyptian%E2%80%93Hittite_peace_treaty",
+    difficulty: 2,
+    themes: ["Empires & Revolutions", "Paper, Ink & Stories"],
+    hint: "This landmark diplomacy occurred at the Late Bronze Age peak, shortly before the legendary Trojan War era and regional palace collapses.",
   },
   {
     id: "anc-08",
@@ -94,6 +115,9 @@ export const ANCIENT_EVENTS = [
     story: "For its earliest editions, the entire Olympic program consisted of just one event—the stadion, a footrace of roughly 192 meters. Held every four years under a sacred truce that paused warfare for travelers, the games gradually expanded to include wrestling, boxing, chariot racing, and the pentathlon.",
     sourceTitle: "Ancient Olympic Games",
     sourceUrl: "https://en.wikipedia.org/wiki/Ancient_Olympic_Games",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Everyday Firsts"],
+    hint: "Runners sprinted at Olympia shortly before Rome's legendary founding by Romulus and around the time Homer's epics were taking shape.",
   },
   {
     id: "anc-09",
@@ -106,6 +130,9 @@ export const ANCIENT_EVENTS = [
     story: "Minted from naturally occurring electrum panned from the Pactolus River, Lydian lion coins guaranteed weight and purity with a royal punch mark. Because traders no longer needed scales for every purchase, stamped coinage rapidly spread across the Mediterranean and revolutionized retail commerce.",
     sourceTitle: "Lydia",
     sourceUrl: "https://en.wikipedia.org/wiki/Lydia",
+    difficulty: 2,
+    themes: ["Everyday Firsts", "Empires & Revolutions"],
+    hint: "These stamped electrum coins entered circulation as the Assyrian Empire collapsed and Nebuchadnezzar's Neo-Babylonian realm rose to power.",
   },
   {
     id: "anc-10",
@@ -118,6 +145,9 @@ export const ANCIENT_EVENTS = [
     story: "Greek historian Herodotus credited the philosopher Thales of Miletus with predicting the eclipse in advance, making it a famous milestone in early rational science. Modern orbital calculations pinpoint the totality to May 28, 585 BCE—one of the earliest precisely dated events in human history.",
     sourceTitle: "Eclipse of Thales",
     sourceUrl: "https://en.wikipedia.org/wiki/Eclipse_of_Thales",
+    difficulty: 3,
+    themes: ["Sky & Cosmos", "Empires & Revolutions"],
+    hint: "Darkness halted this Anatolian battle right after Nebuchadnezzar destroyed Jerusalem and just before Cyrus the Great forged the Persian Empire.",
   },
   {
     id: "anc-11",
@@ -130,6 +160,9 @@ export const ANCIENT_EVENTS = [
     story: "Pytheas was the first Mediterranean writer to link ocean tides to the phases of the Moon and describe a distant northern land called Thule near a 'congealed sea.' Later classical geographers dismissed his stories as tall tales, but modern scholars recognize accurate observations of subarctic seas.",
     sourceTitle: "Pytheas",
     sourceUrl: "https://en.wikipedia.org/wiki/Pytheas",
+    difficulty: 3,
+    themes: ["Sea, Ice & Voyages", "Sky & Cosmos"],
+    hint: "This northern voyage unfolded while Alexander the Great was marching home from India and Aristotle was teaching in Athens.",
   },
   {
     id: "anc-12",
@@ -142,6 +175,9 @@ export const ANCIENT_EVENTS = [
     story: "Eratosthenes knew sunlight illuminated the bottom of a deep well in Syene at noon on the summer solstice while casting a 7.2-degree shadow in Alexandria. Multiplying the measured overland distance between the two cities by 50 yielded a remarkably accurate figure for our planet's circumference.",
     sourceTitle: "Eratosthenes",
     sourceUrl: "https://en.wikipedia.org/wiki/Eratosthenes",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Medicine & Mind"],
+    hint: "This solstice calculation took place while Archimedes worked in Syracuse and Rome paused between its first two Punic Wars with Carthage.",
   },
   {
     id: "anc-13",
@@ -154,6 +190,9 @@ export const ANCIENT_EVENTS = [
     story: "Issued on behalf of the teenage Pharaoh Ptolemy V, the decree appeared in sacred hieroglyphs, everyday Demotic, and administrative Greek so all literate groups could read it. Rediscovered by French soldiers in 1799, the stone allowed Jean-François Champollion to crack ancient Egyptian writing.",
     sourceTitle: "Rosetta Stone",
     sourceUrl: "https://en.wikipedia.org/wiki/Rosetta_Stone",
+    difficulty: 1,
+    themes: ["Paper, Ink & Stories", "Empires & Revolutions", "Hidden Worlds"],
+    hint: "Priests inscribed this trilingual slab shortly after Rome defeated Hannibal at Zama and during the early years of China's Han dynasty.",
   },
   {
     id: "anc-14",
@@ -166,6 +205,9 @@ export const ANCIENT_EVENTS = [
     story: "Sent west by Emperor Wu of Han with around 100 companions, Zhang Qian returned twelve years later with only one original aide—yet his intelligence transformed Han foreign policy. His reports of Fergana horses, Bactria, and Persia sparked overland trade routes linking China with the Mediterranean.",
     sourceTitle: "Zhang Qian",
     sourceUrl: "https://en.wikipedia.org/wiki/Zhang_Qian",
+    difficulty: 2,
+    themes: ["Empires & Revolutions", "Hidden Worlds"],
+    hint: "This westward diplomatic mission set out shortly after Rome razed Carthage and Corinth to dominate the entire Mediterranean basin.",
   },
   {
     id: "anc-15",
@@ -178,6 +220,9 @@ export const ANCIENT_EVENTS = [
     story: "Recovered in 1901 from a sunken Roman-era cargo ship off the island of Antikythera, the corroded mechanism baffled researchers until X-ray tomography revealed its differential gearing. Nothing of comparable mechanical complexity appears again in the historical record for over a thousand years.",
     sourceTitle: "Antikythera mechanism",
     sourceUrl: "https://en.wikipedia.org/wiki/Antikythera_mechanism",
+    difficulty: 3,
+    themes: ["Signals & Machines", "Sky & Cosmos", "Hidden Worlds"],
+    hint: "Hellenistic artisans cut these bronze gears right around the birth of Julius Caesar during the turbulent late Roman Republic.",
   },
   {
     id: "anc-16",
@@ -190,6 +235,9 @@ export const ANCIENT_EVENTS = [
     story: "Years of neglected leap months during Rome's civil wars had pushed the calendar months far out of sync with the actual seasons. Guided by the Alexandrian astronomer Sosigenes, Caesar dubbed this 445-day reset the 'Year of Confusion' before launching the 365-day Julian calendar with leap years.",
     sourceTitle: "Julian calendar",
     sourceUrl: "https://en.wikipedia.org/wiki/Julian_calendar",
+    difficulty: 1,
+    themes: ["Sky & Cosmos", "Everyday Firsts", "Empires & Revolutions"],
+    hint: "This chaotic calendar overhaul happened while Cleopatra ruled Egypt and shortly before conspirators assassinated Rome's dictator on the Ides of March.",
   },
   {
     id: "anc-17",
@@ -202,6 +250,9 @@ export const ANCIENT_EVENTS = [
     story: "Young scholar Pliny the Younger described the eruption cloud as shaped like an umbrella pine in letters to Tacitus—giving volcanologists the term 'Plinian eruption.' Sealed beneath meters of ash, Pompeii's bakeries, graffiti, and frescoes preserved an unmatched portrait of Roman daily life.",
     sourceTitle: "Eruption of Mount Vesuvius in 79 AD",
     sourceUrl: "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+    difficulty: 1,
+    themes: ["Earth & Cataclysm", "Hidden Worlds"],
+    hint: "Ash buried the Bay of Naples during Emperor Titus's brief reign, right as Roman builders were finishing the Colosseum.",
   },
   {
     id: "anc-18",
@@ -214,6 +265,9 @@ export const ANCIENT_EVENTS = [
     story: "Although crude plant-fiber wrapping papers existed earlier, Cai Lun's standardized process produced smooth sheets far cheaper than silk and far lighter than bamboo strips. His innovation became one of China's Four Great Inventions, eventually traveling westward through Central Asia to reshape global literacy.",
     sourceTitle: "Cai Lun",
     sourceUrl: "https://en.wikipedia.org/wiki/Cai_Lun",
+    difficulty: 2,
+    themes: ["Paper, Ink & Stories", "Everyday Firsts", "Signals & Machines"],
+    hint: "This Eastern Han court breakthrough occurred while Emperor Trajan was expanding the Roman Empire toward its greatest territorial extent.",
   },
   {
     id: "anc-19",
@@ -226,6 +280,9 @@ export const ANCIENT_EVENTS = [
     story: "Inside the two-meter vessel, an inverted pendulum reacted to faint seismic waves too subtle for courtiers in the capital to feel. According to the Book of the Later Han, skeptics were stunned when a western ball dropped and a courier arrived days later reporting a major quake hundreds of miles away.",
     sourceTitle: "Zhang Heng",
     sourceUrl: "https://en.wikipedia.org/wiki/Zhang_Heng",
+    difficulty: 3,
+    themes: ["Signals & Machines", "Earth & Cataclysm"],
+    hint: "Han courtiers tested this seismic vessel while Emperor Hadrian ruled Rome, shortly after Roman legions finished his frontier wall in Britain.",
   },
   {
     id: "anc-20",
@@ -238,6 +295,9 @@ export const ANCIENT_EVENTS = [
     story: "Known today as Tikal Stela 29, the monument displays the Long Count date 8.12.14.8.15—corresponding to July 8, 292 CE—and the earliest known use of Tikal's royal emblem glyph. Its carving marks a defining threshold of Classic Maya urban civilization and historical record-keeping.",
     sourceTitle: "Tikal",
     sourceUrl: "https://en.wikipedia.org/wiki/Tikal",
+    difficulty: 3,
+    themes: ["Art, Sound & Spectacle", "Paper, Ink & Stories", "Hidden Worlds"],
+    hint: "Maya sculptors chiseled this monument while Emperor Diocletian was reorganizing Rome's imperial rule, shortly before Constantine rose to power.",
   },
   {
     id: "anc-21",
@@ -250,6 +310,9 @@ export const ANCIENT_EVENTS = [
     story: "Aryabhata's concise masterpiece, the Aryabhatiya, argued that stars appear to move westward because Earth spins on its own axis—not because the heavens revolve around us. Translated centuries later into Arabic, his trigonometric sine tables and place-value calculations influenced astronomy across Eurasia.",
     sourceTitle: "Aryabhatiya",
     sourceUrl: "https://en.wikipedia.org/wiki/Aryabhatiya",
+    difficulty: 3,
+    themes: ["Sky & Cosmos", "Medicine & Mind"],
+    hint: "This Sanskrit treatise appeared during the twilight of India's Gupta golden age, shortly after the Western Roman Empire collapsed.",
   },
   {
     id: "anc-22",
@@ -262,6 +325,9 @@ export const ANCIENT_EVENTS = [
     story: "Byzantine historian Procopius marveled that the sun gave forth light without brightness, while European summer temperatures plunged and snow fell in China during summer. Followed closely by further eruptions and the Plague of Justinian, historians have dubbed 536 one of the worst years ever to be alive.",
     sourceTitle: "Volcanic winter of 536",
     sourceUrl: "https://en.wikipedia.org/wiki/Volcanic_winter_of_536",
+    difficulty: 3,
+    themes: ["Earth & Cataclysm", "Sky & Cosmos"],
+    hint: "The dimmed skies fell over Constantinople while Byzantine Emperor Justinian was building Hagia Sophia and shortly before a devastating Mediterranean plague.",
   },
   {
     id: "anc-23",
@@ -274,6 +340,9 @@ export const ANCIENT_EVENTS = [
     story: "The English word 'algebra' comes straight from 'al-jabr' ('completion' or 'restoration') in the title of al-Khwarizmi's treatise commissioned under Caliph al-Ma'mun. Even his own name lived on in modern computing: its Latinized form, Algorismi, gave us the word 'algorithm.'",
     sourceTitle: "Al-Jabr",
     sourceUrl: "https://en.wikipedia.org/wiki/Al-Jabr",
+    difficulty: 3,
+    themes: ["Paper, Ink & Stories", "Medicine & Mind"],
+    hint: "This mathematical classic emerged during the Abbasid Golden Age, shortly after Charlemagne's death while China's Tang dynasty still ruled.",
   },
   {
     id: "anc-24",
@@ -286,6 +355,9 @@ export const ANCIENT_EVENTS = [
     story: "Founded by Fatima al-Fihri after her family migrated from Kairouan to Fez, al-Qarawiyyin evolved into a powerhouse of Islamic and Mediterranean scholarship attracting thinkers like Ibn Khaldun. Its historic library still houses manuscripts over a thousand years old.",
     sourceTitle: "University of al-Qarawiyyin",
     sourceUrl: "https://en.wikipedia.org/wiki/University_of_al-Qarawiyyin",
+    difficulty: 2,
+    themes: ["Medicine & Mind", "Everyday Firsts"],
+    hint: "Scholars gathered in Fez as Viking longships raided Western Europe and just before Alfred the Great took the throne of Wessex.",
   },
   {
     id: "anc-25",
@@ -298,6 +370,9 @@ export const ANCIENT_EVENTS = [
     story: "Authored by lady-in-waiting Murasaki Shikibu, The Tale of Genji spans 54 chapters and hundreds of characters with an emotional subtlety rarely matched for centuries. Widely regarded as the world's first full-length novel, it was already circulating at the Heian court by the winter of 1008.",
     sourceTitle: "The Tale of Genji",
     sourceUrl: "https://en.wikipedia.org/wiki/The_Tale_of_Genji",
+    difficulty: 2,
+    themes: ["Paper, Ink & Stories", "Art, Sound & Spectacle", "Medicine & Mind"],
+    hint: "Kyoto's court passed around these chapters around the time Leif Erikson explored Vinland and well before William conquered England.",
   },
   {
     id: "anc-26",
@@ -310,6 +385,9 @@ export const ANCIENT_EVENTS = [
     story: "In 2021, scientists pinpointed the exact year Norse voyagers occupied L'Anse aux Meadows by locating a global cosmic-ray radiocarbon spike from 993 CE inside timber growth rings and counting 28 rings outward to the bark. The site remains the only confirmed pre-Columbian Norse settlement in North America outside Greenland.",
     sourceTitle: "L'Anse aux Meadows",
     sourceUrl: "https://en.wikipedia.org/wiki/L%27Anse_aux_Meadows",
+    difficulty: 1,
+    themes: ["Sea, Ice & Voyages", "Hidden Worlds"],
+    hint: "These iron-cut logs date to when Viking king Cnut ruled England and Denmark, roughly two generations before the Norman Conquest.",
   },
   {
     id: "anc-27",
@@ -322,6 +400,9 @@ export const ANCIENT_EVENTS = [
     story: "Called 'jiaozi,' these printed promissory notes began as private deposit receipts before the Northern Song court nationalized the system to curb fraud and bankruptcies. Printed with intricate multicolor inks and official seals, they pioneered state-backed paper currency centuries before Europe adopted it.",
     sourceTitle: "Jiaozi (currency)",
     sourceUrl: "https://en.wikipedia.org/wiki/Jiaozi_(currency)",
+    difficulty: 2,
+    themes: ["Everyday Firsts", "Paper, Ink & Stories"],
+    hint: "Official banknotes debuted in China while Persian polymath Avicenna finished his medical canon and King Cnut ruled England.",
   },
   {
     id: "anc-28",
@@ -334,6 +415,9 @@ export const ANCIENT_EVENTS = [
     story: "Also logged by astronomers in Japan and the Islamic world, the exploding star shone roughly as brightly as Venus in the daytime sky. Today telescopes reveal its expanding glowing debris as the Crab Nebula, powered at its core by a rapidly spinning neutron star.",
     sourceTitle: "SN 1054",
     sourceUrl: "https://en.wikipedia.org/wiki/SN_1054",
+    difficulty: 3,
+    themes: ["Sky & Cosmos"],
+    hint: "Skywatchers spotted this bright guest star the same year Christianity's Great Schism split Rome and Constantinople, shortly before Hastings.",
   },
   {
     id: "anc-29",
@@ -346,6 +430,9 @@ export const ANCIENT_EVENTS = [
     story: "Although Oxford has no formal founding charter, records confirm teaching was already underway there by 1096—more than two centuries before the Aztecs founded Tenochtitlan. Enrollment surged later after King Henry II barred English students from attending the University of Paris.",
     sourceTitle: "University of Oxford",
     sourceUrl: "https://en.wikipedia.org/wiki/University_of_Oxford",
+    difficulty: 1,
+    themes: ["Medicine & Mind", "Paper, Ink & Stories"],
+    hint: "Early scholars lectured here the very year the First Crusade marched east, a generation after William the Conqueror claimed England.",
   },
   {
     id: "anc-30",
@@ -358,6 +445,9 @@ export const ANCIENT_EVENTS = [
     story: "Commissioned by King Suryavarman II and originally dedicated to the Hindu god Vishnu before gradually transforming into a Buddhist sanctuary, Angkor Wat took roughly 37 years to build. Unlike most Khmer temples, it faces west—toward the setting sun and symbolic realm of Vishnu.",
     sourceTitle: "Angkor Wat",
     sourceUrl: "https://en.wikipedia.org/wiki/Angkor_Wat",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Empires & Revolutions"],
+    hint: "Khmer builders finished these towers shortly after the Second Crusade ended and just before Parisian masons laid Notre-Dame's foundation.",
   },
   {
     id: "anc-31",
@@ -370,6 +460,9 @@ export const ANCIENT_EVENTS = [
     story: "The Great Enclosure's outer granite wall stretches 250 meters around and rises up to 11 meters high, anchored by a mysterious solid conical tower. At its height, Great Zimbabwe connected inland gold and ivory mines to Indian Ocean trade networks reaching as far as Persia and China.",
     sourceTitle: "Great Zimbabwe",
     sourceUrl: "https://en.wikipedia.org/wiki/Great_Zimbabwe",
+    difficulty: 2,
+    themes: ["Art, Sound & Spectacle", "Empires & Revolutions", "Hidden Worlds"],
+    hint: "Masons raised these mortarless granite walls while the Mongol Empire swept across Eurasia, shortly before Marco Polo's birth in Venice.",
   },
   {
     id: "anc-32",
@@ -382,6 +475,9 @@ export const ANCIENT_EVENTS = [
     story: "Radiocarbon evidence from early coastal sites like Wairau Bar shows deliberate, sustained voyages from East Polynesia launching the distinct Māori culture. Adapting from tropical islands to cool temperate forests, settlers encountered giant flightless moa and built thriving communities across both islands.",
     sourceTitle: "History of New Zealand",
     sourceUrl: "https://en.wikipedia.org/wiki/History_of_New_Zealand",
+    difficulty: 2,
+    themes: ["Sea, Ice & Voyages", "Sky & Cosmos"],
+    hint: "These ocean-crossing canoes reached new shores while Marco Polo traveled through Kublai Khan's newly established Yuan dynasty in China.",
   },
   {
     id: "anc-33",
@@ -394,6 +490,9 @@ export const ANCIENT_EVENTS = [
     story: "Ruler of the Mali Empire, Mansa Musa reportedly traveled with tens of thousands of attendants and gave away gold so lavishly in Cairo that the local economy suffered years of inflation. His legendary pilgrimage put Mali and Timbuktu prominently onto European world maps like the Catalan Atlas.",
     sourceTitle: "Mansa Musa",
     sourceUrl: "https://en.wikipedia.org/wiki/Mansa_Musa",
+    difficulty: 1,
+    themes: ["Empires & Revolutions", "Art, Sound & Spectacle"],
+    hint: "This legendary caravan crossed the Sahara the year Marco Polo died and shortly before the Black Death devastated Europe and Egypt.",
   },
   {
     id: "anc-34",
@@ -406,6 +505,9 @@ export const ANCIENT_EVENTS = [
     story: "By engineering floating farm plots called chinampas, causeways, and freshwater aqueducts across Lake Texcoco, the Mexica turned a swampy refuge into a dazzling city of over 200,000 people. Its historic core still lies directly beneath downtown Mexico City, and the eagle-and-cactus emblem adorns Mexico's flag.",
     sourceTitle: "Tenochtitlan",
     sourceUrl: "https://en.wikipedia.org/wiki/Tenochtitlan",
+    difficulty: 1,
+    themes: ["Empires & Revolutions", "Art, Sound & Spectacle"],
+    hint: "Mexica founders claimed this lake island right as Ibn Battuta began his epic travels and shortly before the Hundred Years' War.",
   },
   {
     id: "anc-35",
@@ -418,6 +520,9 @@ export const ANCIENT_EVENTS = [
     story: "Compiled by the monk Baegun and printed during the Goryeo dynasty, Jikji beat Johannes Gutenberg's famous 42-line Bible to the press by 78 years. Only the second of its two original volumes survives today, preserved in France's National Library and inscribed on UNESCO's Memory of the World Register.",
     sourceTitle: "Jikji",
     sourceUrl: "https://en.wikipedia.org/wiki/Jikji",
+    difficulty: 3,
+    themes: ["Paper, Ink & Stories", "Signals & Machines"],
+    hint: "Goryeo monks printed this book shortly after China's Ming dynasty overthrew Mongol rule, while Geoffrey Chaucer wrote in medieval England.",
   },
   {
     id: "anc-36",
@@ -430,6 +535,9 @@ export const ANCIENT_EVENTS = [
     story: "Commissioned by the Yongle Emperor, Zheng He's expeditions sailed through Southeast Asia and India and eventually reached Arabia and East Africa—even bringing a giraffe back to the imperial court. Shortly after the seventh voyage ended, Ming court factions halted the oceanic fleets and focused inward.",
     sourceTitle: "Ming treasure voyages",
     sourceUrl: "https://en.wikipedia.org/wiki/Ming_treasure_voyages",
+    difficulty: 1,
+    themes: ["Sea, Ice & Voyages", "Empires & Revolutions"],
+    hint: "These towering Ming ships first set sail the year conqueror Tamerlane died, shortly before Beijing's Forbidden City was constructed.",
   },
   {
     id: "anc-37",
@@ -442,6 +550,9 @@ export const ANCIENT_EVENTS = [
     story: "While East Asia had invented woodblock and movable metal type earlier, Johannes Gutenberg's mechanized press slashed the cost of books in Europe by orders of magnitude. Within decades, printing shops sprang up in hundreds of cities, accelerating the Renaissance, the Reformation, and modern science.",
     sourceTitle: "Printing press",
     sourceUrl: "https://en.wikipedia.org/wiki/Printing_press",
+    difficulty: 1,
+    themes: ["Signals & Machines", "Paper, Ink & Stories"],
+    hint: "This Mainz workshop breakthrough emerged shortly after Joan of Arc's trial and just before Ottoman forces captured Constantinople.",
   },
   {
     id: "anc-38",
@@ -454,6 +565,9 @@ export const ANCIENT_EVENTS = [
     story: "Originally titled Hunminjeongeum ('The Proper Sounds for the Instruction of the People'), Hangul was engineered so intuitively that a bright person could learn it in a morning. Despite early pushback from aristocratic scholars who guarded classical Chinese, it became one of the world's most admired writing systems.",
     sourceTitle: "Hangul",
     sourceUrl: "https://en.wikipedia.org/wiki/Hangul",
+    difficulty: 2,
+    themes: ["Paper, Ink & Stories", "Medicine & Mind"],
+    hint: "Joseon scholars designed this phonetic script right as Gutenberg developed his press in Mainz and shortly before Constantinople fell.",
   },
   {
     id: "anc-39",
@@ -466,6 +580,9 @@ export const ANCIENT_EVENTS = [
     story: "Built for the Inca emperor Pachacuti, the citadel featured terraced farms, astronomical stone alignments, and earthquake-resistant masonry that flexes and settles back into place during tremors. Abandoned during the Spanish conquest, it remained unknown to outsiders until local farmers guided Hiram Bingham there in 1911.",
     sourceTitle: "Machu Picchu",
     sourceUrl: "https://en.wikipedia.org/wiki/Machu_Picchu",
+    difficulty: 1,
+    themes: ["Art, Sound & Spectacle", "Hidden Worlds", "Empires & Revolutions"],
+    hint: "Andean builders raised this cloud-forest retreat around the end of Europe's Hundred Years' War, well before Columbus crossed the Atlantic.",
   },
   {
     id: "anc-40",
@@ -478,5 +595,8 @@ export const ANCIENT_EVENTS = [
     story: "Although Italian merchants had quietly used double-entry ledgers for generations, Luca Pacioli's Summa de arithmetica codified the 'Venetian method' in print for all of Europe. His treatise earned him the title 'father of accounting' and laid the blueprint for modern corporate finance.",
     sourceTitle: "Summa de arithmetica",
     sourceUrl: "https://en.wikipedia.org/wiki/Summa_de_arithmetica",
+    difficulty: 3,
+    themes: ["Paper, Ink & Stories", "Everyday Firsts"],
+    hint: "Venetian presses printed this accounting guide right after Columbus's first Atlantic voyage, just as Leonardo began painting The Last Supper.",
   },
 ];
