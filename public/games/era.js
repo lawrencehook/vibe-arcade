@@ -226,7 +226,7 @@ function createTimelineCanvas(canvas, options) {
   let targetU0 = 0;
   let targetU1 = 1;
 
-  let guessYear = 1850;
+  let guessYear = null;
   let interactive = true;
   let locked = false;
   let anchors = []; // revealed past rounds
@@ -331,7 +331,7 @@ function createTimelineCanvas(canvas, options) {
     if (options.onZoomChange) options.onZoomChange(1);
   }
 
-  function focusEra(startYear, endYear, jumpYear) {
+  function focusEra(startYear, endYear) {
     const u0 = yearToU(startYear);
     const u1 = yearToU(endYear);
     const pad = Math.max(0.02, (u1 - u0) * 0.18);
@@ -339,9 +339,6 @@ function createTimelineCanvas(canvas, options) {
     if (options.onZoomChange) {
       const [cu0, cu1] = clampView(u0 - pad, u1 + pad);
       options.onZoomChange(1 / Math.max(0.016, cu1 - cu0));
-    }
-    if (interactive && !locked && jumpYear !== undefined) {
-      setGuessYear(jumpYear, true);
     }
   }
 
@@ -366,7 +363,7 @@ function createTimelineCanvas(canvas, options) {
   }
 
   function setGuessYear(y, notify = false) {
-    const next = clampYear(y);
+    const next = y == null ? null : clampYear(y);
     if (next !== guessYear) {
       guessYear = next;
       if (notify && options.onGuessChange) options.onGuessChange(guessYear);
@@ -380,7 +377,7 @@ function createTimelineCanvas(canvas, options) {
     if (next.anchors !== undefined) anchors = next.anchors;
     if (next.summaryRounds !== undefined) summaryRounds = next.summaryRounds;
     if (next.highlightRoundIdx !== undefined) highlightRoundIdx = next.highlightRoundIdx;
-    if (next.guessYear !== undefined) guessYear = clampYear(next.guessYear);
+    if (next.guessYear !== undefined) guessYear = next.guessYear == null ? null : clampYear(next.guessYear);
 
     if (next.activeReveal !== undefined) {
       const prevId = activeReveal?.id;
@@ -838,12 +835,14 @@ function createTimelineCanvas(canvas, options) {
       ctx.setLineDash([]);
     }
 
-    const px = yearToX(guessYear);
-    if (px >= PAD_X - 4 && px <= W - PAD_X + 4) {
-      const pinColor = locked ? "#60a5fa" : "#fbbf24";
-      // Lift year pill higher while thumb-scrubbing on touchscreens so finger never covers it
-      const offsetY = isTouchDraggingPin ? (isCompact ? -58 : -74) : (isCompact ? -38 : -46);
-      drawPin(px, axisY, pinColor, locked ? `Locked · ${formatYear(guessYear)}` : formatYear(guessYear), true, offsetY);
+    if (guessYear != null) {
+      const px = yearToX(guessYear);
+      if (px >= PAD_X - 4 && px <= W - PAD_X + 4) {
+        const pinColor = locked ? "#60a5fa" : "#fbbf24";
+        // Lift year pill higher while thumb-scrubbing on touchscreens so finger never covers it
+        const offsetY = isTouchDraggingPin ? (isCompact ? -58 : -74) : (isCompact ? -38 : -46);
+        drawPin(px, axisY, pinColor, locked ? `Locked · ${formatYear(guessYear)}` : formatYear(guessYear), true, offsetY);
+      }
     }
   }
 
@@ -948,9 +947,9 @@ function createTimelineCanvas(canvas, options) {
     dragStartU1 = viewU1;
     dragMoved = false;
 
-    const pinX = yearToX(guessYear);
+    const pinX = guessYear != null ? yearToX(guessYear) : -9999;
     const hitRadius = e.pointerType === "touch" ? 44 : 30;
-    const nearPin = Math.abs(x - pinX) < hitRadius;
+    const nearPin = guessYear != null && Math.abs(x - pinX) < hitRadius;
     const isZoomed = viewSpan() < 0.98;
 
     if (e.shiftKey || e.button === 1 || !interactive || locked || (isZoomed && !nearPin)) {
@@ -1115,7 +1114,8 @@ export function createClient() {
   let mode = "daily"; // "daily" | "practice" | "versus"
   let runData = null; // Payload from API or room.gameState
   let roomMeta = null;
-  let activeGuessYear = 1850;
+  let activeGuessYear = null;
+  let preferredSign = 1; // 1 = CE, -1 = BCE when typing before placing a pin
   let showingReveal = null; // The reveal object currently on screen before clicking Next
   let submitting = false;
   let zoomLevel = 1;
@@ -1220,7 +1220,7 @@ export function createClient() {
   }
 
   async function submitStandaloneGuess() {
-    if (submitting || !runData || runData.status !== "playing" || showingReveal) return;
+    if (submitting || activeGuessYear == null || !runData || runData.status !== "playing" || showingReveal) return;
     submitting = true;
     sound.playLock();
     updateLockButton();
@@ -1316,7 +1316,8 @@ export function createClient() {
   }
 
   function resetGuessForNextRound() {
-    activeGuessYear = 1850;
+    activeGuessYear = null;
+    preferredSign = 1;
   }
 
   function buildShareText() {
@@ -1436,13 +1437,20 @@ export function createClient() {
     if (!root) return;
     const yearInput = root.querySelector("#era-year-input");
     const eraToggle = root.querySelector("#era-bce-btn");
+    const hasPin = activeGuessYear != null;
+    if (hasPin) preferredSign = activeGuessYear < 0 ? -1 : 1;
     if (yearInput && document.activeElement !== yearInput) {
-      yearInput.value = String(Math.abs(activeGuessYear));
+      yearInput.value = hasPin ? String(Math.abs(activeGuessYear)) : "";
     }
     if (eraToggle) {
-      eraToggle.textContent = activeGuessYear < 0 ? "BCE" : "CE";
-      eraToggle.classList.toggle("is-bce", activeGuessYear < 0);
+      const isBce = hasPin ? activeGuessYear < 0 : preferredSign < 0;
+      eraToggle.textContent = isBce ? "BCE" : "CE";
+      eraToggle.classList.toggle("is-bce", isBce);
     }
+    const isLocked = mode === "versus" && runData?.rounds?.[runData.roundIdx]?.myLockedGuess != null;
+    root.querySelectorAll(".era-nudge-btn").forEach((btn) => {
+      btn.disabled = !hasPin || isLocked;
+    });
     updateLockButton();
   }
 
@@ -1453,6 +1461,17 @@ export function createClient() {
     if (submitting) {
       btn.textContent = "Locking…";
       btn.disabled = true;
+      return;
+    }
+    const isLocked = mode === "versus" && runData?.rounds?.[runData.roundIdx]?.myLockedGuess != null;
+    if (isLocked && activeGuessYear != null) {
+      btn.disabled = true;
+      btn.textContent = `Locked ${formatYear(activeGuessYear)} · Waiting…`;
+      return;
+    }
+    if (activeGuessYear == null) {
+      btn.disabled = true;
+      btn.textContent = "Place pin on timeline";
       return;
     }
     btn.disabled = false;
@@ -1940,26 +1959,28 @@ export function createClient() {
             ? "Drag pin · Pinch to zoom"
             : "Click or drag on the timeline to place your pin · Scroll to zoom in · Use ← / → to fine-tune";
 
+      const hasPin = activeGuessYear != null;
+      const isBce = hasPin ? activeGuessYear < 0 : preferredSign < 0;
       controlsBar.classList.remove("hidden");
       controlsBar.innerHTML = `
         <div class="era-jumps">
           ${ERA_BANDS.map(
             (b) =>
-              `<button class="era-jump-btn" data-era="${b.id}" title="Jump to ${b.label}"><span class="era-jmp-full">${escapeHtml(b.label)}</span><span class="era-jmp-short">${escapeHtml(b.short)}</span></button>`
+              `<button class="era-jump-btn" data-era="${b.id}" title="Zoom to ${b.label}"><span class="era-jmp-full">${escapeHtml(b.label)}</span><span class="era-jmp-short">${escapeHtml(b.short)}</span></button>`
           ).join("")}
         </div>
         <div class="era-precision">
-          <button class="era-nudge-btn" data-delta="-10" ${isVersusLocked ? "disabled" : ""}>−10</button>
-          <button class="era-nudge-btn" data-delta="-1" ${isVersusLocked ? "disabled" : ""}>−1</button>
+          <button class="era-nudge-btn" data-delta="-10" ${!hasPin || isVersusLocked ? "disabled" : ""}>−10</button>
+          <button class="era-nudge-btn" data-delta="-1" ${!hasPin || isVersusLocked ? "disabled" : ""}>−1</button>
           <div class="era-year-box">
-            <input id="era-year-input" type="text" inputmode="numeric" maxlength="4" value="${Math.abs(activeGuessYear)}" ${isVersusLocked ? "disabled" : ""} />
-            <button id="era-bce-btn" class="era-bce-btn ${activeGuessYear < 0 ? "is-bce" : ""}" ${isVersusLocked ? "disabled" : ""}>${activeGuessYear < 0 ? "BCE" : "CE"}</button>
+            <input id="era-year-input" type="text" inputmode="numeric" maxlength="4" placeholder="Year" value="${hasPin ? Math.abs(activeGuessYear) : ""}" ${isVersusLocked ? "disabled" : ""} />
+            <button id="era-bce-btn" class="era-bce-btn ${isBce ? "is-bce" : ""}" ${isVersusLocked ? "disabled" : ""}>${isBce ? "BCE" : "CE"}</button>
           </div>
-          <button class="era-nudge-btn" data-delta="1" ${isVersusLocked ? "disabled" : ""}>+1</button>
-          <button class="era-nudge-btn" data-delta="10" ${isVersusLocked ? "disabled" : ""}>+10</button>
+          <button class="era-nudge-btn" data-delta="1" ${!hasPin || isVersusLocked ? "disabled" : ""}>+1</button>
+          <button class="era-nudge-btn" data-delta="10" ${!hasPin || isVersusLocked ? "disabled" : ""}>+10</button>
         </div>
-        <button class="btn era-gold-btn" id="era-lock-btn" ${isVersusLocked ? "disabled" : ""}>
-          ${isVersusLocked ? `Locked ${formatYear(activeGuessYear)} · Waiting…` : `Lock In ${formatYear(activeGuessYear)}`}
+        <button class="btn era-gold-btn" id="era-lock-btn" ${!hasPin || isVersusLocked ? "disabled" : ""}>
+          ${isVersusLocked && hasPin ? `Locked ${formatYear(activeGuessYear)} · Waiting…` : hasPin ? `Lock In ${formatYear(activeGuessYear)}` : "Place pin on timeline"}
         </button>
       `;
 
@@ -1967,7 +1988,7 @@ export function createClient() {
         btn.addEventListener("click", () => {
           const band = ERA_BANDS.find((b) => b.id === btn.dataset.era);
           if (band && timeline) {
-            timeline.focusEra(band.start, band.end, band.jumpYear);
+            timeline.focusEra(band.start, band.end);
             sound.playTick();
           }
         });
@@ -1975,6 +1996,7 @@ export function createClient() {
 
       controlsBar.querySelectorAll(".era-nudge-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (activeGuessYear == null) return;
           const d = Number(btn.dataset.delta);
           activeGuessYear = stepYear(activeGuessYear, d);
           timeline.setGuessYear(activeGuessYear, false);
@@ -1987,24 +2009,38 @@ export function createClient() {
       yearInput.addEventListener("input", () => {
         const digits = yearInput.value.replace(/[^0-9]/g, "").slice(0, 4);
         yearInput.value = digits;
+        if (!digits) {
+          activeGuessYear = null;
+          timeline.setGuessYear(null, false);
+          updateYearInputsUI();
+          return;
+        }
         const n = parseInt(digits, 10);
         if (Number.isFinite(n) && n > 0) {
-          const signed = activeGuessYear < 0 ? -n : n;
-          activeGuessYear = clampYear(signed);
+          const sign = activeGuessYear != null ? (activeGuessYear < 0 ? -1 : 1) : preferredSign;
+          activeGuessYear = clampYear(sign * n);
           timeline.setGuessYear(activeGuessYear, false);
-          updateLockButton();
+          updateYearInputsUI();
         }
       });
 
       const bceBtn = controlsBar.querySelector("#era-bce-btn");
       bceBtn.addEventListener("click", () => {
+        if (activeGuessYear == null) {
+          preferredSign = -preferredSign;
+          updateYearInputsUI();
+          sound.playTick();
+          return;
+        }
         activeGuessYear = clampYear(-activeGuessYear);
+        preferredSign = activeGuessYear < 0 ? -1 : 1;
         timeline.setGuessYear(activeGuessYear, false);
         updateYearInputsUI();
         sound.playTick();
       });
 
       controlsBar.querySelector("#era-lock-btn").addEventListener("click", () => {
+        if (activeGuessYear == null) return;
         if (mode === "versus") {
           sound.playLock();
           ctxOpts.sendAction({ type: "submit_guess", year: activeGuessYear });
@@ -2319,8 +2355,9 @@ export function createClient() {
         if (mode === "versus") ctxOpts.sendAction({ type: "next_round" });
         else advanceFromReveal();
       } else if (
-        (mode !== "versus" && runData.status === "playing") ||
-        (mode === "versus" && runData.phase === "guessing")
+        activeGuessYear != null &&
+        ((mode !== "versus" && runData.status === "playing") ||
+          (mode === "versus" && runData.phase === "guessing"))
       ) {
         e.preventDefault();
         if (mode === "versus") {
@@ -2338,6 +2375,7 @@ export function createClient() {
 
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     if (isRevealOpen) return;
+    if (activeGuessYear == null) return;
     if (mode !== "versus" && runData.status !== "playing") return;
     if (mode === "versus" && runData.phase !== "guessing") return;
 
