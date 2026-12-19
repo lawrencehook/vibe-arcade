@@ -1,43 +1,62 @@
-import fs from "node:fs";
-import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { db, runInTransaction } from "./db.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, "..", "data");
-const HISTORY_FILE = path.join(DATA_DIR, "history.json");
-const MAX_MATCHES = 60;
+const stmtInsertMatch = db.prepare(`
+  INSERT INTO sprawl_matches
+    (id, finished_at, game_id, game_name, room_code, round, duration_sec, ai_difficulty, win_reason, win_tiebreak, winner_json, standings_json)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`);
 
-function emptyStore() {
-  return { version: 1, players: {}, matches: [] };
-}
+const stmtUpsertPlayer = db.prepare(`
+  INSERT INTO sprawl_players
+    (id, name, color, games, wins, apex_wins, best_score, total_score, citadels, stars, federations, last_played_at)
+  VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET
+    name = excluded.name,
+    color = excluded.color,
+    games = sprawl_players.games + 1,
+    wins = sprawl_players.wins + excluded.wins,
+    apex_wins = sprawl_players.apex_wins + excluded.apex_wins,
+    best_score = MAX(sprawl_players.best_score, excluded.best_score),
+    total_score = sprawl_players.total_score + excluded.total_score,
+    citadels = sprawl_players.citadels + excluded.citadels,
+    stars = sprawl_players.stars + excluded.stars,
+    federations = sprawl_players.federations + excluded.federations,
+    last_played_at = excluded.last_played_at
+`);
 
-function loadStore() {
-  try {
-    if (!fs.existsSync(HISTORY_FILE)) return emptyStore();
-    const parsed = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf8"));
-    return {
-      version: 1,
-      players: parsed?.players && typeof parsed.players === "object" ? parsed.players : {},
-      matches: Array.isArray(parsed?.matches) ? parsed.matches : [],
-    };
-  } catch {
-    return emptyStore();
-  }
-}
+const stmtSelectMatchesAll = db.prepare(`
+  SELECT * FROM sprawl_matches ORDER BY finished_at DESC LIMIT 15
+`);
 
-let store = loadStore();
+const stmtSelectMatchesByGame = db.prepare(`
+  SELECT * FROM sprawl_matches WHERE game_id = ? ORDER BY finished_at DESC LIMIT 15
+`);
 
-function saveStore() {
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const tmp = `${HISTORY_FILE}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), "utf8");
-    fs.renameSync(tmp, HISTORY_FILE);
-  } catch (err) {
-    console.error("Failed to save match history:", err.message);
-  }
-}
+const stmtTotalsAll = db.prepare(`
+  SELECT
+    COUNT(*) AS matches,
+    SUM(CASE WHEN winner_json IS NOT NULL AND json_extract(winner_json, '$.isBot') = 0 THEN 1 ELSE 0 END) AS human_wins,
+    SUM(CASE WHEN winner_json IS NOT NULL AND json_extract(winner_json, '$.isBot') = 0 AND ai_difficulty = 'apex' THEN 1 ELSE 0 END) AS apex_human_wins
+  FROM sprawl_matches
+`);
+
+const stmtTotalsByGame = db.prepare(`
+  SELECT
+    COUNT(*) AS matches,
+    SUM(CASE WHEN winner_json IS NOT NULL AND json_extract(winner_json, '$.isBot') = 0 THEN 1 ELSE 0 END) AS human_wins,
+    SUM(CASE WHEN winner_json IS NOT NULL AND json_extract(winner_json, '$.isBot') = 0 AND ai_difficulty = 'apex' THEN 1 ELSE 0 END) AS apex_human_wins
+  FROM sprawl_matches
+  WHERE game_id = ?
+`);
+
+const stmtLeaderboard = db.prepare(`
+  SELECT
+    id, name, color, games, wins, apex_wins, best_score, total_score, citadels, stars, federations, last_played_at
+  FROM sprawl_players
+  ORDER BY wins DESC, best_score DESC, (CAST(total_score AS REAL) / MAX(1, games)) DESC
+  LIMIT 25
+`);
 
 export function recordMatch(entry) {
   if (!entry || !Array.isArray(entry.standings) || entry.standings.length === 0) return null;
@@ -80,78 +99,99 @@ export function recordMatch(entry) {
     })),
   };
 
-  store.matches.unshift(match);
-  if (store.matches.length > MAX_MATCHES) {
-    store.matches.length = MAX_MATCHES;
-  }
+  runInTransaction(() => {
+    stmtInsertMatch.run(
+      match.id,
+      match.finishedAt,
+      match.gameId,
+      match.gameName,
+      match.roomCode,
+      match.round,
+      match.durationSec,
+      match.aiDifficulty,
+      match.winReason,
+      match.winTiebreak,
+      match.winner ? JSON.stringify(match.winner) : null,
+      JSON.stringify(match.standings)
+    );
 
-  for (const s of entry.standings) {
-    // Only track human players on the all-time leaderboard (skip bots and zero-tile idle spectators)
-    if (s.isBot || (s.tiles === 0 && s.score === 0)) continue;
-    const prev = store.players[s.id] || {
-      id: s.id,
-      name: s.name,
-      color: s.color,
-      isBot: Boolean(s.isBot),
-      games: 0,
-      wins: 0,
-      apexWins: 0,
-      bestScore: 0,
-      totalScore: 0,
-      citadels: 0,
-      stars: 0,
-      federations: 0,
-      lastPlayedAt: match.finishedAt,
-    };
-    const isWin = match.winner?.id === s.id;
-    prev.name = s.name || prev.name;
-    prev.color = s.color || prev.color;
-    prev.isBot = Boolean(s.isBot);
-    prev.games += 1;
-    if (isWin) {
-      prev.wins += 1;
-      if (match.aiDifficulty === "apex" && !s.isBot) prev.apexWins += 1;
+    for (const s of entry.standings) {
+      // Only track human players on the all-time leaderboard (skip bots and zero-tile idle spectators)
+      if (s.isBot || (s.tiles === 0 && s.score === 0)) continue;
+      const isWin = match.winner?.id === s.id ? 1 : 0;
+      const isApexWin = isWin && match.aiDifficulty === "apex" ? 1 : 0;
+      stmtUpsertPlayer.run(
+        s.id,
+        s.name || "Player",
+        s.color || "#60a5fa",
+        isWin,
+        isApexWin,
+        s.score || 0,
+        s.score || 0,
+        s.citadels || 0,
+        s.stars || 0,
+        s.federations || 0,
+        match.finishedAt
+      );
     }
-    prev.bestScore = Math.max(prev.bestScore, s.score || 0);
-    prev.totalScore += s.score || 0;
-    prev.citadels += s.citadels || 0;
-    prev.stars += s.stars || 0;
-    prev.federations += s.federations || 0;
-    prev.lastPlayedAt = match.finishedAt;
-    store.players[s.id] = prev;
-  }
+  });
 
-  saveStore();
   return match;
 }
 
-export function getHistorySummary(gameId = null) {
-  const matches = gameId
-    ? store.matches.filter((m) => m.gameId === gameId)
-    : store.matches;
+function hydrateMatchRow(row) {
+  return {
+    id: row.id,
+    finishedAt: row.finished_at,
+    gameId: row.game_id,
+    gameName: row.game_name,
+    roomCode: row.room_code,
+    round: row.round,
+    durationSec: row.duration_sec,
+    aiDifficulty: row.ai_difficulty,
+    winReason: row.win_reason,
+    winTiebreak: row.win_tiebreak || null,
+    winner: row.winner_json ? JSON.parse(row.winner_json) : null,
+    standings: row.standings_json ? JSON.parse(row.standings_json) : [],
+  };
+}
 
-  const allPlayers = Object.values(store.players)
-    .filter((p) => !p.isBot)
-    .map((p) => ({
-      ...p,
-      avgScore: p.games > 0 ? Math.round(p.totalScore / p.games) : 0,
-      winRate: p.games > 0 ? Math.round((p.wins / p.games) * 100) : 0,
-    }))
-    .sort((a, b) => b.wins - a.wins || b.bestScore - a.bestScore || b.avgScore - a.avgScore);
+export function getHistorySummary(gameId = null) {
+  const totRow = gameId ? stmtTotalsByGame.get(gameId) : stmtTotalsAll.get();
+  const matchRows = gameId
+    ? stmtSelectMatchesByGame.all(gameId)
+    : stmtSelectMatchesAll.all();
+  const playerRows = stmtLeaderboard.all();
+
+  const leaderboard = playerRows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    color: p.color,
+    isBot: false,
+    games: p.games,
+    wins: p.wins,
+    apexWins: p.apex_wins,
+    bestScore: p.best_score,
+    totalScore: p.total_score,
+    citadels: p.citadels,
+    stars: p.stars,
+    federations: p.federations,
+    lastPlayedAt: p.last_played_at,
+    avgScore: p.games > 0 ? Math.round(p.total_score / p.games) : 0,
+    winRate: p.games > 0 ? Math.round((p.wins / p.games) * 100) : 0,
+  }));
 
   return {
     totals: {
-      matches: matches.length,
-      humanWins: matches.filter((m) => m.winner && !m.winner.isBot).length,
-      apexHumanWins: matches.filter(
-        (m) => m.winner && !m.winner.isBot && m.aiDifficulty === "apex"
-      ).length,
+      matches: Number(totRow?.matches || 0),
+      humanWins: Number(totRow?.human_wins || 0),
+      apexHumanWins: Number(totRow?.apex_human_wins || 0),
     },
-    leaderboard: allPlayers.slice(0, 25),
-    recentMatches: matches.slice(0, 15),
+    leaderboard,
+    recentMatches: matchRows.map(hydrateMatchRow),
   };
 }
 
 export function _resetHistoryForTest() {
-  store = emptyStore();
+  db.exec("DELETE FROM sprawl_matches; DELETE FROM sprawl_players;");
 }

@@ -1,9 +1,11 @@
+import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { WebSocketServer } from "ws";
+import { DATA_DIR } from "./db.js";
 import { getGame, getGameList } from "./games/index.js";
 import { recordMatch, getHistorySummary } from "./history.js";
 import {
@@ -88,21 +90,41 @@ app.post("/api/era/practice/hint", (req, res) => {
   res.json(result);
 });
 
-// Spoiler-free cached proxy for Wikimedia Commons event artwork (hides source filename from client)
-const eraImageCache = new Map(); // id -> { contentType, buf }
-const ERA_IMAGE_CACHE_MAX = 80;
+// Spoiler-free disk-cached proxy for Wikimedia Commons event artwork (keeps RAM lean & hides filenames)
+const IMG_CACHE_DIR = path.join(DATA_DIR, "img-cache");
+fs.mkdirSync(IMG_CACHE_DIR, { recursive: true });
 const WIKI_IMG_UA = "VibeArcadeEraGame/1.0 (https://github.com/lawrencehook/vibe-arcade)";
+
+function inferImgExt(contentType) {
+  if (contentType.includes("png")) return ".png";
+  if (contentType.includes("webp")) return ".webp";
+  if (contentType.includes("gif")) return ".gif";
+  return ".jpg";
+}
+
+function contentTypeFromExt(ext) {
+  if (ext === ".png") return "image/png";
+  if (ext === ".webp") return "image/webp";
+  if (ext === ".gif") return "image/gif";
+  return "image/jpeg";
+}
 
 app.get("/api/era/img/:id", async (req, res) => {
   const ev = getEventById(String(req.params.id || ""));
   const imgUrl = ev?.media?.imageUrl;
   if (!imgUrl) return res.status(404).end();
 
-  const cached = eraImageCache.get(ev.id);
-  if (cached) {
-    res.setHeader("Content-Type", cached.contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    return res.send(cached.buf);
+  const urlHash = crypto.createHash("sha1").update(imgUrl).digest("hex").slice(0, 10);
+  const safeId = ev.id.replace(/[^a-zA-Z0-9_-]/g, "");
+  const prefix = `${safeId}_${urlHash}`;
+
+  for (const ext of [".jpg", ".png", ".webp", ".gif"]) {
+    const filePath = path.join(IMG_CACHE_DIR, `${prefix}${ext}`);
+    if (fs.existsSync(filePath)) {
+      res.setHeader("Content-Type", contentTypeFromExt(ext));
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.sendFile(filePath);
+    }
   }
 
   try {
@@ -111,12 +133,13 @@ app.get("/api/era/img/:id", async (req, res) => {
     });
     if (!upstream.ok) return res.status(502).end();
     const contentType = upstream.headers.get("content-type") || "image/jpeg";
+    const ext = inferImgExt(contentType);
     const buf = Buffer.from(await upstream.arrayBuffer());
-    if (eraImageCache.size >= ERA_IMAGE_CACHE_MAX) {
-      const oldest = eraImageCache.keys().next().value;
-      if (oldest) eraImageCache.delete(oldest);
-    }
-    eraImageCache.set(ev.id, { contentType, buf });
+    const filePath = path.join(IMG_CACHE_DIR, `${prefix}${ext}`);
+    const tmpPath = `${filePath}.tmp`;
+    fs.writeFileSync(tmpPath, buf);
+    fs.renameSync(tmpPath, filePath);
+
     res.setHeader("Content-Type", contentType);
     res.setHeader("Cache-Control", "public, max-age=86400");
     return res.send(buf);
