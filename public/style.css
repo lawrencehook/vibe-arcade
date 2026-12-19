@@ -773,6 +773,7 @@ input[type="text"]:focus {
   border-radius: 16px;
   padding: 20px 24px;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
 }
 
 .era-stage-card.is-prompt {
@@ -973,6 +974,7 @@ input[type="text"]:focus {
   border-radius: 16px;
   padding: 10px 12px 12px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 12px 28px rgba(0, 0, 0, 0.3);
+  flex-shrink: 0;
 }
 
 .era-timeline-wrap.compact {
@@ -1053,6 +1055,7 @@ input[type="text"]:focus {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 10px 14px;
+  flex-shrink: 0;
 }
 
 .era-jumps {
@@ -1936,8 +1939,9 @@ input[type="text"]:focus {
   }
 
   .era-reveal-actions {
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: stretch;
+    gap: 8px;
   }
 
   .era-source-link {
