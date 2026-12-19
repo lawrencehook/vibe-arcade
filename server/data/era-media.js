@@ -23,12 +23,12 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Titanic"
   },
   "ico-05": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/ColombusMap.jpg/500px-ColombusMap.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/ColombusNotesToMarcoPolo.jpg/500px-ColombusNotesToMarcoPolo.jpg",
     "imageAlt": "Voyages of Christopher Columbus",
     "imageCredit": "Wikimedia Commons · Voyages of Christopher Columbus"
   },
   "ico-06": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Pm-map.png/500px-Pm-map.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Panama_Canal_Gatun_Locks.jpg/500px-Panama_Canal_Gatun_Locks.jpg",
     "imageAlt": "Panama Canal",
     "imageCredit": "Wikimedia Commons · Panama Canal"
   },
@@ -63,7 +63,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Magna Carta"
   },
   "ico-13": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Youtube_interface%2C_showing_search_results_of_Burger_Recipe.png/960px-Youtube_interface%2C_showing_search_results_of_Burger_Recipe.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Me_at_the_zoo.webm/250px-Me_at_the_zoo.webm.jpg",
     "imageAlt": "YouTube",
     "imageCredit": "Wikimedia Commons · YouTube"
   },
@@ -88,7 +88,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · COVID-19 pandemic"
   },
   "ico-18": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Logo_HGP.jpg/960px-Logo_HGP.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Radioactive_Fluorescent_Seq.jpg/500px-Radioactive_Fluorescent_Seq.jpg",
     "imageAlt": "Human Genome Project",
     "imageCredit": "Wikimedia Commons · Human Genome Project"
   },
@@ -193,12 +193,12 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Ancient Olympic Games"
   },
   "anc-09": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Kingdom_of_Lydia.png/960px-Kingdom_of_Lydia.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Temple_of_Artemis_Sardis_Turkey4.jpg/500px-Temple_of_Artemis_Sardis_Turkey4.jpg",
     "imageAlt": "Lydia",
     "imageCredit": "Wikimedia Commons · Lydia"
   },
   "anc-10": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/SoFi-584-05-28.gif/500px-SoFi-584-05-28.gif",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Solar_eclipse_1999_4.jpg/960px-Solar_eclipse_1999_4.jpg",
     "imageAlt": "Eclipse of Thales",
     "imageCredit": "Wikimedia Commons · Eclipse of Thales"
   },
@@ -368,12 +368,12 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Dancing plague of 1518"
   },
   "mod-04": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Detail_from_a_map_of_Ortelius_-_Magellan%27s_ship_Victoria.png/960px-Detail_from_a_map_of_Ortelius_-_Magellan%27s_ship_Victoria.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Bernard_van_Orley_%281487-1541%29_Karel_V_-_Koninklijk_klooster_van_Brou_%28cropped%29.jpg/500px-Bernard_van_Orley_%281487-1541%29_Karel_V_-_Koninklijk_klooster_van_Brou_%28cropped%29.jpg",
     "imageAlt": "Magellan expedition",
     "imageCredit": "Wikimedia Commons · Magellan expedition"
   },
   "mod-05": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Shaanxi_1556_earthquake_map_of_provinces.png/500px-Shaanxi_1556_earthquake_map_of_provinces.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Xi%27anwildgoosepagoda2.JPG/500px-Xi%27anwildgoosepagoda2.JPG",
     "imageAlt": "1556 Shaanxi earthquake",
     "imageCredit": "Wikimedia Commons · 1556 Shaanxi earthquake"
   },
@@ -433,7 +433,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Beard tax"
   },
   "mod-17": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Cascadia_subduction_zone_USGS.png/330px-Cascadia_subduction_zone_USGS.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Ghost_forest_in_Nags_Head_Woods%2C_North_Carolina_-_KG_%2851%29_%2837946258775%29.jpg/960px-Ghost_forest_in_Nags_Head_Woods%2C_North_Carolina_-_KG_%2851%29_%2837946258775%29.jpg",
     "imageAlt": "1700 Cascadia earthquake",
     "imageCredit": "Wikimedia Commons · 1700 Cascadia earthquake"
   },
@@ -473,7 +473,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Peter Durand"
   },
   "mod-25": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/1816_summer.png/960px-1816_summer.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Mount_Tambora_Volcano%2C_Sumbawa_Island%2C_Indonesia.jpg/960px-Mount_Tambora_Volcano%2C_Sumbawa_Island%2C_Indonesia.jpg",
     "imageAlt": "Year Without a Summer",
     "imageCredit": "Wikimedia Commons · Year Without a Summer"
   },
@@ -568,7 +568,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Discovery of the tomb of Tutankhamun"
   },
   "con-04": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Penicillin-G_3D.png/500px-Penicillin-G_3D.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Synthetic_Production_of_Penicillin_TR1468.jpg/960px-Synthetic_Production_of_Penicillin_TR1468.jpg",
     "imageAlt": "Penicillin",
     "imageCredit": "Wikimedia Commons · Penicillin"
   },
@@ -613,7 +613,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Transistor"
   },
   "con-13": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/DNA_Structure%2BKey%2BLabelled.pn_NoBB.png/960px-DNA_Structure%2BKey%2BLabelled.pn_NoBB.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/b2/Photo_51_x-ray_diffraction_image.jpg/960px-Photo_51_x-ray_diffraction_image.jpg",
     "imageAlt": "DNA",
     "imageCredit": "Wikimedia Commons · DNA"
   },
@@ -643,7 +643,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Berlin Wall"
   },
   "con-19": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Shinkansen_map_202405_en.png/960px-Shinkansen_map_202405_en.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Shinkansen_Series0_R67_JNRcolor.jpg/960px-Shinkansen_Series0_R67_JNRcolor.jpg",
     "imageAlt": "Shinkansen",
     "imageCredit": "Wikimedia Commons · Shinkansen"
   },
@@ -653,7 +653,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Heart transplantation"
   },
   "con-21": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Arpanet_logical_map%2C_march_1977.png/960px-Arpanet_logical_map%2C_march_1977.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/ARPANET_first_router_2.jpg/960px-ARPANET_first_router_2.jpg",
     "imageAlt": "ARPANET",
     "imageCredit": "Wikimedia Commons · ARPANET"
   },
@@ -693,7 +693,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Wreck of the Titanic"
   },
   "con-29": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Chrome_on_Linux.png/960px-Chrome_on_Linux.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/NeXTcube.jpg/960px-NeXTcube.jpg",
     "imageAlt": "World Wide Web",
     "imageCredit": "Wikimedia Commons · World Wide Web"
   },
@@ -708,7 +708,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Dolly (sheep)"
   },
   "con-32": {
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/Codepage-437_%28cropped%29.png",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Wingdings_sample_%28cropped%29.png",
     "imageAlt": "Emoji",
     "imageCredit": "Wikimedia Commons · Emoji"
   },
@@ -723,7 +723,7 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · iPhone (1st generation)"
   },
   "con-35": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Logo_Svalbard_Global_Seed_Vault.png/500px-Logo_Svalbard_Global_Seed_Vault.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Svalbard_Global_Seed_Vault_February_2025.jpg/500px-Svalbard_Global_Seed_Vault_February_2025.jpg",
     "imageAlt": "Svalbard Global Seed Vault",
     "imageCredit": "Wikimedia Commons · Svalbard Global Seed Vault"
   },

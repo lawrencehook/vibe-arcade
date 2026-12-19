@@ -8,23 +8,80 @@ const OUT_FILE = path.join(__dirname, "..", "server", "data", "era-media.js");
 
 const UA = "VibeArcadeEraGame/1.0 (https://github.com/lawrencehook/vibe-arcade)";
 
-function isGoodImage(url, w, h, evYear) {
-  if (!url || typeof url !== "string") return false;
-  const lower = url.toLowerCase();
-  if (lower.endsWith(".svg") || lower.includes(".svg.png")) return false;
-  if (lower.includes("flag_of_") || lower.includes("coat_of_arms") || lower.includes("locator_map") || lower.includes("location_map") || lower.includes("_map.") || lower.includes("commons-logo") || lower.includes("ambox") || lower.includes("icon")) {
-    return false;
-  }
-  if (w && h && (w < 240 || h < 180)) return false;
-  // Avoid ultra-skinny banners or tall strips
-  if (w && h && (w / h > 3.2 || h / w > 2.6)) return false;
-  return true;
-}
-
 const FALLBACK_SLUGS = {
   "mod-08": "Timbuktu",
   "mod-24": "Steel_and_tin_cans",
+  "anc-09": "Lydian_stater",
+  "anc-10": "Solar_eclipse",
+  "mod-05": "Small_Wild_Goose_Pagoda",
+  "mod-17": "Ghost_forest",
+  "mod-25": "Mount_Tambora",
+  "con-04": "Alexander_Fleming",
+  "con-13": "Photo_51",
+  "con-19": "0_Series_Shinkansen",
+  "con-21": "Interface_Message_Processor",
+  "con-29": "NeXTcube",
+  "con-32": "Shigetaka_Kurita",
+  "con-35": "Svalbard_Global_Seed_Vault",
+  "ico-06": "Panama_Canal_locks",
+  "ico-13": "Me_at_the_zoo",
+  "ico-18": "DNA_sequencing",
 };
+
+const FORCE_MEDIA_LIST_IDS = new Set([
+  "con-35",
+  "ico-06",
+  "ico-13",
+  "ico-18",
+  "anc-09",
+  "anc-10",
+  "mod-05",
+  "mod-17",
+  "mod-25",
+  "con-04",
+  "con-13",
+  "con-19",
+  "con-21",
+  "con-29",
+  "con-32",
+]);
+
+function isGoodImage(url, w, h, evYear) {
+  if (!url || typeof url !== "string") return false;
+  const lower = url.toLowerCase();
+  if (lower.endsWith(".svg") || lower.includes(".svg.png") || lower.endsWith(".gif")) return false;
+  const banned = [
+    "flag_of_",
+    "coat_of_arms",
+    "locator_map",
+    "location_map",
+    "_map.",
+    "_map_",
+    "-map.",
+    "map_of_",
+    "commons-logo",
+    "logo_",
+    "_logo",
+    "wordmark",
+    "ambox",
+    "icon",
+    "diagram",
+    "chart",
+    "subduction",
+    "codepage",
+    "interface,_showing",
+    "chrome_on_",
+    "labelled",
+    "penicillin-g_3d",
+    "1816_summer",
+    "kingdom_of_lydia",
+    "colombusmap",
+  ];
+  if (banned.some((b) => lower.includes(b))) return false;
+  if (w && h && (w < 240 || h < 180)) return false;
+  if (w && h && (w / h > 3.2 || h / w > 2.6)) return false;
+  return true;
+}
 
 function cleanUrl(u) {
   return String(u || "").split("?")[0];
@@ -63,7 +120,11 @@ async function resolveWorkingImageUrl(thumbSrc, origSrc, origWidth) {
 
 async function pickMediaForEvent(ev) {
   const rawSlug = ev.sourceUrl.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, "");
-  const slugs = FALLBACK_SLUGS[ev.id] ? [rawSlug, FALLBACK_SLUGS[ev.id]] : [rawSlug];
+  const slugs = FALLBACK_SLUGS[ev.id]
+    ? FORCE_MEDIA_LIST_IDS.has(ev.id)
+      ? [FALLBACK_SLUGS[ev.id], rawSlug]
+      : [rawSlug, FALLBACK_SLUGS[ev.id]]
+    : [rawSlug];
 
   for (const slug of slugs) {
     const summary = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
@@ -86,11 +147,17 @@ async function pickMediaForEvent(ev) {
       }
     }
 
-    // Fallback: inspect page media-list for first clean photo/artwork
+    // Fallback: inspect page media-list preferring .jpg/.jpeg real photographs over .png
     const mediaList = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/media-list/${slug}`);
     if (mediaList && Array.isArray(mediaList.items)) {
-      for (const item of mediaList.items) {
-        if (item.type !== "image") continue;
+      const candidates = mediaList.items
+        .filter((it) => it.type === "image")
+        .sort((a, b) => {
+          const aJpg = /\.jpe?g/i.test(a.original?.source || "") ? 0 : 1;
+          const bJpg = /\.jpe?g/i.test(b.original?.source || "") ? 0 : 1;
+          return aJpg - bJpg;
+        });
+      for (const item of candidates) {
         const srcset = item.srcset || [];
         const best = srcset[srcset.length - 1]?.src || item.original?.source;
         if (!best) continue;
