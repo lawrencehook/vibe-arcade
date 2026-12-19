@@ -236,14 +236,19 @@ function createTimelineCanvas(canvas, options) {
   let revealAnimProgress = 1;
   let revealAnimStart = 0;
 
-  // Pointer interaction state
+  // Pointer & multi-touch interaction state
   let hoverAnchor = null;
   let hoverX = null;
-  let dragMode = null; // "pin" | "pan" | null
+  let dragMode = null; // "pin" | "pan" | "pinch" | null
   let dragStartX = 0;
   let dragStartU0 = 0;
   let dragStartU1 = 0;
   let dragMoved = false;
+  let isTouchDraggingPin = false;
+  const activePointers = new Map(); // pointerId -> { x, y }
+  let pinchStartDist = 0;
+  let pinchStartMidU = 0.5;
+  let pinchStartSpan = 1;
 
   let rafId = null;
   let cssW = 800;
@@ -822,7 +827,9 @@ function createTimelineCanvas(canvas, options) {
     const px = yearToX(guessYear);
     if (px >= PAD_X - 4 && px <= W - PAD_X + 4) {
       const pinColor = locked ? "#60a5fa" : "#fbbf24";
-      drawPin(px, axisY, pinColor, locked ? `Locked · ${formatYear(guessYear)}` : formatYear(guessYear), true, -46);
+      // Lift year pill higher while thumb-scrubbing on touchscreens so finger never covers it
+      const offsetY = isTouchDraggingPin ? -74 : -46;
+      drawPin(px, axisY, pinColor, locked ? `Locked · ${formatYear(guessYear)}` : formatYear(guessYear), true, offsetY);
     }
   }
 
@@ -904,23 +911,40 @@ function createTimelineCanvas(canvas, options) {
   }
 
   function onPointerDown(e) {
-    if (e.button !== 0 && e.button !== 1) return;
+    if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
     canvas.setPointerCapture(e.pointerId);
-    const { x } = getLocalPos(e);
+    const pos = getLocalPos(e);
+    activePointers.set(e.pointerId, pos);
+
+    // 2-finger pinch-to-zoom on touchscreens
+    if (activePointers.size === 2) {
+      const [p1, p2] = [...activePointers.values()];
+      dragMode = "pinch";
+      isTouchDraggingPin = false;
+      pinchStartDist = Math.max(20, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      pinchStartSpan = viewU1 - viewU0;
+      pinchStartMidU = xToU((p1.x + p2.x) / 2);
+      return;
+    }
+
+    const { x } = pos;
     dragStartX = x;
     dragStartU0 = viewU0;
     dragStartU1 = viewU1;
     dragMoved = false;
 
     const pinX = yearToX(guessYear);
-    const nearPin = Math.abs(x - pinX) < 30;
+    const hitRadius = e.pointerType === "touch" ? 44 : 30;
+    const nearPin = Math.abs(x - pinX) < hitRadius;
     const isZoomed = viewSpan() < 0.98;
 
     if (e.shiftKey || e.button === 1 || !interactive || locked || (isZoomed && !nearPin)) {
       dragMode = "pan";
+      isTouchDraggingPin = false;
       canvas.style.cursor = "grabbing";
     } else {
       dragMode = "pin";
+      isTouchDraggingPin = e.pointerType === "touch";
       const nextYear = uToYear(xToU(x));
       setGuessYear(nextYear, true);
       if (options.onScrubTick) options.onScrubTick();
@@ -928,8 +952,27 @@ function createTimelineCanvas(canvas, options) {
   }
 
   function onPointerMove(e) {
-    const { x, y } = getLocalPos(e);
-    hoverX = x;
+    const pos = getLocalPos(e);
+    const { x, y } = pos;
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, pos);
+    }
+
+    if (dragMode === "pinch" && activePointers.size >= 2) {
+      const [p1, p2] = [...activePointers.values()];
+      const dist = Math.max(20, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const scale = pinchStartDist / dist;
+      const nextSpan = Math.max(0.016, Math.min(1, pinchStartSpan * scale));
+      const midX = (p1.x + p2.x) / 2;
+      const innerW = Math.max(10, cssW - PAD_X * 2);
+      const frac = (midX - PAD_X) / innerW;
+      const nextU0 = pinchStartMidU - frac * nextSpan;
+      setTargetView(nextU0, nextU0 + nextSpan, true);
+      if (options.onZoomChange) options.onZoomChange(1 / nextSpan);
+      return;
+    }
+
+    hoverX = e.pointerType === "mouse" ? x : null;
 
     if (dragMode === "pin" && interactive && !locked) {
       dragMoved = true;
@@ -943,7 +986,7 @@ function createTimelineCanvas(canvas, options) {
 
     if (dragMode === "pan") {
       const dx = x - dragStartX;
-      if (Math.abs(dx) > 4) dragMoved = true;
+      if (Math.abs(dx) > 5) dragMoved = true;
       const innerW = Math.max(10, cssW - PAD_X * 2);
       const du = -(dx / innerW) * (dragStartU1 - dragStartU0);
       setTargetView(dragStartU0 + du, dragStartU1 + du, true);
@@ -968,15 +1011,24 @@ function createTimelineCanvas(canvas, options) {
   }
 
   function onPointerUp(e) {
+    activePointers.delete(e.pointerId);
+    if (dragMode === "pinch") {
+      if (activePointers.size < 2) {
+        dragMode = null;
+      }
+      return;
+    }
     if (dragMode === "pan" && !dragMoved && interactive && !locked) {
-      // A clean click while zoomed in places the pin there!
+      // A clean tap while zoomed in places the pin there!
       const { x } = getLocalPos(e);
       const nextYear = uToYear(xToU(x));
       setGuessYear(nextYear, true);
       if (options.onScrubTick) options.onScrubTick();
     }
     dragMode = null;
+    isTouchDraggingPin = false;
     canvas.style.cursor = interactive && !locked ? "crosshair" : "grab";
+    requestDraw();
   }
 
   function onPointerLeave() {
@@ -1809,6 +1861,7 @@ export function createClient() {
           <div class="era-prompt-main">
             <div class="era-meta-row">
               <span class="era-round-tag">Event ${roundNum} of ${runData.totalRounds}</span>
+              ${runData.theme ? `<span class="era-mobile-theme">✦ ${escapeHtml(runData.theme)}</span>` : ""}
               ${renderDifficultyBadge(activeRound)}
               <span class="era-cat-pill" style="background:${catStyle.bg};border-color:${catStyle.border};color:${catStyle.text}">
                 ${catStyle.icon} ${escapeHtml(activeRound.category)}
@@ -1855,10 +1908,15 @@ export function createClient() {
         revealHint();
       });
 
+      const isTouch = window.matchMedia?.("(pointer: coarse)")?.matches;
       hintEl.textContent =
         revealedAnchors.length > 0
-          ? `Click or drag to place your pin · ${revealedAnchors.length} revealed anchor${revealedAnchors.length === 1 ? "" : "s"} pinned above · Scroll to zoom`
-          : "Click or drag on the timeline to place your pin · Scroll to zoom in · Use ← / → to fine-tune";
+          ? isTouch
+            ? `Drag pin · ${revealedAnchors.length} anchor${revealedAnchors.length === 1 ? "" : "s"} pinned · Pinch to zoom`
+            : `Click or drag to place your pin · ${revealedAnchors.length} revealed anchor${revealedAnchors.length === 1 ? "" : "s"} pinned above · Scroll to zoom`
+          : isTouch
+            ? "Tap or drag pin · Pinch or +/− to zoom"
+            : "Click or drag on the timeline to place your pin · Scroll to zoom in · Use ← / → to fine-tune";
 
       controlsBar.classList.remove("hidden");
       controlsBar.innerHTML = `
