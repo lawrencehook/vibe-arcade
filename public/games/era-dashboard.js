@@ -104,47 +104,39 @@ function renderScoreSpreadSvg(spreadData, { sortMode, currentPlayerId }) {
 
   const pct = (val) => Math.max(0, Math.min(100, ((val - axisMin) / span) * 100));
 
-  const renderTrackSvg = (player, isQualified) => {
-    const W = 600;
-    const H = 26;
-    const midY = 13;
-    const toX = (v) => 8 + (pct(v) / 100) * (W - 16);
-
+  const renderTrackHtml = (player, isQualified) => {
     const gridLines = ticks
       .map(
         (t) =>
-          `<line x1="${toX(t).toFixed(1)}" y1="0" x2="${toX(t).toFixed(1)}" y2="${H}" stroke="rgba(148,163,184,0.12)" stroke-width="1" />`
+          `<i class="ed-sp-grid" style="left:${pct(t).toFixed(2)}%"></i>`
       )
       .join("");
 
     let boxPart = "";
     if (isQualified) {
-      const wx1 = toX(player.whiskerLow);
-      const wx2 = toX(player.whiskerHigh);
-      const qx1 = toX(player.q1);
-      const qx2 = toX(player.q3);
-      const medX = toX(player.median);
+      const wx1 = pct(player.whiskerLow);
+      const wx2 = pct(player.whiskerHigh);
+      const qx1 = pct(player.q1);
+      const qx2 = pct(player.q3);
+      const medX = pct(player.median);
       boxPart = `
-        <line x1="${wx1.toFixed(1)}" y1="${midY}" x2="${wx2.toFixed(1)}" y2="${midY}" stroke="#2dd4bf" stroke-width="1.4" opacity="0.85" />
-        <line x1="${wx1.toFixed(1)}" y1="${midY - 4}" x2="${wx1.toFixed(1)}" y2="${midY + 4}" stroke="#2dd4bf" stroke-width="1.4" />
-        <line x1="${wx2.toFixed(1)}" y1="${midY - 4}" x2="${wx2.toFixed(1)}" y2="${midY + 4}" stroke="#2dd4bf" stroke-width="1.4" />
-        <rect x="${qx1.toFixed(1)}" y="5" width="${Math.max(4, qx2 - qx1).toFixed(1)}" height="16" rx="3" fill="rgba(45, 212, 191, 0.16)" stroke="#2dd4bf" stroke-width="1.4" />
-        <line x1="${medX.toFixed(1)}" y1="4" x2="${medX.toFixed(1)}" y2="22" stroke="#5eead4" stroke-width="2.6" />
+        <i class="ed-sp-whisker" style="left:${wx1.toFixed(2)}%;width:${Math.max(0.4, wx2 - wx1).toFixed(2)}%"></i>
+        <i class="ed-sp-cap" style="left:${wx1.toFixed(2)}%"></i>
+        <i class="ed-sp-cap" style="left:${wx2.toFixed(2)}%"></i>
+        <i class="ed-sp-box" style="left:${qx1.toFixed(2)}%;width:${Math.max(1.2, qx2 - qx1).toFixed(2)}%"></i>
+        <i class="ed-sp-med" style="left:${medX.toFixed(2)}%"></i>
       `;
     }
 
     const dots = player.points
       .map((pt) => {
-        const cx = toX(pt.score).toFixed(1);
+        const cx = pct(pt.score).toFixed(2);
         const title = `${formatShortDate(pt.dateKey)}: ${pt.score.toLocaleString()}${pt.outlier ? " (unusual day)" : ""}`;
-        if (pt.outlier) {
-          return `<g><title>${escapeHtml(title)}</title><circle cx="${cx}" cy="${midY}" r="4.5" fill="rgba(12,17,24,0.9)" stroke="#fb923c" stroke-width="1.8" /><circle cx="${cx}" cy="${midY}" r="1.8" fill="#cbd5e1" /></g>`;
-        }
-        return `<g><title>${escapeHtml(title)}</title><circle cx="${cx}" cy="${midY}" r="2.6" fill="#cbd5e1" opacity="0.92" /></g>`;
+        return `<span class="ed-sp-dot ${pt.outlier ? "outlier" : ""}" style="left:${cx}%" title="${escapeHtml(title)}"></span>`;
       })
       .join("");
 
-    return `<svg class="ed-spread-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${gridLines}${boxPart}${dots}</svg>`;
+    return `<div class="ed-sp-canvas">${gridLines}${boxPart}${dots}</div>`;
   };
 
   const renderRow = (p, isQualified) => `
@@ -153,7 +145,7 @@ function renderScoreSpreadSvg(spreadData, { sortMode, currentPlayerId }) {
         ${renderAvatar(p.avatarUrl, p.name)}
         <span>${escapeHtml(p.name)}</span>
       </div>
-      <div class="ed-spread-track">${renderTrackSvg(p, isQualified)}</div>
+      <div class="ed-spread-track">${renderTrackHtml(p, isQualified)}</div>
       <div class="ed-spread-days" title="Median ${p.median.toLocaleString()} · Best ${p.best.toLocaleString()}">${p.days}</div>
     </div>
   `;

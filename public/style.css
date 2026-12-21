@@ -2372,7 +2372,7 @@ input[type="text"]:focus {
 
 @media (max-width: 880px) {
   .ed-grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2380,6 +2380,8 @@ input[type="text"]:focus {
   padding: 14px 16px;
   background: linear-gradient(180deg, rgba(21, 29, 42, 0.96), rgba(15, 21, 32, 0.98));
   border-color: rgba(45, 212, 191, 0.16);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ed-stack {
@@ -2888,14 +2890,77 @@ input[type="text"]:focus {
 
 .ed-spread-track {
   height: 26px;
-  display: flex;
-  align-items: center;
+  position: relative;
+  margin: 0 8px;
 }
 
-.ed-spread-svg {
+.ed-sp-canvas {
+  position: relative;
   width: 100%;
   height: 26px;
-  display: block;
+}
+
+.ed-sp-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(148, 163, 184, 0.13);
+}
+
+.ed-sp-whisker {
+  position: absolute;
+  top: 50%;
+  height: 1.5px;
+  background: #2dd4bf;
+  opacity: 0.85;
+  transform: translateY(-50%);
+}
+
+.ed-sp-cap {
+  position: absolute;
+  top: 50%;
+  width: 1.5px;
+  height: 8px;
+  background: #2dd4bf;
+  transform: translate(-50%, -50%);
+}
+
+.ed-sp-box {
+  position: absolute;
+  top: 5px;
+  height: 16px;
+  border-radius: 3px;
+  background: rgba(45, 212, 191, 0.16);
+  border: 1.5px solid #2dd4bf;
+}
+
+.ed-sp-med {
+  position: absolute;
+  top: 4px;
+  height: 18px;
+  width: 2.5px;
+  border-radius: 1px;
+  background: #5eead4;
+  transform: translateX(-50%);
+}
+
+.ed-sp-dot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transform: translate(-50%, -50%);
+  cursor: default;
+}
+
+.ed-sp-dot.outlier {
+  width: 9px;
+  height: 9px;
+  background: #0c1118;
+  border: 2px solid #fb923c;
 }
 
 .ed-spread-days {
@@ -2908,7 +2973,7 @@ input[type="text"]:focus {
 .ed-spread-axis {
   position: relative;
   height: 18px;
-  margin-top: 2px;
+  margin: 2px 8px 0;
 }
 
 .ed-spread-tick {
