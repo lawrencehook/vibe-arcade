@@ -1,7 +1,7 @@
 import { createEraDashboard } from "./games/era-dashboard.js";
 
 const $ = (id) => document.getElementById(id);
-let hubEraDashboard = null;
+let eraHomeDashboard = null;
 
 const state = {
   ws: null,
@@ -12,8 +12,8 @@ const state = {
   games: [],
   rooms: [],
   history: { totals: { matches: 0, humanWins: 0, apexHumanWins: 0 }, leaderboard: [], recentMatches: [] },
-  eraSummary: null, // { dateKey, puzzleNumber, daily, allTime, dailyStats, myToday }
-  hubLbTab: "era", // "era" | "sprawl"
+  eraSummary: null,
+  activePage: "hub", // "hub" | "era-home" | "sprawl-home" | "play"
   room: null,
   standalone: null, // { gameId, mode }
   mountedGameId: null,
@@ -21,6 +21,21 @@ const state = {
 };
 
 const DISCORD_SVG = `<svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>`;
+
+const nameInput = $("player-name");
+const joinCodeInput = $("join-code");
+const connStatus = $("conn-status");
+const toastEl = $("toast");
+
+nameInput.value = localStorage.getItem("hub_player_name") || "";
+function syncNameHighlight() {
+  nameInput.classList.toggle("needs-name", !nameInput.value.trim());
+}
+syncNameHighlight();
+nameInput.addEventListener("input", () => {
+  localStorage.setItem("hub_player_name", nameInput.value);
+  syncNameHighlight();
+});
 
 function getDiscordLoginUrl() {
   const guestPid = getPersistentPlayerId();
@@ -110,21 +125,6 @@ document.addEventListener("click", (e) => {
   }
 });
 
-const nameInput = $("player-name");
-const joinCodeInput = $("join-code");
-const connStatus = $("conn-status");
-const toastEl = $("toast");
-
-nameInput.value = localStorage.getItem("hub_player_name") || "";
-function syncNameHighlight() {
-  nameInput.classList.toggle("needs-name", !nameInput.value.trim());
-}
-syncNameHighlight();
-nameInput.addEventListener("input", () => {
-  localStorage.setItem("hub_player_name", nameInput.value);
-  syncNameHighlight();
-});
-
 async function syncEraProfileName(newName) {
   const cleaned = String(newName || "").trim().slice(0, 20);
   if (!cleaned || !state.playerId) return false;
@@ -145,7 +145,7 @@ async function syncEraProfileName(newName) {
       }
       if (data.eraLeaderboard) {
         state.eraSummary = data.eraLeaderboard;
-        if (!state.room && !state.standalone) renderHub();
+        refreshActiveView();
       }
       return true;
     }
@@ -224,7 +224,6 @@ function connect() {
         if (msg.history) state.history = msg.history;
         if (msg.eraLeaderboard) state.eraSummary = msg.eraLeaderboard;
 
-        // Surface auth error toast cleanly if redirected back with ?auth_error=...
         const urlParams = new URLSearchParams(location.search);
         const authErr = urlParams.get("auth_error");
         if (authErr) {
@@ -233,13 +232,12 @@ function connect() {
               ? "Discord sign-in cancelled."
               : "Sign-in could not be completed. Please try again."
           );
-          urlParams.delete("auth_error");
           const cleanUrl = new URL(location.href);
           cleanUrl.searchParams.delete("auth_error");
           history.replaceState({}, "", cleanUrl);
         }
 
-        // If already playing standalone Era or inside a room, do not reset on WS reconnect
+        // Do not reset active gameplay or page on WebSocket reconnect
         if (state.standalone) {
           if (state.mountedModule?.onEraLeaderboard && msg.eraLeaderboard) {
             state.mountedModule.onEraLeaderboard(msg.eraLeaderboard);
@@ -247,32 +245,47 @@ function connect() {
           break;
         }
         if (state.room) break;
+        if (state.activePage === "era-home") {
+          renderEraHome();
+          break;
+        }
+        if (state.activePage === "sprawl-home") {
+          renderSprawlHome();
+          break;
+        }
 
-        renderHub();
-
-        const params = new URLSearchParams(location.search);
-        const roomParam = params.get("room");
-        const gameParam = params.get("game");
+        // Initial URL routing
+        const roomParam = urlParams.get("room");
+        const gameParam = urlParams.get("game");
+        const modeParam = urlParams.get("mode");
         if (roomParam) {
+          renderHub();
           send({
             type: "join_room",
             code: roomParam,
             playerName: nameInput.value,
           });
         } else if (gameParam === "era") {
-          const modeParam = params.get("mode") === "practice" ? "practice" : "daily";
-          openStandaloneGame("era", modeParam);
+          if (modeParam === "daily" || modeParam === "practice") {
+            openStandaloneGame("era", modeParam);
+          } else {
+            renderEraHome();
+          }
+        } else if (gameParam === "sprawl") {
+          renderSprawlHome();
+        } else {
+          renderHub();
         }
         break;
       }
       case "lobby_rooms":
         state.rooms = msg.rooms || [];
-        if (!state.room && !state.standalone) renderHub();
+        refreshActiveView();
         break;
       case "history_updated":
         if (msg.history) {
           state.history = msg.history;
-          if (!state.room && !state.standalone) renderHistory();
+          if (state.activePage === "sprawl-home") renderSprawlHome();
           if (state.mountedModule?.onHistory) {
             state.mountedModule.onHistory(state.history);
           }
@@ -281,9 +294,8 @@ function connect() {
       case "era_leaderboard_updated":
         if (msg.eraLeaderboard) {
           state.eraSummary = msg.eraLeaderboard;
-          if (!state.room && !state.standalone) {
-            renderHub();
-          }
+          if (state.activePage === "era-home") renderEraHome();
+          else if (state.activePage === "hub") renderHub();
           if (state.mountedModule?.onEraLeaderboard) {
             state.mountedModule.onEraLeaderboard(msg.eraLeaderboard);
           }
@@ -294,14 +306,21 @@ function connect() {
         state.room = msg.room;
         await renderRoom();
         break;
-      case "left_room":
+      case "left_room": {
+        const prevGameId = state.room?.gameId;
         unmountGame();
         state.room = null;
         state.standalone = null;
         state.rooms = msg.rooms || [];
-        updateUrlState(null, null);
-        renderHub();
+        if (prevGameId === "sprawl") {
+          renderSprawlHome();
+        } else if (prevGameId === "era") {
+          renderEraHome();
+        } else {
+          renderHub();
+        }
         break;
+      }
       case "game_event":
         if (state.mountedModule?.onEvent) {
           state.mountedModule.onEvent(msg.event);
@@ -314,17 +333,24 @@ function connect() {
   });
 }
 
-function updateUrlState(roomCode, standaloneGameId, standaloneMode = null) {
+function refreshActiveView() {
+  if (state.room || state.standalone) return;
+  if (state.activePage === "era-home") renderEraHome();
+  else if (state.activePage === "sprawl-home") renderSprawlHome();
+  else renderHub();
+}
+
+function updateUrlState(roomCode, gameId, mode = null) {
   const url = new URL(location.href);
   if (roomCode) {
     url.searchParams.set("room", roomCode);
     url.searchParams.delete("game");
     url.searchParams.delete("mode");
-  } else if (standaloneGameId) {
+  } else if (gameId) {
     url.searchParams.delete("room");
-    url.searchParams.set("game", standaloneGameId);
-    if (standaloneMode && standaloneMode !== "daily") {
-      url.searchParams.set("mode", standaloneMode);
+    url.searchParams.set("game", gameId);
+    if (mode) {
+      url.searchParams.set("mode", mode);
     } else {
       url.searchParams.delete("mode");
     }
@@ -334,44 +360,23 @@ function updateUrlState(roomCode, standaloneGameId, standaloneMode = null) {
     url.searchParams.delete("mode");
   }
   history.replaceState({}, "", url);
+  renderAuthSlot();
 }
 
-async function openStandaloneGame(gameId, mode = "daily") {
-  unmountGame();
-  state.room = null;
-  state.standalone = { gameId, mode };
-
+function hideAllViews() {
   $("hub-view").classList.add("hidden");
-  $("room-view").classList.remove("hidden");
-  $("leave-room-btn").classList.remove("hidden");
-  $("room-crumb").classList.remove("hidden");
-  $("brand-block").classList.add("hidden");
-  $("copy-link-btn").classList.add("hidden");
-  $("players-bar").classList.add("hidden");
-  $("start-game-btn").classList.add("hidden");
-  $("back-lobby-btn").classList.add("hidden");
+  $("era-home-view").classList.add("hidden");
+  $("sprawl-home-view").classList.add("hidden");
+  $("room-view").classList.add("hidden");
+}
 
-  const meta = state.games.find((g) => g.id === gameId);
-  $("room-game-name").textContent = meta?.name || "Era";
-  updateUrlState(null, gameId, mode);
-
-  const stage = $("game-stage");
-  stage.innerHTML = "";
-  const mod = await import(`./games/${gameId}.js`);
-  state.mountedGameId = gameId;
-  state.mountedModule = mod.createClient();
-  state.mountedModule.mount(stage, {
-    playerId: state.playerId,
-    topbarCenter: $("topbar-center"),
-    standaloneMode: mode,
-    showToast,
-    setPlayerName: syncEraProfileName,
-    getUser: () => state.user,
-    getAuthProviders: () => state.authProviders,
-    getDiscordLoginUrl,
-    sendAction: (action) => send({ type: "game_action", action }),
-    getHistory: () => state.history,
-  });
+function unmountGame() {
+  if (state.mountedModule?.unmount) {
+    state.mountedModule.unmount();
+  }
+  state.mountedModule = null;
+  state.mountedGameId = null;
+  $("topbar-center").innerHTML = "";
 }
 
 async function refreshEraLeaderboard() {
@@ -385,99 +390,279 @@ async function refreshEraLeaderboard() {
   }
 }
 
+// ================= 1. CLEAN MAIN HUB =================
 function renderHub() {
+  unmountGame();
+  state.activePage = "hub";
+  state.room = null;
+  state.standalone = null;
+
+  hideAllViews();
   $("hub-view").classList.remove("hidden");
-  $("room-view").classList.add("hidden");
   $("leave-room-btn").classList.add("hidden");
   $("room-crumb").classList.add("hidden");
   $("brand-block").classList.remove("hidden");
-  $("copy-link-btn").classList.remove("hidden");
-  $("players-bar").classList.remove("hidden");
   $("start-game-btn").classList.add("hidden");
   $("back-lobby-btn").classList.add("hidden");
   $("topbar-center").innerHTML = "";
+  updateUrlState(null, null);
 
   const grid = $("games-grid");
   grid.innerHTML = "";
   if (state.games.length === 0) {
     grid.innerHTML = `<div class="panel muted">No games registered yet.</div>`;
-  } else {
-    for (const g of state.games) {
-      const liveMain = state.rooms.find(
-        (r) => r.code === "MAIN" && r.gameId === g.id
-      );
-      const card = document.createElement("div");
-      card.className = "game-card";
-
-      if (g.supportsDaily) {
-        const era = state.eraSummary;
-        const myToday = era?.daily?.find((r) => r.playerId === state.playerId);
-        const pNum = era?.puzzleNumber || 1;
-        const themeTxt = era?.theme ? ` · ${escapeHtml(era.theme)}` : "";
-        const finishedCount = era?.dailyStats?.playersFinished || 0;
-        const badgeHtml = myToday
-          ? `<span class="daily-badge-pill done">✓ Daily #${pNum}: ${myToday.totalScore.toLocaleString()}</span>`
-          : `<span class="daily-badge-pill">Daily #${pNum}${themeTxt}${finishedCount > 0 ? ` · ${finishedCount} played` : ""}</span>`;
-
-        card.innerHTML = `
-          <div class="game-card-head">
-            <h3>${escapeHtml(g.name)}</h3>
-            ${badgeHtml}
-          </div>
-          <p>${escapeHtml(g.tagline)}</p>
-          <div class="game-meta">
-            <span>Solo Daily · 1–${g.maxPlayers} Versus</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-              <button class="btn era-gold-btn sm play-daily-btn">${myToday ? "View Daily" : "Play Daily"}</button>
-              <button class="btn secondary sm play-practice-btn">Practice</button>
-              <button class="btn ghost sm create-btn">Live Room</button>
-            </div>
-          </div>
-        `;
-        card.querySelector(".play-daily-btn").addEventListener("click", () => {
-          openStandaloneGame(g.id, "daily");
-        });
-        card.querySelector(".play-practice-btn").addEventListener("click", () => {
-          openStandaloneGame(g.id, "practice");
-        });
-        card.querySelector(".create-btn").addEventListener("click", () => {
-          send({
-            type: "create_room",
-            gameId: g.id,
-            playerName: nameInput.value,
-          });
-        });
-      } else {
-        card.innerHTML = `
-          <h3>${escapeHtml(g.name)}</h3>
-          <p>${escapeHtml(g.tagline)}</p>
-          <div class="game-meta">
-            <span>${g.minPlayers}–${g.maxPlayers} players</span>
-            <div style="display:flex;gap:8px">
-              ${liveMain ? `<button class="btn primary sm join-main-btn">Play Live City (${liveMain.playerCount})</button>` : ""}
-              <button class="btn ${liveMain ? "secondary" : "primary"} sm create-btn">New Room</button>
-            </div>
-          </div>
-        `;
-        if (liveMain) {
-          card.querySelector(".join-main-btn").addEventListener("click", () => {
-            send({ type: "join_room", code: "MAIN", playerName: nameInput.value });
-          });
-        }
-        card.querySelector(".create-btn").addEventListener("click", () => {
-          send({
-            type: "create_room",
-            gameId: g.id,
-            playerName: nameInput.value,
-          });
-        });
-      }
-      grid.appendChild(card);
-    }
+    return;
   }
 
-  renderRooms();
-  renderHistory();
+  for (const g of state.games) {
+    const card = document.createElement("div");
+    card.className = "game-card hub-game-card";
+
+    if (g.id === "era") {
+      const era = state.eraSummary;
+      const myToday = era?.daily?.find((r) => r.playerId === state.playerId);
+      const pNum = era?.puzzleNumber || 1;
+      const themeTxt = era?.theme ? ` · ${escapeHtml(era.theme)}` : "";
+      const badgeHtml = myToday
+        ? `<span class="daily-badge-pill done">✓ Daily #${pNum}: ${myToday.totalScore.toLocaleString()}</span>`
+        : `<span class="daily-badge-pill">Daily #${pNum}${themeTxt}</span>`;
+
+      card.innerHTML = `
+        <div class="game-card-head">
+          <h3>${escapeHtml(g.name)}</h3>
+          ${badgeHtml}
+        </div>
+        <p>${escapeHtml(g.tagline)}</p>
+        <div class="game-meta">
+          <span>Daily Timeline · Group Stats · 1–${g.maxPlayers} Versus</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn era-gold-btn sm open-era-btn">Open Era →</button>
+          </div>
+        </div>
+      `;
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        renderEraHome();
+      });
+      card.querySelector(".open-era-btn").addEventListener("click", () => {
+        renderEraHome();
+      });
+    } else if (g.id === "sprawl") {
+      const sprawlRooms = state.rooms.filter((r) => r.gameId === "sprawl");
+      const online = sprawlRooms.reduce((s, r) => s + (r.playerCount || 0), 0);
+      const badgeHtml = `<span class="sprawl-badge-pill">${online > 0 ? `${online} online` : "Live City Ready"}</span>`;
+
+      card.innerHTML = `
+        <div class="game-card-head">
+          <h3>${escapeHtml(g.name)}</h3>
+          ${badgeHtml}
+        </div>
+        <p>${escapeHtml(g.tagline)}</p>
+        <div class="game-meta">
+          <span>${g.minPlayers}–${g.maxPlayers} players · Live Grid · Apex AI</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn primary sm open-sprawl-btn">Open Sprawl →</button>
+          </div>
+        </div>
+      `;
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        renderSprawlHome();
+      });
+      card.querySelector(".open-sprawl-btn").addEventListener("click", () => {
+        renderSprawlHome();
+      });
+    } else {
+      card.innerHTML = `
+        <h3>${escapeHtml(g.name)}</h3>
+        <p>${escapeHtml(g.tagline)}</p>
+        <div class="game-meta">
+          <span>${g.minPlayers}–${g.maxPlayers} players</span>
+          <button class="btn primary sm create-btn">New Room</button>
+        </div>
+      `;
+      card.querySelector(".create-btn").addEventListener("click", () => {
+        send({ type: "create_room", gameId: g.id, playerName: nameInput.value });
+      });
+    }
+
+    grid.appendChild(card);
+  }
+}
+
+// ================= 2. DEDICATED ERA HOME PAGE =================
+function renderEraHome() {
+  unmountGame();
+  state.activePage = "era-home";
+  state.room = null;
+  state.standalone = null;
+
+  hideAllViews();
+  $("era-home-view").classList.remove("hidden");
+  $("leave-room-btn").classList.remove("hidden");
+  $("leave-room-btn").textContent = "← Hub";
+  $("room-crumb").classList.remove("hidden");
+  $("brand-block").classList.add("hidden");
+  $("room-game-name").textContent = "Era";
+  $("copy-link-btn").classList.add("hidden");
+  $("players-bar").classList.add("hidden");
+  $("start-game-btn").classList.add("hidden");
+  $("back-lobby-btn").classList.add("hidden");
+  $("topbar-center").innerHTML = "";
+  updateUrlState(null, "era");
+
+  const era = state.eraSummary || {
+    puzzleNumber: 1,
+    dateKey: "",
+    theme: "",
+    daily: [],
+    dailyStats: { playersFinished: 0, avgScore: 0 },
+    catalogSize: 150,
+  };
+  const myToday = era.daily?.find((r) => r.playerId === state.playerId);
+  const pNum = era.puzzleNumber || 1;
+  const finishedCount = era.dailyStats?.playersFinished || 0;
+
+  const hero = $("era-home-hero");
+  hero.innerHTML = `
+    <div class="gp-hero-left">
+      <div class="gp-hero-eyebrow">
+        <span class="daily-badge-pill ${myToday ? "done" : ""}">${
+          myToday
+            ? `✓ Completed Daily #${pNum}: ${myToday.totalScore.toLocaleString()} / 5,000`
+            : `Daily #${pNum}${era.dateKey ? ` · ${era.dateKey}` : ""}`
+        }</span>
+        ${era.theme ? `<span class="era-theme-pill" style="display:inline-flex">✦ ${escapeHtml(era.theme)}</span>` : ""}
+      </div>
+      <h1>Era</h1>
+      <p class="muted">Pin 5 themed moments from human history on a zoomable timeline — scaling from iconic to deep cut. ${
+        finishedCount > 0
+          ? `${finishedCount} played today · group avg ${era.dailyStats.avgScore.toLocaleString()}.`
+          : `${era.catalogSize || 150} sourced historical events.`
+      }</p>
+    </div>
+    <div class="gp-hero-actions">
+      <button class="btn era-gold-btn" id="era-home-play-daily">${myToday ? "View Today's Run" : `Play Daily #${pNum}`}</button>
+      <button class="btn secondary" id="era-home-play-practice">Practice</button>
+      <button class="btn ghost" id="era-home-live-room">Live Versus Room</button>
+    </div>
+  `;
+
+  hero.querySelector("#era-home-play-daily").addEventListener("click", () => {
+    openStandaloneGame("era", "daily");
+  });
+  hero.querySelector("#era-home-play-practice").addEventListener("click", () => {
+    openStandaloneGame("era", "practice");
+  });
+  hero.querySelector("#era-home-live-room").addEventListener("click", () => {
+    send({ type: "create_room", gameId: "era", playerName: nameInput.value });
+  });
+
+  // Any open Era Versus rooms
+  const eraRooms = state.rooms.filter((r) => r.gameId === "era");
+  const openRoomsEl = $("era-open-rooms");
+  if (eraRooms.length > 0) {
+    openRoomsEl.classList.remove("hidden");
+    openRoomsEl.innerHTML = `
+      <div class="section-header" style="margin-top:0">
+        <h2>Open Era Versus Rooms</h2>
+        <span class="muted">${eraRooms.length} active</span>
+      </div>
+      <div class="rooms-list"></div>
+    `;
+    const list = openRoomsEl.querySelector(".rooms-list");
+    for (const r of eraRooms) list.appendChild(createRoomRow(r));
+  } else {
+    openRoomsEl.classList.add("hidden");
+    openRoomsEl.innerHTML = "";
+  }
+
+  // Full MapTap-style Era Group Dashboard
+  const dashEl = $("era-home-dashboard");
+  if (!eraHomeDashboard) {
+    eraHomeDashboard = createEraDashboard(dashEl, {
+      getPlayerId: () => state.playerId,
+    });
+    eraHomeDashboard.load();
+  } else {
+    eraHomeDashboard.refresh();
+  }
+}
+
+// ================= 3. DEDICATED SPRAWL HOME PAGE =================
+function renderSprawlHome() {
+  unmountGame();
+  state.activePage = "sprawl-home";
+  state.room = null;
+  state.standalone = null;
+
+  hideAllViews();
+  $("sprawl-home-view").classList.remove("hidden");
+  $("leave-room-btn").classList.remove("hidden");
+  $("leave-room-btn").textContent = "← Hub";
+  $("room-crumb").classList.remove("hidden");
+  $("brand-block").classList.add("hidden");
+  $("room-game-name").textContent = "Sprawl";
+  $("copy-link-btn").classList.add("hidden");
+  $("players-bar").classList.add("hidden");
+  $("start-game-btn").classList.add("hidden");
+  $("back-lobby-btn").classList.add("hidden");
+  $("topbar-center").innerHTML = "";
+  updateUrlState(null, "sprawl");
+
+  const liveMain = state.rooms.find((r) => r.code === "MAIN" && r.gameId === "sprawl");
+  const hero = $("sprawl-home-hero");
+  hero.innerHTML = `
+    <div class="gp-hero-left">
+      <div class="gp-hero-eyebrow">
+        <span class="sprawl-badge-pill">${liveMain ? `MAIN City · ${liveMain.playerCount}/${liveMain.maxPlayers} online` : "Live Multiplayer Grid"}</span>
+      </div>
+      <h1>Sprawl</h1>
+      <p class="muted">3 min or first to 200 👑. Expand from your Hall, fuse Citadels, bridge rivers, trade with neighbors, or test yourself against evolved Apex AI.</p>
+    </div>
+    <div class="gp-hero-actions">
+      ${liveMain ? `<button class="btn primary" id="sprawl-join-main">Play Live City (${liveMain.playerCount})</button>` : ""}
+      <button class="btn secondary" id="sprawl-new-room">New Private Room</button>
+    </div>
+  `;
+
+  hero.querySelector("#sprawl-join-main")?.addEventListener("click", () => {
+    send({ type: "join_room", code: "MAIN", playerName: nameInput.value });
+  });
+  hero.querySelector("#sprawl-new-room").addEventListener("click", () => {
+    send({ type: "create_room", gameId: "sprawl", playerName: nameInput.value });
+  });
+
+  // Open Sprawl rooms
+  const sprawlRooms = state.rooms.filter((r) => r.gameId === "sprawl");
+  $("sprawl-rooms-count").textContent = `${sprawlRooms.length} active`;
+  const list = $("sprawl-rooms-list");
+  list.innerHTML = "";
+  if (sprawlRooms.length === 0) {
+    list.innerHTML = `<div class="panel muted">No open Sprawl rooms right now.</div>`;
+  } else {
+    for (const r of sprawlRooms) list.appendChild(createRoomRow(r));
+  }
+
+  renderSprawlHistory();
+}
+
+function createRoomRow(r) {
+  const row = document.createElement("div");
+  row.className = "room-row";
+  const canJoin = r.playerCount < r.maxPlayers && (r.status !== "playing" || r.dropIn);
+  row.innerHTML = `
+    <div>
+      <span class="code-badge">${escapeHtml(r.code)}</span>
+      <strong style="margin-left:10px">${escapeHtml(r.gameName)}</strong>
+      <span class="muted" style="margin-left:8px">${r.playerCount}/${r.maxPlayers} online • ${escapeHtml(r.status)}</span>
+    </div>
+    <button class="btn secondary sm" ${canJoin ? "" : "disabled"}>Join</button>
+  `;
+  row.querySelector("button").addEventListener("click", () => {
+    send({ type: "join_room", code: r.code, playerName: nameInput.value });
+  });
+  return row;
 }
 
 function formatDuration(sec) {
@@ -498,59 +683,25 @@ function formatAgo(iso) {
   return `${Math.floor(h / 24)}d ago`;
 }
 
-function renderHistory() {
-  const eraDashEl = $("hub-era-dashboard");
-  const sprawlGridEl = $("hub-sprawl-history");
-  const lbEl = $("hub-leaderboard");
-  const recEl = $("hub-recent-matches");
-  const totEl = $("history-totals");
-  const leftTitle = $("hub-lb-left-title");
-  const rightTitle = $("hub-lb-right-title");
+function renderSprawlHistory() {
+  const lbEl = $("sprawl-leaderboard");
+  const recEl = $("sprawl-recent-matches");
+  const totEl = $("sprawl-history-totals");
   if (!lbEl || !recEl) return;
-
-  document.querySelectorAll("#hub-lb-tabs .hub-lb-tab").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.lb === state.hubLbTab);
-  });
-
-  if (state.hubLbTab === "era") {
-    if (eraDashEl) eraDashEl.classList.remove("hidden");
-    if (sprawlGridEl) sprawlGridEl.classList.add("hidden");
-    const era = state.eraSummary || { puzzleNumber: 1, dateKey: "", theme: "", daily: [], allTime: [], dailyStats: { playersFinished: 0, avgScore: 0 } };
-    if (totEl) {
-      const n = era.dailyStats?.playersFinished || 0;
-      totEl.textContent = n === 0
-        ? `${era.catalogSize || 150} historical events · Be first today`
-        : `${n} finished today · Avg ${era.dailyStats.avgScore.toLocaleString()} / 5,000`;
-    }
-    if (eraDashEl) {
-      if (!hubEraDashboard) {
-        hubEraDashboard = createEraDashboard(eraDashEl, {
-          getPlayerId: () => state.playerId,
-        });
-        hubEraDashboard.load();
-      } else {
-        hubEraDashboard.refresh();
-      }
-    }
-    return;
-  }
-
-  // Sprawl tab
-  if (eraDashEl) eraDashEl.classList.add("hidden");
-  if (sprawlGridEl) sprawlGridEl.classList.remove("hidden");
-  if (leftTitle) leftTitle.textContent = "Sprawl All-Time Leaderboard";
-  if (rightTitle) rightTitle.textContent = "Recent Sprawl Matches";
 
   const h = state.history || { totals: { matches: 0 }, leaderboard: [], recentMatches: [] };
   const matchesCount = h.totals?.matches || 0;
   if (totEl) {
     const hw = h.totals?.humanWins || 0;
-    totEl.textContent = matchesCount === 0 ? "No matches yet" : `${matchesCount} match${matchesCount === 1 ? "" : "es"} · ${hw} human win${hw === 1 ? "" : "s"}`;
+    totEl.textContent =
+      matchesCount === 0
+        ? "No matches yet"
+        : `${matchesCount} match${matchesCount === 1 ? "" : "es"} · ${hw} human win${hw === 1 ? "" : "s"}`;
   }
 
   const rows = (h.leaderboard || []).filter((p) => !p.isBot);
   if (rows.length === 0) {
-    lbEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Finish a match to appear on the leaderboard.</div>`;
+    lbEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Finish a Sprawl match to appear on the leaderboard.</div>`;
   } else {
     lbEl.innerHTML = `
       <table class="hist-tbl">
@@ -566,8 +717,8 @@ function renderHistory() {
                   <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
                   <td>
                     <div class="hist-player">
-                      <span class="player-swatch" style="background:${p.color || "#60a5fa"}"></span>
-                      <span>${escapeHtml(p.name)}${p.isBot ? " 🤖" : ""}${p.apexWins ? ` <span title="${p.apexWins} Apex win(s)" style="color:#fbbf24;font-size:0.72rem">⚡${p.apexWins}</span>` : ""}</span>
+                      ${p.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(p.avatarUrl)}" alt="" />` : `<span class="player-swatch" style="background:${p.color || "#60a5fa"}"></span>`}
+                      <span>${escapeHtml(p.name)}${p.apexWins ? ` <span title="${p.apexWins} Apex win(s)" style="color:#fbbf24;font-size:0.72rem">⚡${p.apexWins}</span>` : ""}</span>
                     </div>
                   </td>
                   <td class="hist-num hi">${p.wins}–${Math.max(0, p.games - p.wins)}</td>
@@ -621,52 +772,56 @@ function renderHistory() {
   }
 }
 
-function renderRooms() {
-  const list = $("rooms-list");
-  $("rooms-count").textContent = `${state.rooms.length} active`;
-  list.innerHTML = "";
+// ================= 4. ACTIVE GAMEPLAY (STANDALONE ERA OR LIVE ROOM) =================
+async function openStandaloneGame(gameId, mode = "daily") {
+  unmountGame();
+  state.activePage = "play";
+  state.room = null;
+  state.standalone = { gameId, mode };
 
-  if (state.rooms.length === 0) {
-    list.innerHTML = `<div class="panel muted">No open rooms right now.</div>`;
-    return;
-  }
+  hideAllViews();
+  $("room-view").classList.remove("hidden");
+  $("leave-room-btn").classList.remove("hidden");
+  $("leave-room-btn").textContent = gameId === "era" ? "← Era" : "← Hub";
+  $("room-crumb").classList.remove("hidden");
+  $("brand-block").classList.add("hidden");
+  $("copy-link-btn").classList.add("hidden");
+  $("players-bar").classList.add("hidden");
+  $("start-game-btn").classList.add("hidden");
+  $("back-lobby-btn").classList.add("hidden");
 
-  for (const r of state.rooms) {
-    const row = document.createElement("div");
-    row.className = "room-row";
-    const canJoin =
-      r.playerCount < r.maxPlayers && (r.status !== "playing" || r.dropIn);
-    row.innerHTML = `
-      <div>
-        <span class="code-badge">${escapeHtml(r.code)}</span>
-        <strong style="margin-left:10px">${escapeHtml(r.gameName)}</strong>
-        <span class="muted" style="margin-left:8px">${r.playerCount}/${r.maxPlayers} online • ${escapeHtml(r.status)}</span>
-      </div>
-      <button class="btn secondary sm" ${canJoin ? "" : "disabled"}>Join</button>
-    `;
-    row.querySelector("button").addEventListener("click", () => {
-      send({ type: "join_room", code: r.code, playerName: nameInput.value });
-    });
-    list.appendChild(row);
-  }
-}
+  const meta = state.games.find((g) => g.id === gameId);
+  $("room-game-name").textContent = meta?.name || "Era";
+  updateUrlState(null, gameId, mode);
 
-function unmountGame() {
-  if (state.mountedModule?.unmount) {
-    state.mountedModule.unmount();
-  }
-  state.mountedModule = null;
-  state.mountedGameId = null;
-  $("topbar-center").innerHTML = "";
+  const stage = $("game-stage");
+  stage.innerHTML = "";
+  const mod = await import(`./games/${gameId}.js`);
+  state.mountedGameId = gameId;
+  state.mountedModule = mod.createClient();
+  state.mountedModule.mount(stage, {
+    playerId: state.playerId,
+    topbarCenter: $("topbar-center"),
+    standaloneMode: mode,
+    showToast,
+    setPlayerName: syncEraProfileName,
+    getUser: () => state.user,
+    getAuthProviders: () => state.authProviders,
+    getDiscordLoginUrl,
+    sendAction: (action) => send({ type: "game_action", action }),
+    getHistory: () => state.history,
+  });
 }
 
 async function renderRoom() {
   const room = state.room;
   if (!room) return;
+  state.activePage = "play";
 
-  $("hub-view").classList.add("hidden");
+  hideAllViews();
   $("room-view").classList.remove("hidden");
   $("leave-room-btn").classList.remove("hidden");
+  $("leave-room-btn").textContent = room.gameId === "sprawl" ? "← Sprawl" : room.gameId === "era" ? "← Era" : "← Hub";
   $("room-crumb").classList.remove("hidden");
   $("brand-block").classList.add("hidden");
   $("copy-link-btn").classList.remove("hidden");
@@ -680,15 +835,9 @@ async function renderRoom() {
   const startBtn = $("start-game-btn");
   const backBtn = $("back-lobby-btn");
 
-  startBtn.classList.toggle(
-    "hidden",
-    !(isHost && !room.persistent && room.status !== "playing")
-  );
+  startBtn.classList.toggle("hidden", !(isHost && !room.persistent && room.status !== "playing"));
   startBtn.textContent = room.status === "finished" ? "Play Again" : "Start Game";
-  backBtn.classList.toggle(
-    "hidden",
-    !(isHost && !room.persistent && room.status !== "lobby")
-  );
+  backBtn.classList.toggle("hidden", !(isHost && !room.persistent && room.status !== "lobby"));
 
   const playersBar = $("players-bar");
   playersBar.innerHTML = "";
@@ -736,6 +885,7 @@ async function renderRoom() {
   state.mountedModule.onState(room);
 }
 
+// ================= TOPBAR & GLOBAL EVENTS =================
 $("join-code-btn").addEventListener("click", () => {
   const code = joinCodeInput.value.trim().toUpperCase();
   if (!code) return showToast("Enter a 4-character room code.");
@@ -759,21 +909,23 @@ $("start-game-btn").addEventListener("click", () => send({ type: "start_game" })
 $("back-lobby-btn").addEventListener("click", () => send({ type: "return_to_lobby" }));
 $("leave-room-btn").addEventListener("click", async () => {
   if (state.standalone) {
+    const prevGame = state.standalone.gameId;
     unmountGame();
     state.standalone = null;
-    updateUrlState(null, null);
     await refreshEraLeaderboard();
-    renderHub();
+    if (prevGame === "era") {
+      renderEraHome();
+    } else {
+      renderHub();
+    }
     return;
   }
-  send({ type: "leave_room" });
-});
-
-document.querySelectorAll("#hub-lb-tabs .hub-lb-tab").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.hubLbTab = btn.dataset.lb;
-    renderHistory();
-  });
+  if (state.room) {
+    send({ type: "leave_room" });
+    return;
+  }
+  // From Era Home or Sprawl Home -> back to clean Hub
+  renderHub();
 });
 
 function escapeHtml(str) {

@@ -3044,3 +3044,97 @@ input[type="text"]:focus {
   border: 1.5px solid #fb923c;
   background: transparent;
 }
+
+/* ================= DEDICATED GAME HOME PAGES & CLEAN HUB CARDS ================= */
+.hub-game-card {
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.12s ease, background 0.16s ease;
+}
+
+.hub-game-card:hover {
+  border-color: rgba(96, 165, 250, 0.55);
+  background: rgba(24, 33, 47, 0.96);
+  transform: translateY(-1px);
+}
+
+.sprawl-badge-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  color: #93c5fd;
+  white-space: nowrap;
+}
+
+.game-page-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(23, 32, 46, 0.96), rgba(15, 21, 32, 0.98));
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.game-page-hero.era-hero {
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+.game-page-hero.sprawl-hero {
+  border-color: rgba(96, 165, 250, 0.32);
+}
+
+.gp-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.gp-hero-left h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+
+.gp-hero-left p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.gp-hero-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .game-page-hero {
+    padding: 15px 14px;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .gp-hero-actions {
+    width: 100%;
+  }
+
+  .gp-hero-actions .btn {
+    flex: 1;
+    text-align: center;
+  }
+}

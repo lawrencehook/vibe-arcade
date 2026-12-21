@@ -9,14 +9,14 @@
   <body>
     <header class="topbar" id="topbar">
       <div class="topbar-left">
-        <button id="leave-room-btn" class="btn-icon hidden" title="Back to Hub">← Hub</button>
+        <button id="leave-room-btn" class="btn-icon hidden" title="Back">← Hub</button>
         <div class="brand" id="brand-block">
           <span class="brand-dot"></span>
           <span class="brand-title">Vibe Arcade</span>
         </div>
         <div id="room-crumb" class="room-crumb hidden">
           <span class="crumb-sep">/</span>
-          <strong id="room-game-name">Sprawl</strong>
+          <strong id="room-game-name">Era</strong>
           <button id="copy-link-btn" class="code-badge clickable" title="Click to copy invite link">
             <span id="room-code">MAIN</span>
             <span class="copy-hint">Copy Link</span>
@@ -37,11 +37,12 @@
 
     <div id="toast" class="toast hidden"></div>
 
-    <!-- HUB VIEW -->
+    <!-- CLEAN 2-GAME HUB VIEW -->
     <main id="hub-view" class="hub-container">
       <section class="hub-hero">
         <div class="hub-hero-text">
           <h1>Vibe Arcade</h1>
+          <p class="muted">Pick a game to play or view its group stats.</p>
         </div>
         <div class="identity-inline">
           <label for="player-name">Display name</label>
@@ -53,41 +54,46 @@
         <h2>Games</h2>
         <div class="join-code-group">
           <input id="join-code" type="text" maxlength="4" placeholder="CODE" />
-          <button id="join-code-btn" class="btn secondary sm">Join</button>
+          <button id="join-code-btn" class="btn secondary sm">Join Room</button>
         </div>
       </div>
       <div id="games-grid" class="games-grid"></div>
+    </main>
+
+    <!-- DEDICATED ERA HOME PAGE (Actions + Era Group Dashboard) -->
+    <main id="era-home-view" class="hub-container hidden">
+      <section id="era-home-hero" class="game-page-hero era-hero"></section>
+      <div id="era-open-rooms" class="hidden" style="margin-bottom:20px"></div>
+      <div id="era-home-dashboard"></div>
+    </main>
+
+    <!-- DEDICATED SPRAWL HOME PAGE (Live City + Rooms + Sprawl Leaderboard) -->
+    <main id="sprawl-home-view" class="hub-container hidden">
+      <section id="sprawl-home-hero" class="game-page-hero sprawl-hero"></section>
 
       <div class="section-header">
-        <h2>Open Rooms</h2>
-        <span class="muted" id="rooms-count">0 active</span>
+        <h2>Open Sprawl Rooms</h2>
+        <span class="muted" id="sprawl-rooms-count">0 active</span>
       </div>
-      <div id="rooms-list" class="rooms-list"></div>
+      <div id="sprawl-rooms-list" class="rooms-list"></div>
 
-      <div class="section-header" style="margin-top:28px">
-        <div style="display:flex;align-items:center;gap:12px">
-          <h2>Results &amp; Leaderboard</h2>
-          <div class="hub-lb-tabs" id="hub-lb-tabs">
-            <button class="hub-lb-tab active" data-lb="era">Era Daily</button>
-            <button class="hub-lb-tab" data-lb="sprawl">Sprawl</button>
-          </div>
-        </div>
-        <span class="muted" id="history-totals"></span>
+      <div class="section-header" style="margin-top:26px">
+        <h2>Sprawl Results &amp; Leaderboard</h2>
+        <span class="muted" id="sprawl-history-totals">0 matches</span>
       </div>
-      <div id="hub-era-dashboard"></div>
-      <div class="history-grid hidden" id="hub-sprawl-history">
+      <div class="history-grid">
         <div class="panel history-card">
-          <div class="history-card-title" id="hub-lb-left-title">Sprawl All-Time Leaderboard</div>
-          <div id="hub-leaderboard"></div>
+          <div class="history-card-title">All-Time Leaderboard</div>
+          <div id="sprawl-leaderboard"></div>
         </div>
         <div class="panel history-card">
-          <div class="history-card-title" id="hub-lb-right-title">Recent Sprawl Matches</div>
-          <div id="hub-recent-matches"></div>
+          <div class="history-card-title">Recent Matches</div>
+          <div id="sprawl-recent-matches"></div>
         </div>
       </div>
     </main>
 
-    <!-- FULL-VIEWPORT ROOM / GAME VIEW -->
+    <!-- FULL-VIEWPORT ROOM / ACTIVE GAMEPLAY VIEW -->
     <main id="room-view" class="room-shell hidden">
       <div id="game-stage" class="game-stage"></div>
     </main>
