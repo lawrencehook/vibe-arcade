@@ -1,4 +1,7 @@
+import { createEraDashboard } from "./games/era-dashboard.js";
+
 const $ = (id) => document.getElementById(id);
+let hubEraDashboard = null;
 
 const state = {
   ws: null,
@@ -496,6 +499,8 @@ function formatAgo(iso) {
 }
 
 function renderHistory() {
+  const eraDashEl = $("hub-era-dashboard");
+  const sprawlGridEl = $("hub-sprawl-history");
   const lbEl = $("hub-leaderboard");
   const recEl = $("hub-recent-matches");
   const totEl = $("history-totals");
@@ -508,79 +513,31 @@ function renderHistory() {
   });
 
   if (state.hubLbTab === "era") {
+    if (eraDashEl) eraDashEl.classList.remove("hidden");
+    if (sprawlGridEl) sprawlGridEl.classList.add("hidden");
     const era = state.eraSummary || { puzzleNumber: 1, dateKey: "", theme: "", daily: [], allTime: [], dailyStats: { playersFinished: 0, avgScore: 0 } };
-    if (leftTitle) leftTitle.textContent = `Today's Era Daily #${era.puzzleNumber || 1}${era.theme ? ` · ${era.theme}` : ""}`;
-    if (rightTitle) rightTitle.textContent = "All-Time Era Leaderboard";
     if (totEl) {
       const n = era.dailyStats?.playersFinished || 0;
       totEl.textContent = n === 0
-        ? `${era.catalogSize || 120} historical events · Be first today`
+        ? `${era.catalogSize || 150} historical events · Be first today`
         : `${n} finished today · Avg ${era.dailyStats.avgScore.toLocaleString()} / 5,000`;
     }
-
-    const dailyRows = era.daily || [];
-    if (dailyRows.length === 0) {
-      lbEl.innerHTML = `<div class="muted" style="font-size:0.82rem">No scores yet for Daily #${era.puzzleNumber || 1}. Play Era Daily to set the mark!</div>`;
-    } else {
-      lbEl.innerHTML = `
-        <table class="hist-tbl">
-          <thead>
-            <tr><th>#</th><th>Player</th><th>Rounds</th><th class="hist-num">Score</th><th class="hist-num">Avg Err</th></tr>
-          </thead>
-          <tbody>
-            ${dailyRows
-              .slice(0, 10)
-              .map(
-                (r, i) => `
-                  <tr class="${r.playerId === state.playerId ? "me" : ""}">
-                    <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
-                    <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
-                    <td class="era-lb-emojis">${(r.emojis || []).join("")}</td>
-                    <td class="hist-num hi" style="color:var(--gold)">${r.totalScore.toLocaleString()}</td>
-                    <td class="hist-num">${Math.round((r.totalDiff || 0) / 5)}y</td>
-                  </tr>
-                `
-              )
-              .join("")}
-          </tbody>
-        </table>
-      `;
-    }
-
-    const allTimeRows = era.allTime || [];
-    if (allTimeRows.length === 0) {
-      recEl.innerHTML = `<div class="muted" style="font-size:0.82rem">Daily streaks, best scores, and exact hits appear here.</div>`;
-    } else {
-      recEl.innerHTML = `
-        <table class="hist-tbl">
-          <thead>
-            <tr><th>#</th><th>Player</th><th class="hist-num">Best</th><th class="hist-num">Avg</th><th class="hist-num">Days</th><th class="hist-num">Streak</th><th class="hist-num">🎯</th></tr>
-          </thead>
-          <tbody>
-            ${allTimeRows
-              .slice(0, 10)
-              .map(
-                (r, i) => `
-                  <tr class="${r.playerId === state.playerId ? "me" : ""}">
-                    <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
-                    <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
-                    <td class="hist-num hi" style="color:var(--gold)">${r.bestScore.toLocaleString()}</td>
-                    <td class="hist-num">${r.avgScore.toLocaleString()}</td>
-                    <td class="hist-num">${r.dailiesPlayed}</td>
-                    <td class="hist-num">${r.currentStreak > 0 ? `🔥${r.currentStreak}` : "—"}</td>
-                    <td class="hist-num">${r.totalExact || 0}</td>
-                  </tr>
-                `
-              )
-              .join("")}
-          </tbody>
-        </table>
-      `;
+    if (eraDashEl) {
+      if (!hubEraDashboard) {
+        hubEraDashboard = createEraDashboard(eraDashEl, {
+          getPlayerId: () => state.playerId,
+        });
+        hubEraDashboard.load();
+      } else {
+        hubEraDashboard.refresh();
+      }
     }
     return;
   }
 
   // Sprawl tab
+  if (eraDashEl) eraDashEl.classList.add("hidden");
+  if (sprawlGridEl) sprawlGridEl.classList.remove("hidden");
   if (leftTitle) leftTitle.textContent = "Sprawl All-Time Leaderboard";
   if (rightTitle) rightTitle.textContent = "Recent Sprawl Matches";
 

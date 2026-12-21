@@ -118,6 +118,57 @@ const stmtAllTimeCompleted = db.prepare(`
   ORDER BY s.date_key ASC
 `);
 
+const stmtDayCompletedWithMeta = db.prepare(`
+  SELECT
+    s.player_id,
+    COALESCE(u.display_name, s.player_name) AS player_name,
+    u.avatar_url AS avatar_url,
+    CASE WHEN u.id IS NOT NULL THEN 1 ELSE 0 END AS is_signed_in,
+    s.total_score,
+    s.exact_count,
+    s.total_diff,
+    s.completed_at
+  FROM era_daily_sessions s
+  LEFT JOIN users u ON u.id = s.player_id
+  WHERE s.date_key = ? AND s.completed_at IS NOT NULL
+  ORDER BY s.total_score DESC, s.total_diff ASC, s.completed_at ASC
+`);
+
+const stmtDayGuessesAll = db.prepare(`
+  SELECT player_id, round_idx, score, diff, hint_used, emoji, color
+  FROM era_daily_guesses
+  WHERE date_key = ?
+  ORDER BY round_idx ASC
+`);
+
+const stmtAllSignedInUsers = db.prepare(`
+  SELECT id, display_name, avatar_url, created_at
+  FROM users
+  ORDER BY created_at DESC
+`);
+
+const stmtCompletedInDateRange = db.prepare(`
+  SELECT
+    s.date_key,
+    s.player_id,
+    COALESCE(u.display_name, s.player_name) AS player_name,
+    u.avatar_url AS avatar_url,
+    s.total_score,
+    s.exact_count,
+    s.total_diff,
+    s.completed_at
+  FROM era_daily_sessions s
+  LEFT JOIN users u ON u.id = s.player_id
+  WHERE s.completed_at IS NOT NULL AND s.date_key >= ? AND s.date_key <= ?
+  ORDER BY s.date_key ASC, s.total_score DESC, s.total_diff ASC, s.completed_at ASC
+`);
+
+const stmtDistinctCompletedDates = db.prepare(`
+  SELECT DISTINCT date_key FROM era_daily_sessions
+  WHERE completed_at IS NOT NULL
+  ORDER BY date_key ASC
+`);
+
 // --- Deterministic PRNG ---
 function hashStringToUint32(str) {
   let h = 2166136261 >>> 0;
@@ -813,5 +864,372 @@ export function updatePlayerName(playerIdRaw, playerNameRaw) {
     playerName: cleaned,
     updatedCount: Number(info.changes || 0),
     eraLeaderboard: getEraLeaderboard(),
+  };
+}
+
+// --- Group Dashboard Analytics (MapTap-inspired) ---
+function isValidMonthKey(m) {
+  return typeof m === "string" && /^\d{4}-\d{2}$/.test(m);
+}
+
+function shiftMonthKey(monthKey, deltaMonths) {
+  const [y, m] = monthKey.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + deltaMonths, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+function formatMonthLabel(monthKey) {
+  const [y, m] = monthKey.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1, 15));
+  return d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+function quantileSorted(sorted, q) {
+  if (!sorted.length) return 0;
+  if (sorted.length === 1) return sorted[0];
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  if (sorted[base + 1] !== undefined) {
+    return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+  }
+  return sorted[base];
+}
+
+function buildSpreadFromRows(completedRows) {
+  const byPlayer = new Map();
+  for (const r of completedRows) {
+    let p = byPlayer.get(r.player_id);
+    if (!p) {
+      p = {
+        playerId: r.player_id,
+        name: r.player_name || "Time Traveler",
+        avatarUrl: r.avatar_url || null,
+        points: [],
+      };
+      byPlayer.set(r.player_id, p);
+    }
+    p.name = r.player_name || p.name;
+    if (r.avatar_url) p.avatarUrl = r.avatar_url;
+    p.points.push({ dateKey: r.date_key, score: r.total_score || 0 });
+  }
+
+  const qualified = [];
+  const underThreshold = [];
+
+  for (const p of byPlayer.values()) {
+    const scores = p.points.map((pt) => pt.score).sort((a, b) => a - b);
+    const days = scores.length;
+    const median = Math.round(quantileSorted(scores, 0.5));
+    const best = scores[scores.length - 1] ?? 0;
+    const avg = Math.round(scores.reduce((s, v) => s + v, 0) / Math.max(1, days));
+
+    if (days < 4) {
+      underThreshold.push({
+        playerId: p.playerId,
+        name: p.name,
+        avatarUrl: p.avatarUrl,
+        days,
+        median,
+        best,
+        avg,
+        points: p.points,
+      });
+      continue;
+    }
+
+    const q1 = Math.round(quantileSorted(scores, 0.25));
+    const q3 = Math.round(quantileSorted(scores, 0.75));
+    const iqr = Math.max(0, q3 - q1);
+    const lowFence = q1 - 1.5 * iqr;
+    const highFence = q3 + 1.5 * iqr;
+
+    const inliers = scores.filter((v) => v >= lowFence && v <= highFence);
+    const whiskerLow = inliers.length ? inliers[0] : scores[0];
+    const whiskerHigh = inliers.length ? inliers[inliers.length - 1] : scores[scores.length - 1];
+
+    const pointsWithFlags = p.points.map((pt) => ({
+      ...pt,
+      outlier: pt.score < lowFence || pt.score > highFence,
+    }));
+
+    qualified.push({
+      playerId: p.playerId,
+      name: p.name,
+      avatarUrl: p.avatarUrl,
+      days,
+      q1,
+      median,
+      q3,
+      iqr,
+      best,
+      avg,
+      whiskerLow,
+      whiskerHigh,
+      points: pointsWithFlags,
+    });
+  }
+
+  qualified.sort((a, b) => b.median - a.median || b.best - a.best);
+  underThreshold.sort((a, b) => b.days - a.days || b.avg - a.avg);
+  return { qualified, underThreshold };
+}
+
+export function getEraDashboard(requestedDate = null, requestedMonth = null) {
+  const todayKey = getTodayKey();
+  const dateKey =
+    requestedDate && isValidDateKey(requestedDate) && requestedDate >= LAUNCH_UTC_DATE && requestedDate <= todayKey
+      ? requestedDate
+      : todayKey;
+
+  const currentMonthKey = todayKey.slice(0, 7);
+  const launchMonthKey = LAUNCH_UTC_DATE.slice(0, 7);
+  const monthKey =
+    requestedMonth && isValidMonthKey(requestedMonth) && requestedMonth >= launchMonthKey && requestedMonth <= currentMonthKey
+      ? requestedMonth
+      : dateKey.slice(0, 7);
+
+  const { theme } = getDailyBundle(dateKey);
+
+  // 1. Selected Day R1-R5 Grid & Today's Five
+  const dayCompleted = stmtDayCompletedWithMeta.all(dateKey);
+  const dayGuesses = stmtDayGuessesAll.all(dateKey);
+  const guessByPlayer = new Map();
+  for (const g of dayGuesses) {
+    if (!guessByPlayer.has(g.player_id)) guessByPlayer.set(g.player_id, [null, null, null, null, null]);
+    const arr = guessByPlayer.get(g.player_id);
+    if (g.round_idx >= 0 && g.round_idx < ROUNDS_PER_RUN) {
+      arr[g.round_idx] = {
+        score: g.score,
+        diff: g.diff,
+        hintUsed: Boolean(g.hint_used),
+        emoji: g.emoji,
+        color: g.color,
+      };
+    }
+  }
+
+  const playedIds = new Set();
+  const rows = dayCompleted.map((r) => {
+    playedIds.add(r.player_id);
+    return {
+      playerId: r.player_id,
+      name: r.player_name || "Time Traveler",
+      avatarUrl: r.avatar_url || null,
+      isSignedIn: Boolean(r.is_signed_in),
+      played: true,
+      rounds: guessByPlayer.get(r.player_id) || [null, null, null, null, null],
+      totalScore: r.total_score || 0,
+      exactCount: r.exact_count || 0,
+      totalDiff: r.total_diff ?? 0,
+      completedAt: r.completed_at,
+    };
+  });
+
+  // Include signed-in group members who haven't played the selected day yet
+  const signedInUsers = stmtAllSignedInUsers.all();
+  for (const u of signedInUsers) {
+    if (!playedIds.has(u.id)) {
+      rows.push({
+        playerId: u.id,
+        name: u.display_name,
+        avatarUrl: u.avatar_url || null,
+        isSignedIn: true,
+        played: false,
+        rounds: [null, null, null, null, null],
+        totalScore: null,
+        exactCount: 0,
+        totalDiff: null,
+        completedAt: null,
+      });
+    }
+  }
+
+  const playedRows = rows.filter((r) => r.played);
+  const groupTotal = playedRows.reduce((s, r) => s + r.totalScore, 0);
+  const groupAvg = playedRows.length ? Math.round(groupTotal / playedRows.length) : 0;
+
+  // Today's Five per-round stats (spoiler-free!)
+  const roundSummary = [];
+  for (let i = 0; i < ROUNDS_PER_RUN; i++) {
+    const entries = playedRows
+      .map((r) => ({ name: r.name, score: r.rounds[i]?.score }))
+      .filter((e) => typeof e.score === "number");
+    const avgScore = entries.length
+      ? Math.round(entries.reduce((s, e) => s + e.score, 0) / entries.length)
+      : 0;
+    const bestScore = entries.length ? Math.max(...entries.map((e) => e.score)) : 0;
+    const bestPlayers = entries.filter((e) => e.score === bestScore).map((e) => e.name);
+    roundSummary.push({
+      roundIdx: i,
+      avgScore,
+      bestScore,
+      bestPlayers,
+      count: entries.length,
+    });
+  }
+
+  // Better Than Usual (compare selected day against each player's other completed days in trailing 30d)
+  const windowStart = shiftDateKey(dateKey, -30);
+  const trailing30 = stmtCompletedInDateRange.all(windowStart, dateKey);
+  const baselineByPlayer = new Map();
+  for (const r of trailing30) {
+    if (r.date_key === dateKey) continue;
+    let b = baselineByPlayer.get(r.player_id);
+    if (!b) {
+      b = { sum: 0, count: 0 };
+      baselineByPlayer.set(r.player_id, b);
+    }
+    b.sum += r.total_score || 0;
+    b.count += 1;
+  }
+
+  const betterPositive = [];
+  let belowUsualCount = 0;
+  for (const r of playedRows) {
+    const base = baselineByPlayer.get(r.playerId);
+    if (!base || base.count === 0) continue;
+    const usual = Math.round(base.sum / base.count);
+    const delta = r.totalScore - usual;
+    if (delta > 0) {
+      betterPositive.push({
+        playerId: r.playerId,
+        name: r.name,
+        avatarUrl: r.avatarUrl,
+        score: r.totalScore,
+        usual,
+        delta,
+      });
+    } else if (delta < 0) {
+      belowUsualCount += 1;
+    }
+  }
+  betterPositive.sort((a, b) => b.delta - a.delta);
+
+  // 2. Monthly Standings (with 1st / 2nd / 3rd daily podium medals!)
+  const monthStart = `${monthKey}-01`;
+  const monthEnd = `${monthKey}-31`;
+  const monthCompleted = stmtCompletedInDateRange.all(monthStart, monthEnd);
+
+  // Group by date_key to award daily 1st/2nd/3rd placements
+  const monthByDay = new Map();
+  for (const r of monthCompleted) {
+    if (!monthByDay.has(r.date_key)) monthByDay.set(r.date_key, []);
+    monthByDay.get(r.date_key).push(r);
+  }
+
+  const standingsMap = new Map();
+  for (const dayList of monthByDay.values()) {
+    // Already ordered by total_score DESC, total_diff ASC, completed_at ASC
+    dayList.forEach((r, idx) => {
+      let p = standingsMap.get(r.player_id);
+      if (!p) {
+        p = {
+          playerId: r.player_id,
+          name: r.player_name || "Time Traveler",
+          avatarUrl: r.avatar_url || null,
+          totalScore: 0,
+          games: 0,
+          firsts: 0,
+          seconds: 0,
+          thirds: 0,
+          exacts: 0,
+        };
+        standingsMap.set(r.player_id, p);
+      }
+      p.name = r.player_name || p.name;
+      if (r.avatar_url) p.avatarUrl = r.avatar_url;
+      p.totalScore += r.total_score || 0;
+      p.games += 1;
+      p.exacts += r.exact_count || 0;
+      if (idx === 0) p.firsts += 1;
+      else if (idx === 1) p.seconds += 1;
+      else if (idx === 2) p.thirds += 1;
+    });
+  }
+
+  const monthStandings = [...standingsMap.values()]
+    .map((p) => ({
+      ...p,
+      avgScore: Math.round(p.totalScore / Math.max(1, p.games)),
+    }))
+    .sort((a, b) => b.totalScore - a.totalScore || b.avgScore - a.avgScore || b.firsts - a.firsts);
+
+  const monthTotalScore = monthStandings.reduce((s, p) => s + p.totalScore, 0);
+  const monthTotalGames = monthStandings.reduce((s, p) => s + p.games, 0);
+  const monthTotalExacts = monthStandings.reduce((s, p) => s + p.exacts, 0);
+
+  // Group streak: consecutive UTC days (ending today or yesterday) where someone played
+  const allDates = stmtDistinctCompletedDates.all().map((r) => r.date_key);
+  let groupStreak = 0;
+  if (allDates.length > 0) {
+    const lastDate = allDates[allDates.length - 1];
+    const yesterdayKey = shiftDateKey(todayKey, -1);
+    if (lastDate === todayKey || lastDate === yesterdayKey) {
+      groupStreak = 1;
+      for (let i = allDates.length - 2; i >= 0; i--) {
+        if (shiftDateKey(allDates[i], 1) === allDates[i + 1]) groupStreak += 1;
+        else break;
+      }
+    }
+  }
+
+  // 3. Score Spread (both current month and all-time so boxplots work immediately across months!)
+  const allCompletedRows = stmtAllTimeCompleted.all();
+  const spreadMonth = buildSpreadFromRows(monthCompleted);
+  const spreadAll = buildSpreadFromRows(allCompletedRows);
+
+  // 4. Recent Group Activity (signed-in members)
+  const activity = signedInUsers.slice(0, 10).map((u) => ({
+    playerId: u.id,
+    name: u.display_name,
+    avatarUrl: u.avatar_url || null,
+    joinedAt: u.created_at,
+  }));
+
+  const prevDateKey = dateKey > LAUNCH_UTC_DATE ? shiftDateKey(dateKey, -1) : null;
+  const nextDateKey = dateKey < todayKey ? shiftDateKey(dateKey, 1) : null;
+  const prevMonthKey = monthKey > launchMonthKey ? shiftMonthKey(monthKey, -1) : null;
+  const nextMonthKey = monthKey < currentMonthKey ? shiftMonthKey(monthKey, 1) : null;
+
+  return {
+    todayKey,
+    today: {
+      dateKey,
+      puzzleNumber: getPuzzleNumber(dateKey),
+      theme,
+      prevDateKey,
+      nextDateKey,
+      playedCount: playedRows.length,
+      memberCount: Math.max(playedRows.length, signedInUsers.length),
+      groupAvg,
+      groupTotal,
+      rows,
+      roundSummary,
+      betterThanUsual: {
+        positive: betterPositive.slice(0, 6),
+        belowCount: belowUsualCount,
+      },
+    },
+    month: {
+      monthKey,
+      monthLabel: formatMonthLabel(monthKey),
+      prevMonthKey,
+      nextMonthKey,
+      standings: monthStandings,
+      totals: {
+        totalScore: monthTotalScore,
+        games: monthTotalGames,
+        exacts: monthTotalExacts,
+        avgScore: monthTotalGames ? Math.round(monthTotalScore / monthTotalGames) : 0,
+        groupStreak,
+      },
+    },
+    scoreSpread: {
+      month: spreadMonth,
+      allTime: spreadAll,
+    },
+    activity,
+    catalogSize: ERA_EVENTS.length,
   };
 }

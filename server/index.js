@@ -22,6 +22,7 @@ import {
   submitPracticeGuess,
   revealPracticeHint,
   getEraLeaderboard,
+  getEraDashboard,
   getEventById,
   updatePlayerName,
 } from "./era-daily.js";
@@ -187,6 +188,12 @@ app.get("/api/era/img/:id", async (req, res) => {
 app.get("/api/era/leaderboard", (req, res) => {
   const date = req.query.date ? String(req.query.date) : undefined;
   res.json(getEraLeaderboard(date));
+});
+
+app.get("/api/era/dashboard", (req, res) => {
+  const date = req.query.date ? String(req.query.date) : null;
+  const month = req.query.month ? String(req.query.month) : null;
+  res.json(getEraDashboard(date, month));
 });
 
 app.post("/api/era/profile", (req, res) => {

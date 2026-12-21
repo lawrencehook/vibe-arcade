@@ -2,6 +2,8 @@
 // Supports Daily Challenge (with persistent Daily + All-Time Leaderboards),
 // Practice Mode, and Live Multiplayer Versus Rooms.
 
+import { createEraDashboard } from "./era-dashboard.js";
+
 const MIN_YEAR = -3500;
 const MAX_YEAR = 2026;
 
@@ -1562,41 +1564,34 @@ export function createClient() {
       overlay.id = "era-lb-modal";
       overlay.className = "era-modal-backdrop";
       root.appendChild(overlay);
-    }
-    overlay.innerHTML = `
-      <div class="era-modal">
-        <div class="era-modal-head">
-          <div>
-            <h3>Era Leaderboard</h3>
-            <div class="muted" style="font-size:0.78rem">Daily #${runData.puzzleNumber} · ${runData.dateKey}</div>
+      overlay.innerHTML = `
+        <div class="era-modal era-modal-wide">
+          <div class="era-modal-head">
+            <div>
+              <h3>Era Group Dashboard</h3>
+              <div class="muted" style="font-size:0.78rem">Daily Standings · Today's Five · Score Spread</div>
+            </div>
+            <button class="btn ghost sm" id="era-modal-close">✕</button>
           </div>
-          <button class="btn ghost sm" id="era-modal-close">✕</button>
+          <div class="era-modal-body" id="era-modal-dash-body"></div>
         </div>
-        <div class="era-lb-tabs">
-          <button class="era-tab ${lbTab === "daily" ? "active" : ""}" data-tab="daily">Today's Daily (${(runData.leaderboard || []).length})</button>
-          <button class="era-tab ${lbTab === "allTime" ? "active" : ""}" data-tab="allTime">All-Time (${(runData.allTime || []).length})</button>
-        </div>
-        <div class="era-modal-body">
-          ${renderLeaderboardTable(runData.leaderboard, runData.allTime)}
-        </div>
-      </div>
-    `;
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) {
+      `;
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) {
+          showLeaderboardModal = false;
+          renderModal();
+        }
+      });
+      overlay.querySelector("#era-modal-close").addEventListener("click", () => {
         showLeaderboardModal = false;
         renderModal();
-      }
-    });
-    overlay.querySelector("#era-modal-close").addEventListener("click", () => {
-      showLeaderboardModal = false;
-      renderModal();
-    });
-    overlay.querySelectorAll(".era-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        lbTab = btn.dataset.tab;
-        renderModal();
       });
-    });
+      const bodyEl = overlay.querySelector("#era-modal-dash-body");
+      const dash = createEraDashboard(bodyEl, {
+        getPlayerId: () => ctxOpts.playerId,
+      });
+      dash.load(runData.dateKey);
+    }
   }
 
   function renderLightbox() {
@@ -2156,7 +2151,8 @@ export function createClient() {
               ${!isVersus ? `<button class="btn era-gold-btn" id="era-share-btn">Copy Share Card</button>` : ""}
               ${
                 isDaily
-                  ? `<button class="btn secondary" id="era-play-practice-btn">Play Practice Run</button>`
+                  ? `<button class="btn secondary" id="era-open-dash-btn">Group Stats 🏆</button>
+                     <button class="btn secondary" id="era-play-practice-btn">Play Practice</button>`
                   : isPractice
                     ? `<button class="btn secondary" id="era-play-practice-btn">New Practice Run</button>
                        <button class="btn ghost" id="era-back-daily-btn">Today's Daily</button>`
@@ -2315,6 +2311,11 @@ export function createClient() {
 
     root.querySelector("#era-play-practice-btn")?.addEventListener("click", () => {
       startPractice();
+    });
+
+    root.querySelector("#era-open-dash-btn")?.addEventListener("click", () => {
+      showLeaderboardModal = true;
+      renderModal();
     });
 
     root.querySelector("#era-back-daily-btn")?.addEventListener("click", () => {
