@@ -6,6 +6,12 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { WebSocketServer } from "ws";
 import { DATA_DIR } from "./db.js";
+import {
+  mountAuthRoutes,
+  getSessionUser,
+  getAuthProviders,
+  updateSignedInDisplayName,
+} from "./auth.js";
 import { getGame, getGameList } from "./games/index.js";
 import { recordMatch, getHistorySummary } from "./history.js";
 import {
@@ -30,6 +36,27 @@ const app = express();
 app.use(express.json({ limit: "32kb" }));
 app.use(express.static(PUBLIC_DIR));
 
+function resolveRequestPlayer(req) {
+  const user = getSessionUser(req);
+  if (user) {
+    return {
+      playerId: user.id,
+      playerName: user.displayName,
+      user,
+    };
+  }
+  const pid = req.query?.pid ? String(req.query.pid) : req.body?.playerId ? String(req.body.playerId) : "";
+  const name = req.query?.name ? String(req.query.name) : req.body?.playerName ? String(req.body.playerName) : "";
+  return { playerId: pid, playerName: name, user: null };
+}
+
+mountAuthRoutes(app, {
+  onLeaderboardChanged: () => {
+    broadcastEraLeaderboard();
+    broadcastHistory();
+  },
+});
+
 app.get("/health", (_req, res) => {
   res.json({ ok: true, rooms: rooms.size, games: getGameList().length });
 });
@@ -44,14 +71,18 @@ app.get("/api/history", (req, res) => {
 });
 
 app.get("/api/era/daily", (req, res) => {
-  const pid = req.query.pid ? String(req.query.pid) : "";
-  const name = req.query.name ? String(req.query.name) : "";
+  const { playerId, playerName } = resolveRequestPlayer(req);
   const date = req.query.date ? String(req.query.date) : null;
-  res.json(getDailyState(pid, name, date));
+  res.json(getDailyState(playerId, playerName, date));
 });
 
 app.post("/api/era/daily/guess", (req, res) => {
-  const result = submitDailyGuess(req.body || {});
+  const { playerId, playerName } = resolveRequestPlayer(req);
+  const result = submitDailyGuess({
+    ...(req.body || {}),
+    playerId,
+    playerName,
+  });
   if (result.error) {
     return res.status(400).json(result);
   }
@@ -62,7 +93,12 @@ app.post("/api/era/daily/guess", (req, res) => {
 });
 
 app.post("/api/era/daily/hint", (req, res) => {
-  const result = revealDailyHint(req.body || {});
+  const { playerId, playerName } = resolveRequestPlayer(req);
+  const result = revealDailyHint({
+    ...(req.body || {}),
+    playerId,
+    playerName,
+  });
   if (result.error) {
     return res.status(400).json(result);
   }
@@ -70,8 +106,8 @@ app.post("/api/era/daily/hint", (req, res) => {
 });
 
 app.post("/api/era/practice/start", (req, res) => {
-  const pid = req.body?.playerId ? String(req.body.playerId) : "";
-  res.json(startPracticeRun(pid));
+  const { playerId } = resolveRequestPlayer(req);
+  res.json(startPracticeRun(playerId));
 });
 
 app.post("/api/era/practice/guess", (req, res) => {
@@ -154,7 +190,28 @@ app.get("/api/era/leaderboard", (req, res) => {
 });
 
 app.post("/api/era/profile", (req, res) => {
-  const result = updatePlayerName(req.body?.playerId, req.body?.playerName);
+  const { playerId, user } = resolveRequestPlayer(req);
+  const nextName = req.body?.playerName;
+  if (user) {
+    const upd = updateSignedInDisplayName(user.id, nextName);
+    if (upd.error) return res.status(400).json(upd);
+    for (const client of clients.values()) {
+      if (client.id === user.id) {
+        client.name = upd.displayName;
+        if (client.user) client.user = { ...client.user, displayName: upd.displayName };
+      }
+    }
+    broadcastEraLeaderboard();
+    broadcastHistory();
+    return res.json({
+      ok: true,
+      playerName: upd.displayName,
+      updatedCount: 1,
+      user: { ...user, displayName: upd.displayName },
+      eraLeaderboard: getEraLeaderboard(),
+    });
+  }
+  const result = updatePlayerName(playerId, nextName);
   if (result.error) {
     return res.status(400).json(result);
   }
@@ -373,6 +430,7 @@ function leaveCurrentRoom(ws) {
 }
 
 wss.on("connection", (ws, req) => {
+  const sessionUser = getSessionUser(req);
   let requestedId = null;
   try {
     const parsed = new URL(req.url || "/", "http://localhost");
@@ -382,8 +440,9 @@ wss.on("connection", (ws, req) => {
   }
 
   const client = {
-    id: sanitizePlayerId(requestedId),
-    name: sanitizeName(""),
+    id: sessionUser ? sessionUser.id : sanitizePlayerId(requestedId),
+    name: sessionUser ? sessionUser.displayName : sanitizeName(""),
+    user: sessionUser,
     roomCode: null,
   };
   clients.set(ws, client);
@@ -391,6 +450,8 @@ wss.on("connection", (ws, req) => {
   send(ws, {
     type: "hello",
     playerId: client.id,
+    user: sessionUser,
+    authProviders: getAuthProviders(),
     games: getGameList(),
     rooms: getLobbyRooms(),
     history: getHistorySummary(),
@@ -412,7 +473,7 @@ wss.on("connection", (ws, req) => {
           return send(ws, { type: "error", message: "Unknown game." });
         }
         leaveCurrentRoom(ws);
-        client.name = sanitizeName(msg.playerName);
+        client.name = client.user ? client.user.displayName : sanitizeName(msg.playerName);
         const code = generateRoomCode();
         const room = {
           code,
@@ -456,7 +517,7 @@ wss.on("connection", (ws, req) => {
           });
         }
         leaveCurrentRoom(ws);
-        client.name = sanitizeName(msg.playerName);
+        client.name = client.user ? client.user.displayName : sanitizeName(msg.playerName);
         // If a stale socket with the same playerId is still in this room (e.g. fast reload), replace it
         const existingIdx = room.players.findIndex((p) => p.id === client.id);
         let prevColor = room.state?.builders?.[client.id]?.color || null;

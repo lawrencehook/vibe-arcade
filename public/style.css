@@ -2193,3 +2193,156 @@ input[type="text"]:focus {
     overflow-x: auto;
   }
 }
+
+/* ================= DISCORD / ACCOUNT AUTH UI ================= */
+.auth-slot {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.btn-discord {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #5865f2;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.06s ease;
+}
+
+.btn-discord:hover {
+  filter: brightness(1.1);
+}
+
+.btn-discord:active {
+  transform: translateY(1px);
+}
+
+.btn-discord-short {
+  display: none;
+}
+
+.auth-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.auth-menu-wrap {
+  position: relative;
+}
+
+.auth-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px 3px 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+
+.auth-user-pill:hover {
+  border-color: rgba(88, 101, 242, 0.7);
+}
+
+.auth-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.auth-avatar.fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #5865f2;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.auth-user-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.auth-dd-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.auth-dd-form {
+  display: flex;
+  gap: 6px;
+}
+
+.auth-dd-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 0.82rem;
+}
+
+.auth-logout-btn {
+  width: 100%;
+  text-align: center;
+}
+
+.lb-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+@media (max-width: 780px) {
+  .btn-discord-full {
+    display: none;
+  }
+
+  .btn-discord-short {
+    display: inline;
+  }
+
+  .auth-user-name {
+    max-width: 78px;
+  }
+}

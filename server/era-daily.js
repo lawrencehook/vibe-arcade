@@ -75,7 +75,8 @@ const stmtInsertHint = db.prepare(`
 const stmtDailyLeaderboard = db.prepare(`
   SELECT
     s.player_id,
-    s.player_name,
+    COALESCE(u.display_name, s.player_name) AS player_name,
+    u.avatar_url AS avatar_url,
     s.total_score,
     s.exact_count,
     s.total_diff,
@@ -88,6 +89,7 @@ const stmtDailyLeaderboard = db.prepare(`
     (SELECT COUNT(*) FROM era_daily_guesses g
      WHERE g.date_key = s.date_key AND g.player_id = s.player_id AND g.hint_used = 1) AS hints_count
   FROM era_daily_sessions s
+  LEFT JOIN users u ON u.id = s.player_id
   WHERE s.date_key = ? AND s.completed_at IS NOT NULL
   ORDER BY s.total_score DESC, s.total_diff ASC, s.completed_at ASC
   LIMIT 30
@@ -103,10 +105,17 @@ const stmtDailyStats = db.prepare(`
 `);
 
 const stmtAllTimeCompleted = db.prepare(`
-  SELECT date_key, player_id, player_name, total_score, exact_count
-  FROM era_daily_sessions
-  WHERE completed_at IS NOT NULL
-  ORDER BY date_key ASC
+  SELECT
+    s.date_key,
+    s.player_id,
+    COALESCE(u.display_name, s.player_name) AS player_name,
+    u.avatar_url AS avatar_url,
+    s.total_score,
+    s.exact_count
+  FROM era_daily_sessions s
+  LEFT JOIN users u ON u.id = s.player_id
+  WHERE s.completed_at IS NOT NULL
+  ORDER BY s.date_key ASC
 `);
 
 // --- Deterministic PRNG ---
@@ -678,6 +687,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
   const daily = dailyRows.map((r) => ({
     playerId: r.player_id,
     name: r.player_name || "Time Traveler",
+    avatarUrl: r.avatar_url || null,
     totalScore: r.total_score || 0,
     exactCount: r.exact_count || 0,
     hintsCount: Number(r.hints_count || 0),
@@ -704,6 +714,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
       p = {
         playerId: r.player_id,
         name: r.player_name || "Time Traveler",
+        avatarUrl: r.avatar_url || null,
         dailiesPlayed: 0,
         totalPoints: 0,
         bestScore: 0,
@@ -713,6 +724,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
       byPlayer.set(r.player_id, p);
     }
     p.name = r.player_name || p.name;
+    if (r.avatar_url) p.avatarUrl = r.avatar_url;
     p.dailiesPlayed += 1;
     p.totalPoints += r.total_score || 0;
     if ((r.total_score || 0) > p.bestScore) p.bestScore = r.total_score || 0;
@@ -755,6 +767,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
       return {
         playerId: p.playerId,
         name: p.name,
+        avatarUrl: p.avatarUrl || null,
         dailiesPlayed: p.dailiesPlayed,
         avgScore: Math.round(p.totalPoints / Math.max(1, p.dailiesPlayed)),
         bestScore: p.bestScore,

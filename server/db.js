@@ -101,6 +101,36 @@ db.exec(`
     federations INTEGER NOT NULL DEFAULT 0,
     last_played_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    avatar_url TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS user_identities (
+    provider TEXT NOT NULL,
+    provider_sub TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    username TEXT,
+    email TEXT,
+    avatar_url TEXT,
+    linked_at TEXT NOT NULL,
+    PRIMARY KEY (provider, provider_sub)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_identities_user ON user_identities (user_id);
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
 `);
 
 export function getMeta(key) {
@@ -290,3 +320,140 @@ function migrateLegacyHistoryJson() {
 
 migrateLegacyEraJson();
 migrateLegacyHistoryJson();
+
+/**
+ * Merges all Era daily sessions/guesses/hints and Sprawl player stats from a
+ * legacy/guest player_id into a canonical user_id.
+ * On same-day Era conflicts, keeps completed over incomplete, or higher score.
+ */
+export function mergePlayerIntoUser(sourcePlayerId, targetUserId, targetDisplayName) {
+  if (!sourcePlayerId || !targetUserId || sourcePlayerId === targetUserId) {
+    return { eraMerged: 0, eraDroppedDupes: 0, sprawlMerged: false };
+  }
+
+  let eraMerged = 0;
+  let eraDroppedDupes = 0;
+  let sprawlMerged = false;
+
+  runInTransaction(() => {
+    const srcSessions = db
+      .prepare("SELECT * FROM era_daily_sessions WHERE player_id = ?")
+      .all(sourcePlayerId);
+
+    for (const src of srcSessions) {
+      const dst = db
+        .prepare("SELECT * FROM era_daily_sessions WHERE date_key = ? AND player_id = ?")
+        .get(src.date_key, targetUserId);
+
+      if (!dst) {
+        // Move cleanly to targetUserId
+        db.prepare(
+          "UPDATE era_daily_sessions SET player_id = ?, player_name = ? WHERE date_key = ? AND player_id = ?"
+        ).run(targetUserId, targetDisplayName, src.date_key, sourcePlayerId);
+        db.prepare(
+          "UPDATE era_daily_guesses SET player_id = ? WHERE date_key = ? AND player_id = ?"
+        ).run(targetUserId, src.date_key, sourcePlayerId);
+        db.prepare(
+          "UPDATE OR IGNORE era_daily_hints SET player_id = ? WHERE date_key = ? AND player_id = ?"
+        ).run(targetUserId, src.date_key, sourcePlayerId);
+        db.prepare(
+          "DELETE FROM era_daily_hints WHERE date_key = ? AND player_id = ?"
+        ).run(src.date_key, sourcePlayerId);
+        eraMerged += 1;
+      } else {
+        // Conflict on same date_key: decide whether src should replace dst
+        const srcDone = Boolean(src.completed_at);
+        const dstDone = Boolean(dst.completed_at);
+        const srcBetter =
+          (srcDone && !dstDone) ||
+          (srcDone === dstDone &&
+            (src.total_score > dst.total_score ||
+              (src.total_score === dst.total_score && src.total_diff < dst.total_diff)));
+
+        if (srcBetter) {
+          db.prepare("DELETE FROM era_daily_sessions WHERE date_key = ? AND player_id = ?").run(
+            src.date_key,
+            targetUserId
+          );
+          db.prepare("DELETE FROM era_daily_guesses WHERE date_key = ? AND player_id = ?").run(
+            src.date_key,
+            targetUserId
+          );
+          db.prepare("DELETE FROM era_daily_hints WHERE date_key = ? AND player_id = ?").run(
+            src.date_key,
+            targetUserId
+          );
+          db.prepare(
+            "UPDATE era_daily_sessions SET player_id = ?, player_name = ? WHERE date_key = ? AND player_id = ?"
+          ).run(targetUserId, targetDisplayName, src.date_key, sourcePlayerId);
+          db.prepare(
+            "UPDATE era_daily_guesses SET player_id = ? WHERE date_key = ? AND player_id = ?"
+          ).run(targetUserId, src.date_key, sourcePlayerId);
+          db.prepare(
+            "UPDATE era_daily_hints SET player_id = ? WHERE date_key = ? AND player_id = ?"
+          ).run(targetUserId, src.date_key, sourcePlayerId);
+          eraMerged += 1;
+        } else {
+          // Keep existing dst, drop duplicate src
+          db.prepare("DELETE FROM era_daily_sessions WHERE date_key = ? AND player_id = ?").run(
+            src.date_key,
+            sourcePlayerId
+          );
+          db.prepare("DELETE FROM era_daily_guesses WHERE date_key = ? AND player_id = ?").run(
+            src.date_key,
+            sourcePlayerId
+          );
+          db.prepare("DELETE FROM era_daily_hints WHERE date_key = ? AND player_id = ?").run(
+            src.date_key,
+            sourcePlayerId
+          );
+        }
+        eraDroppedDupes += 1;
+      }
+    }
+
+    // Merge Sprawl player stats if present
+    const srcSprawl = db.prepare("SELECT * FROM sprawl_players WHERE id = ?").get(sourcePlayerId);
+    if (srcSprawl) {
+      const dstSprawl = db.prepare("SELECT * FROM sprawl_players WHERE id = ?").get(targetUserId);
+      if (!dstSprawl) {
+        db.prepare("UPDATE sprawl_players SET id = ?, name = ? WHERE id = ?").run(
+          targetUserId,
+          targetDisplayName,
+          sourcePlayerId
+        );
+      } else {
+        db.prepare(`
+          UPDATE sprawl_players SET
+            name = ?,
+            games = games + ?,
+            wins = wins + ?,
+            apex_wins = apex_wins + ?,
+            best_score = MAX(best_score, ?),
+            total_score = total_score + ?,
+            citadels = citadels + ?,
+            stars = stars + ?,
+            federations = federations + ?,
+            last_played_at = MAX(last_played_at, ?)
+          WHERE id = ?
+        `).run(
+          targetDisplayName,
+          srcSprawl.games,
+          srcSprawl.wins,
+          srcSprawl.apex_wins,
+          srcSprawl.best_score,
+          srcSprawl.total_score,
+          srcSprawl.citadels,
+          srcSprawl.stars,
+          srcSprawl.federations,
+          srcSprawl.last_played_at,
+          targetUserId
+        );
+        db.prepare("DELETE FROM sprawl_players WHERE id = ?").run(sourcePlayerId);
+      }
+      sprawlMerged = true;
+    }
+  });
+
+  return { eraMerged, eraDroppedDupes, sprawlMerged };
+}

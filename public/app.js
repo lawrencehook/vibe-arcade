@@ -3,6 +3,9 @@ const $ = (id) => document.getElementById(id);
 const state = {
   ws: null,
   playerId: null,
+  user: null, // { id, displayName, avatarUrl, providers } | null
+  authProviders: { discord: false, google: false },
+  authMenuOpen: false,
   games: [],
   rooms: [],
   history: { totals: { matches: 0, humanWins: 0, apexHumanWins: 0 }, leaderboard: [], recentMatches: [] },
@@ -13,6 +16,96 @@ const state = {
   mountedGameId: null,
   mountedModule: null,
 };
+
+const DISCORD_SVG = `<svg class="auth-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>`;
+
+function getDiscordLoginUrl() {
+  const guestPid = getPersistentPlayerId();
+  const returnTo = `${location.pathname}${location.search}`;
+  const qs = new URLSearchParams({ guestPid, returnTo });
+  return `./auth/discord?${qs.toString()}`;
+}
+
+function renderAuthSlot() {
+  const slot = $("auth-slot");
+  if (!slot) return;
+
+  const identityBox = document.querySelector(".identity-inline");
+  if (identityBox) {
+    identityBox.classList.toggle("hidden", Boolean(state.user));
+  }
+
+  if (state.user) {
+    const avatar = state.user.avatarUrl
+      ? `<img class="auth-avatar" src="${escapeHtml(state.user.avatarUrl)}" alt="" />`
+      : `<span class="auth-avatar fallback">${escapeHtml((state.user.displayName || "?").slice(0, 1).toUpperCase())}</span>`;
+    slot.innerHTML = `
+      <div class="auth-menu-wrap">
+        <button class="auth-user-pill" id="auth-user-btn" title="Account settings">
+          ${avatar}
+          <span class="auth-user-name">${escapeHtml(state.user.displayName)}</span>
+        </button>
+        ${
+          state.authMenuOpen
+            ? `
+              <div class="auth-dropdown" id="auth-dropdown">
+                <div class="auth-dd-label">Signed in with Discord</div>
+                <form class="auth-dd-form" id="auth-rename-form">
+                  <input id="auth-rename-input" type="text" maxlength="20" value="${escapeHtml(state.user.displayName)}" placeholder="Display name" />
+                  <button type="submit" class="btn primary sm">Save</button>
+                </form>
+                <button class="btn ghost sm auth-logout-btn" id="auth-logout-btn">Sign out</button>
+              </div>
+            `
+            : ""
+        }
+      </div>
+    `;
+
+    slot.querySelector("#auth-user-btn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      state.authMenuOpen = !state.authMenuOpen;
+      renderAuthSlot();
+    });
+
+    const form = slot.querySelector("#auth-rename-form");
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = slot.querySelector("#auth-rename-input")?.value || "";
+      const ok = await syncEraProfileName(val);
+      if (ok) {
+        state.authMenuOpen = false;
+        showToast(`Display name updated: ${val.trim()}`);
+        renderAuthSlot();
+      }
+    });
+
+    slot.querySelector("#auth-logout-btn")?.addEventListener("click", async () => {
+      await fetch("./auth/logout", { method: "POST" });
+      location.reload();
+    });
+    return;
+  }
+
+  if (state.authProviders?.discord) {
+    slot.innerHTML = `
+      <a class="btn-discord" href="${escapeHtml(getDiscordLoginUrl())}" title="Sign in with Discord to sync scores across devices">
+        ${DISCORD_SVG}
+        <span class="btn-discord-full">Sign in with Discord</span>
+        <span class="btn-discord-short">Sign in</span>
+      </a>
+    `;
+  } else {
+    slot.innerHTML = "";
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (state.authMenuOpen && !e.target.closest?.("#auth-slot")) {
+    state.authMenuOpen = false;
+    renderAuthSlot();
+  }
+});
 
 const nameInput = $("player-name");
 const joinCodeInput = $("join-code");
@@ -43,6 +136,10 @@ async function syncEraProfileName(newName) {
     });
     if (res.ok) {
       const data = await res.json();
+      if (data.user) {
+        state.user = data.user;
+        renderAuthSlot();
+      }
       if (data.eraLeaderboard) {
         state.eraSummary = data.eraLeaderboard;
         if (!state.room && !state.standalone) renderHub();
@@ -110,10 +207,34 @@ function connect() {
     switch (msg.type) {
       case "hello": {
         state.playerId = msg.playerId;
+        state.user = msg.user || null;
+        if (msg.authProviders) state.authProviders = msg.authProviders;
+        if (state.user?.displayName) {
+          nameInput.value = state.user.displayName;
+          localStorage.setItem("hub_player_name", state.user.displayName);
+          syncNameHighlight();
+        }
+        renderAuthSlot();
+
         state.games = msg.games || [];
         state.rooms = msg.rooms || [];
         if (msg.history) state.history = msg.history;
         if (msg.eraLeaderboard) state.eraSummary = msg.eraLeaderboard;
+
+        // Surface auth error toast cleanly if redirected back with ?auth_error=...
+        const urlParams = new URLSearchParams(location.search);
+        const authErr = urlParams.get("auth_error");
+        if (authErr) {
+          showToast(
+            authErr === "cancelled"
+              ? "Discord sign-in cancelled."
+              : "Sign-in could not be completed. Please try again."
+          );
+          urlParams.delete("auth_error");
+          const cleanUrl = new URL(location.href);
+          cleanUrl.searchParams.delete("auth_error");
+          history.replaceState({}, "", cleanUrl);
+        }
 
         // If already playing standalone Era or inside a room, do not reset on WS reconnect
         if (state.standalone) {
@@ -242,6 +363,9 @@ async function openStandaloneGame(gameId, mode = "daily") {
     standaloneMode: mode,
     showToast,
     setPlayerName: syncEraProfileName,
+    getUser: () => state.user,
+    getAuthProviders: () => state.authProviders,
+    getDiscordLoginUrl,
     sendAction: (action) => send({ type: "game_action", action }),
     getHistory: () => state.history,
   });
@@ -410,7 +534,7 @@ function renderHistory() {
                 (r, i) => `
                   <tr class="${r.playerId === state.playerId ? "me" : ""}">
                     <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
-                    <td><strong>${escapeHtml(r.name)}</strong></td>
+                    <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
                     <td class="era-lb-emojis">${(r.emojis || []).join("")}</td>
                     <td class="hist-num hi" style="color:var(--gold)">${r.totalScore.toLocaleString()}</td>
                     <td class="hist-num">${Math.round((r.totalDiff || 0) / 5)}y</td>
@@ -439,7 +563,7 @@ function renderHistory() {
                 (r, i) => `
                   <tr class="${r.playerId === state.playerId ? "me" : ""}">
                     <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
-                    <td><strong>${escapeHtml(r.name)}</strong></td>
+                    <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
                     <td class="hist-num hi" style="color:var(--gold)">${r.bestScore.toLocaleString()}</td>
                     <td class="hist-num">${r.avgScore.toLocaleString()}</td>
                     <td class="hist-num">${r.dailiesPlayed}</td>
@@ -643,6 +767,10 @@ async function renderRoom() {
       playerId: state.playerId,
       topbarCenter: $("topbar-center"),
       showToast,
+      setPlayerName: syncEraProfileName,
+      getUser: () => state.user,
+      getAuthProviders: () => state.authProviders,
+      getDiscordLoginUrl,
       sendAction: (action) => send({ type: "game_action", action }),
       getHistory: () => state.history,
     });

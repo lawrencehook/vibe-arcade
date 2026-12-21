@@ -52,9 +52,10 @@ const stmtTotalsByGame = db.prepare(`
 
 const stmtLeaderboard = db.prepare(`
   SELECT
-    id, name, color, games, wins, apex_wins, best_score, total_score, citadels, stars, federations, last_played_at
-  FROM sprawl_players
-  ORDER BY wins DESC, best_score DESC, (CAST(total_score AS REAL) / MAX(1, games)) DESC
+    p.id, COALESCE(u.display_name, p.name) AS name, u.avatar_url, p.color, p.games, p.wins, p.apex_wins, p.best_score, p.total_score, p.citadels, p.stars, p.federations, p.last_played_at
+  FROM sprawl_players p
+  LEFT JOIN users u ON u.id = p.id
+  ORDER BY p.wins DESC, p.best_score DESC, (CAST(p.total_score AS REAL) / MAX(1, p.games)) DESC
   LIMIT 25
 `);
 
@@ -166,6 +167,7 @@ export function getHistorySummary(gameId = null) {
   const leaderboard = playerRows.map((p) => ({
     id: p.id,
     name: p.name,
+    avatarUrl: p.avatar_url || null,
     color: p.color,
     isBot: false,
     games: p.games,

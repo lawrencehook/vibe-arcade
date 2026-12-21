@@ -1369,15 +1369,19 @@ export function createClient() {
       scoreVal = me ? me.totalScore : 0;
     }
 
-    const currentName = getPlayerName();
-    const nameWidgetHtml = editingTopbarName
-      ? `<form id="era-tb-name-form" class="era-tb-name-form">
-           <input id="era-tb-name-input" type="text" maxlength="20" value="${escapeHtml(currentName)}" placeholder="Your name…" />
-           <button type="submit" class="era-mini-btn save">Save</button>
-         </form>`
-      : `<button class="btn ghost sm era-name-chip ${currentName ? "" : "unset"}" id="era-name-chip" title="Set display name for leaderboards">
-           👤 ${escapeHtml(currentName || "Set name")}
-         </button>`;
+    const signedInUser = ctxOpts?.getUser?.() || null;
+    const currentName = signedInUser ? signedInUser.displayName : getPlayerName();
+    // When signed in, the topbar-right already displays the user's Discord avatar & profile menu
+    const nameWidgetHtml = signedInUser
+      ? ""
+      : editingTopbarName
+        ? `<form id="era-tb-name-form" class="era-tb-name-form">
+             <input id="era-tb-name-input" type="text" maxlength="20" value="${escapeHtml(currentName)}" placeholder="Your name…" />
+             <button type="submit" class="era-mini-btn save">Save</button>
+           </form>`
+        : `<button class="btn ghost sm era-name-chip ${currentName ? "" : "unset"}" id="era-name-chip" title="Set display name for leaderboards">
+             👤 ${escapeHtml(currentName || "Set name")}
+           </button>`;
 
     ctxOpts.topbarCenter.innerHTML = `
       <div class="era-topbar">
@@ -1505,7 +1509,7 @@ export function createClient() {
                 return `
                   <tr class="${r.playerId === ctxOpts.playerId ? "me" : ""}">
                     <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
-                    <td><strong>${escapeHtml(r.name)}</strong></td>
+                    <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
                     <td class="era-lb-emojis">${(r.emojis || []).join("")}</td>
                     <td class="hist-num hi" style="color:var(--gold)">${r.totalScore.toLocaleString()}</td>
                     <td class="hist-num">${avgErr}y</td>
@@ -1531,7 +1535,7 @@ export function createClient() {
                 (r, i) => `
                   <tr class="${r.playerId === ctxOpts.playerId ? "me" : ""}">
                     <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
-                    <td><strong>${escapeHtml(r.name)}</strong></td>
+                    <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
                     <td class="hist-num hi" style="color:var(--gold)">${r.bestScore.toLocaleString()}</td>
                     <td class="hist-num">${r.avgScore.toLocaleString()}</td>
                     <td class="hist-num">${r.dailiesPlayed}</td>
@@ -2089,8 +2093,10 @@ export function createClient() {
     const isPractice = mode === "practice";
     const isVersus = mode === "versus";
     const myLbRow = isDaily ? (runData.leaderboard || []).find((r) => r.playerId === ctxOpts.playerId) : null;
-    const savedName = getPlayerName();
-    const needsClaimName = isDaily && (!savedName || myLbRow?.name === "Time Traveler");
+    const signedInUser = ctxOpts?.getUser?.() || null;
+    const hasDiscordAuth = Boolean(ctxOpts?.getAuthProviders?.()?.discord);
+    const savedName = signedInUser ? signedInUser.displayName : getPlayerName();
+    const needsClaimName = isDaily && !signedInUser && (!savedName || myLbRow?.name === "Time Traveler" || hasDiscordAuth);
 
     root.innerHTML = `
       <div class="era-summary-scroll">
@@ -2100,12 +2106,21 @@ export function createClient() {
               ? `
                 <form class="era-claim-banner" id="era-claim-form">
                   <div class="era-claim-text">
-                    <strong>Claim your leaderboard name</strong>
-                    <span>You're currently listed as <em>${escapeHtml(myLbRow?.name || "Time Traveler")}</em> — set your name so friends recognize your score.</span>
+                    <strong>${hasDiscordAuth ? "Sync your score & streak across devices" : "Claim your leaderboard name"}</strong>
+                    <span>${
+                      hasDiscordAuth
+                        ? `Playing as guest (${escapeHtml(myLbRow?.name || savedName || "Time Traveler")}). Sign in with Discord to claim this run, or set a guest name.`
+                        : `You're currently listed as <em>${escapeHtml(myLbRow?.name || "Time Traveler")}</em> — set your name so friends recognize your score.`
+                    }</span>
                   </div>
                   <div class="era-claim-controls">
-                    <input id="era-claim-input" type="text" maxlength="20" value="${escapeHtml(savedName)}" placeholder="Enter your name…" />
-                    <button type="submit" class="btn era-gold-btn sm">Save Name</button>
+                    ${
+                      hasDiscordAuth && ctxOpts?.getDiscordLoginUrl
+                        ? `<a class="btn-discord" href="${escapeHtml(ctxOpts.getDiscordLoginUrl())}">Sign in with Discord</a>`
+                        : ""
+                    }
+                    <input id="era-claim-input" type="text" maxlength="20" value="${escapeHtml(savedName)}" placeholder="Guest name…" />
+                    <button type="submit" class="btn secondary sm">Save Name</button>
                   </div>
                 </form>
               `
