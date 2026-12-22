@@ -159,6 +159,26 @@ function createSoundEngine() {
     osc.stop(now + 0.028);
   }
 
+  function playHoverTick() {
+    const nowMs = performance.now();
+    if (nowMs - lastTickAt < 48) return;
+    lastTickAt = nowMs;
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(740, now);
+    osc.frequency.exponentialRampToValueAtTime(300, now + 0.018);
+    gain.gain.setValueAtTime(0.022, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.021);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.024);
+  }
+
   function playLock() {
     const ac = ensureCtx();
     if (!ac) return;
@@ -212,6 +232,7 @@ function createSoundEngine() {
       return muted;
     },
     playTick,
+    playHoverTick,
     playLock,
     playReveal,
   };
@@ -241,6 +262,7 @@ function createTimelineCanvas(canvas, options) {
   // Pointer & multi-touch interaction state
   let hoverAnchor = null;
   let hoverX = null;
+  let lastHoverYear = null;
   let dragMode = null; // "pin" | "pan" | "pinch" | null
   let dragStartX = 0;
   let dragStartU0 = 0;
@@ -827,7 +849,13 @@ function createTimelineCanvas(canvas, options) {
     // --- Interactive Guessing Pin ---
     if (hoverX !== null && interactive && !locked && !dragMode) {
       const hx = Math.max(PAD_X, Math.min(W - PAD_X, hoverX));
-      ctx.strokeStyle = "rgba(251, 191, 36, 0.22)";
+      const hoverYr = uToYear(xToU(hx));
+      const pinX = guessYear != null ? yearToX(guessYear) : -9999;
+      const nearPlacedPin = guessYear != null && Math.abs(hx - pinX) < 58;
+      const sameAsPlaced = guessYear != null && hoverYr === guessYear && Math.abs(hx - pinX) < 20;
+
+      // Dashed vertical cursor guide
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.34)";
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
@@ -835,6 +863,41 @@ function createTimelineCanvas(canvas, options) {
       ctx.lineTo(hx, axisY);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Subtle axis preview node
+      if (!sameAsPlaced) {
+        ctx.fillStyle = "rgba(251, 191, 36, 0.25)";
+        ctx.beginPath();
+        ctx.arc(hx, axisY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(251, 191, 36, 0.85)";
+        ctx.beginPath();
+        ctx.arc(hx, axisY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Floating hover year preview pill (lifted above placed pin if nearby so they never collide)
+        const hoverLabel = formatYear(hoverYr);
+        ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const htw = ctx.measureText(hoverLabel).width;
+        const hpw = htw + 16;
+        const hph = 22;
+        const hoverOffsetY = nearPlacedPin ? (isCompact ? -68 : -76) : (isCompact ? -38 : -46);
+        const hbx = Math.max(PAD_X, Math.min(W - PAD_X - hpw, hx - hpw / 2));
+        const hby = Math.max(8, axisY + hoverOffsetY - hph / 2);
+
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.65)";
+        ctx.lineWidth = 1.25;
+        roundRect(hbx, hby, hpw, hph, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fde68a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(hoverLabel, hbx + hpw / 2, hby + hph / 2 + 0.5);
+        ctx.restore();
+      }
     }
 
     if (guessYear != null) {
@@ -1023,6 +1086,17 @@ function createTimelineCanvas(canvas, options) {
       hoverAnchor = found;
       canvas.title = found ? `${found.title} (${formatYear(found.year)}) — ${found.location}` : "";
     }
+
+    // Play subtle tick sound as mouse hovers across different years on the timeline
+    if (e.pointerType === "mouse" && interactive && !locked && !dragMode) {
+      const nextHoverYear = uToYear(xToU(x));
+      if (nextHoverYear !== lastHoverYear) {
+        if (lastHoverYear !== null && options.onHoverTick) {
+          options.onHoverTick();
+        }
+        lastHoverYear = nextHoverYear;
+      }
+    }
     requestDraw();
   }
 
@@ -1050,6 +1124,7 @@ function createTimelineCanvas(canvas, options) {
   function onPointerLeave() {
     hoverX = null;
     hoverAnchor = null;
+    lastHoverYear = null;
     requestDraw();
   }
 
@@ -1708,6 +1783,7 @@ export function createClient() {
           updateYearInputsUI();
         },
         onScrubTick: () => sound.playTick(),
+        onHoverTick: () => sound.playHoverTick(),
         onZoomChange: (z) => updateZoomReadout(z),
       });
 
