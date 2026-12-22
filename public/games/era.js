@@ -1353,16 +1353,13 @@ export function createClient() {
       .join("");
 
     let badge = "";
-    const themeChip = runData.theme
-      ? `<span class="era-theme-pill" title="Today's loose connecting theme">✦ ${escapeHtml(runData.theme)}</span>`
-      : "";
     if (mode === "daily") {
-      badge = `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)}</span>${themeChip}`;
+      badge = `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)}</span>`;
     } else if (mode === "practice") {
-      badge = `<span class="era-mode-pill practice">Practice</span>${themeChip}`;
+      badge = `<span class="era-mode-pill practice">Practice</span>`;
     } else {
       const timerTxt = runData.phase === "guessing" ? ` · ${runData.timeLeft}s` : "";
-      badge = `<span class="era-mode-pill versus">Versus${timerTxt}</span>${themeChip}`;
+      badge = `<span class="era-mode-pill versus">Versus${timerTxt}</span>`;
     }
 
     let scoreVal = runData.totalScore || 0;
@@ -1665,7 +1662,6 @@ export function createClient() {
 
     if (!activeRound) return;
 
-    const catStyle = CATEGORY_COLORS[activeRound.category] || CATEGORY_COLORS["History"];
     const revealedAnchors = (runData.rounds || []).filter(
       (r) => r.revealed && (!revealObj || r.id !== revealObj.id)
     );
@@ -1685,6 +1681,7 @@ export function createClient() {
       root.dataset.view = "play";
       root.innerHTML = `
         <div class="era-shell">
+          <div id="era-theme-banner" class="era-theme-banner hidden"></div>
           <div id="era-stage-card" class="era-stage-card"></div>
 
           <div class="era-timeline-wrap">
@@ -1717,6 +1714,24 @@ export function createClient() {
       root.querySelector("#era-zoom-in").addEventListener("click", () => timeline.zoomBy(0.55));
       root.querySelector("#era-zoom-out").addEventListener("click", () => timeline.zoomBy(1.75));
       root.querySelector("#era-zoom-reset").addEventListener("click", () => timeline.resetZoom());
+    }
+
+    // Update shared theme banner (persists across all 5 rounds, prompt & reveal)
+    const themeBanner = root.querySelector("#era-theme-banner");
+    if (themeBanner) {
+      if (runData.theme) {
+        const kicker =
+          mode === "daily" ? "Today's Theme" : mode === "versus" ? "Match Theme" : "Run Theme";
+        themeBanner.classList.remove("hidden");
+        themeBanner.innerHTML = `
+          <span class="era-tb-kicker">${kicker}</span>
+          <span class="era-tb-dot">·</span>
+          <strong class="era-tb-name">✦ ${escapeHtml(runData.theme)}</strong>
+          <span class="era-tb-count">All ${runData.totalRounds || 5} events</span>
+        `;
+      } else {
+        themeBanner.classList.add("hidden");
+      }
     }
 
     // Update top prompt / reveal card
@@ -1784,9 +1799,6 @@ export function createClient() {
         <div class="era-reveal-left">
           <div class="era-meta-row">
             ${renderDifficultyBadge(revealObj)}
-            <span class="era-cat-pill" style="background:${catStyle.bg};border-color:${catStyle.border};color:${catStyle.text}">
-              ${catStyle.icon} ${escapeHtml(revealObj.category)}
-            </span>
             <span class="era-loc-pill">📍 ${escapeHtml(revealObj.location)}</span>
           </div>
           <div class="era-reveal-year-row">
@@ -1901,11 +1913,7 @@ export function createClient() {
           <div class="era-prompt-main">
             <div class="era-meta-row">
               <span class="era-round-tag">Event ${roundNum} of ${runData.totalRounds}</span>
-              ${runData.theme ? `<span class="era-mobile-theme">✦ ${escapeHtml(runData.theme)}</span>` : ""}
               ${renderDifficultyBadge(activeRound)}
-              <span class="era-cat-pill" style="background:${catStyle.bg};border-color:${catStyle.border};color:${catStyle.text}">
-                ${catStyle.icon} ${escapeHtml(activeRound.category)}
-              </span>
               <span class="era-loc-pill">📍 ${escapeHtml(activeRound.location)}</span>
               ${
                 mode === "versus"
@@ -2186,7 +2194,7 @@ export function createClient() {
                         ${renderDifficultyBadge(r)}
                       </div>
                       <div class="era-rr-sub">
-                        <span>${escapeHtml(r.location)} · ${escapeHtml(r.category)}${g?.hintUsed ? " · 💡 Hint (−35%)" : ""}</span>
+                        <span>${escapeHtml(r.location)}${g?.hintUsed ? " · 💡 Hint (−35%)" : ""}</span>
                         ${
                           r.sourceUrl
                             ? ` · <a href="${escapeHtml(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>`

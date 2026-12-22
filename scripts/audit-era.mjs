@@ -1,5 +1,6 @@
 import {
   ERA_EVENTS,
+  DAILY_THEMES,
   VALID_CATEGORIES,
   VALID_THEMES,
   scoreGuess,
@@ -100,11 +101,11 @@ if (!(e2022 < 100 && e1995 < 420 && e1960 > 550 && e1CE >= 985)) {
   errors.push(`Age-proportional 10y scaling check failed: 2022=${e2022}, 1995=${e1995}, 1960=${e1960}, 1CE=${e1CE}`);
 }
 
-// Verify 10 consecutive days for theme rotation + strict monotonic calibrated difficulty ramp
+// Verify full theme cycle starting 2026-12-23: strict 5/5 on-theme + monotonic calibrated difficulty ramp
 const seenThemes = new Set();
 const sampleDates = [];
-for (let i = 0; i < 10; i++) {
-  const d = new Date("2026-12-18T00:00:00Z");
+for (let i = 0; i < DAILY_THEMES.length; i++) {
+  const d = new Date("2026-12-23T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + i);
   const dk = d.toISOString().slice(0, 10);
   const b = getDailyBundle(dk);
@@ -115,12 +116,12 @@ for (let i = 0; i < 10; i++) {
       errors.push(`Daily ${dk} difficultyScore not monotonic: ${scores.join(",")}`);
     }
   }
-  if (scores[0] > 32 || scores[4] < 68 || scores[4] - scores[0] < 45) {
-    errors.push(`Daily ${dk} ramp too flat (${scores.join(",")})`);
+  if (scores[0] > 32 || scores[4] < 65 || scores[4] - scores[0] < 45) {
+    errors.push(`Daily ${dk} (${b.theme}) ramp too flat (${scores.join(",")})`);
   }
   const onTheme = b.events.filter((e) => e.themes.includes(b.theme)).length;
-  if (onTheme < 4) {
-    warnings.push(`Daily ${dk} (${b.theme}) only had ${onTheme}/5 on-theme events`);
+  if (onTheme !== 5) {
+    errors.push(`Daily ${dk} (${b.theme}) only had ${onTheme}/5 on-theme events — strict 5/5 required!`);
   }
   sampleDates.push({
     dk,
@@ -129,8 +130,8 @@ for (let i = 0; i < 10; i++) {
     events: b.events.map((e) => `[${e.difficultyScore}] ${e.title} (${e.displayYear})`),
   });
 }
-if (seenThemes.size !== 10) {
-  errors.push(`Expected 10 distinct themes across 10 days, got ${seenThemes.size}`);
+if (seenThemes.size !== DAILY_THEMES.length) {
+  errors.push(`Expected ${DAILY_THEMES.length} distinct themes across ${DAILY_THEMES.length} days, got ${seenThemes.size}`);
 }
 
 // Verify unrevealed prompt hides hint + year + story

@@ -532,7 +532,7 @@ function renderEraHome() {
             ? `✓ Completed Daily #${pNum}: ${myToday.totalScore.toLocaleString()} / 5,000`
             : `Daily #${pNum}${era.dateKey ? ` · ${era.dateKey}` : ""}`
         }</span>
-        ${era.theme ? `<span class="era-theme-pill" style="display:inline-flex">✦ ${escapeHtml(era.theme)}</span>` : ""}
+        ${era.theme ? `<span class="era-theme-pill" style="display:inline-flex">Today's Theme: ✦ ${escapeHtml(era.theme)}</span>` : ""}
       </div>
       <h1>Era</h1>
       <p class="muted">Pin 5 themed moments from human history on a zoomable timeline — scaling from iconic to deep cut. ${

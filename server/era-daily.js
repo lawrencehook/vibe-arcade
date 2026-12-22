@@ -232,11 +232,22 @@ function getEraBucketIndex(year) {
   return 4;
 }
 
+// Already-played historical days (Daily #1–#5) preserved so existing scores & summaries stay exact.
+const FROZEN_PAST_BUNDLES = {
+  "2026-12-18": { theme: "Signals & Machines", ids: ["mod-36", "con-27", "anc-15", "con-11", "mod-12"] },
+  "2026-12-19": { theme: "Sea, Ice & Voyages", ids: ["ico-06", "ico-05", "con-35", "anc-04", "con-14"] },
+  "2026-12-20": { theme: "Sky & Cosmos", ids: ["con-15", "mod-07", "con-40", "mod-40", "anc-21"] },
+  "2026-12-21": { theme: "Paper, Ink & Stories", ids: ["ico-11", "ico-12", "anc-05", "mod-33", "anc-23"] },
+  "2026-12-22": { theme: "Art, Sound & Spectacle", ids: ["ico-27", "con-07", "mod-09", "anc-08", "anc-20"] },
+};
+
 function pickThemeForDate(dateKey) {
-  const pNum = getPuzzleNumber(dateKey);
+  if (FROZEN_PAST_BUNDLES[dateKey]) return FROZEN_PAST_BUNDLES[dateKey].theme;
+  // Offset cycle index from 2026-12-23 (Puzzle #6) so every cycle visits all tight themes once
+  const pNum = Math.max(1, getPuzzleNumber(dateKey) - 5);
   const cycle = Math.floor((pNum - 1) / DAILY_THEMES.length);
   const idxInCycle = (pNum - 1) % DAILY_THEMES.length;
-  const rng = mulberry32(hashStringToUint32(`era-theme-cycle-v2:${cycle}`));
+  const rng = mulberry32(hashStringToUint32(`era-theme-cycle-v4:${cycle}`));
   const order = [...DAILY_THEMES];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -248,34 +259,37 @@ function pickThemeForDate(dateKey) {
 function pickThemedDeckWithRng(rng, theme, excludedIds = new Set()) {
   const usedIds = new Set();
   const usedBuckets = new Set();
-  const usedCategories = new Set();
   const picked = [];
 
-  for (const win of DIFFICULTY_WINDOWS) {
-    const basePool = ERA_EVENTS.filter((ev) => !usedIds.has(ev.id));
-    const inWindow = (ev) => ev.difficultyScore >= win.min && ev.difficultyScore <= win.max;
-    const inWide = (ev) => ev.difficultyScore >= win.min - 10 && ev.difficultyScore <= win.max + 10;
+  // Strictly restrict to events belonging to today's shared theme (5/5 guaranteed).
+  const fullThemePool = ERA_EVENTS.filter((ev) => ev.themes.includes(theme));
+  const themePool = fullThemePool.length >= ROUNDS_PER_RUN ? fullThemePool : ERA_EVENTS;
 
+  for (const win of DIFFICULTY_WINDOWS) {
+    const avail = themePool.filter((ev) => !usedIds.has(ev.id));
+    const inWindow = (ev) => ev.difficultyScore >= win.min && ev.difficultyScore <= win.max;
+    const inWide = (ev) => ev.difficultyScore >= win.min - 12 && ev.difficultyScore <= win.max + 12;
+
+    // Never leave the shared theme — relax difficulty window or recency inside the theme first.
     const tiers = [
-      basePool.filter((ev) => ev.themes.includes(theme) && inWindow(ev) && !excludedIds.has(ev.id)),
-      basePool.filter((ev) => ev.themes.includes(theme) && inWindow(ev)),
-      basePool.filter((ev) => ev.themes.includes(theme) && inWide(ev) && !excludedIds.has(ev.id)),
-      basePool.filter((ev) => inWindow(ev) && !excludedIds.has(ev.id)),
-      basePool.filter((ev) => inWindow(ev)),
-      basePool,
+      avail.filter((ev) => inWindow(ev) && !excludedIds.has(ev.id)),
+      avail.filter((ev) => inWindow(ev)),
+      avail.filter((ev) => inWide(ev) && !excludedIds.has(ev.id)),
+      avail.filter((ev) => inWide(ev)),
+      avail.filter((ev) => !excludedIds.has(ev.id)),
+      avail,
     ];
 
-    const pool = tiers.find((t) => t.length > 0) || basePool;
+    const pool = tiers.find((t) => t.length > 0) || avail;
 
     let best = null;
     let bestScore = -Infinity;
     for (const ev of pool) {
       const bucket = getEraBucketIndex(ev.year);
-      const distPenalty = Math.abs(ev.difficultyScore - win.target) / 18;
+      const distPenalty = Math.abs(ev.difficultyScore - win.target) / 14;
       let s = rng() * 0.9 - distPenalty;
-      if (!usedBuckets.has(bucket)) s += 1.8;
-      if (!usedCategories.has(ev.category)) s += 0.9;
-      if (ev.themes.includes(theme)) s += 1.4;
+      // Spread across historical eras (ancient -> early modern -> modern -> contemporary)
+      if (!usedBuckets.has(bucket)) s += 1.6;
       if (s > bestScore) {
         bestScore = s;
         best = ev;
@@ -286,7 +300,6 @@ function pickThemedDeckWithRng(rng, theme, excludedIds = new Set()) {
       picked.push(best);
       usedIds.add(best.id);
       usedBuckets.add(getEraBucketIndex(best.year));
-      usedCategories.add(best.category);
     }
   }
 
@@ -300,6 +313,14 @@ export function getDailyBundle(dateKey = getTodayKey(), depth = 0) {
   const key = isValidDateKey(dateKey) ? dateKey : getTodayKey();
   if (dailyDeckCache.has(key)) return dailyDeckCache.get(key);
 
+  const frozen = FROZEN_PAST_BUNDLES[key];
+  if (frozen) {
+    const events = frozen.ids.map((id) => ERA_EVENT_MAP.get(id)).filter(Boolean);
+    const bundle = { theme: frozen.theme, events };
+    if (depth === 0) dailyDeckCache.set(key, bundle);
+    return bundle;
+  }
+
   const theme = pickThemeForDate(key);
 
   const recentIds = new Set();
@@ -311,7 +332,7 @@ export function getDailyBundle(dateKey = getTodayKey(), depth = 0) {
     }
   }
 
-  const rng = mulberry32(hashStringToUint32(`era-daily-v3:${key}`));
+  const rng = mulberry32(hashStringToUint32(`era-daily-v4:${key}`));
   const events = pickThemedDeckWithRng(rng, theme, recentIds);
   const bundle = { theme, events };
   if (depth === 0) {
@@ -460,7 +481,10 @@ function buildRunPayload(deck, session, extra = {}) {
 
   const rounds = deck.map((ev, idx) => {
     const g = guesses[idx];
-    if (g) return serializeRevealed(ev, idx, g);
+    if (g) {
+      const recordedEv = (g.eventId && ERA_EVENT_MAP.get(g.eventId)) || ev;
+      return serializeRevealed(recordedEv, idx, g);
+    }
     if (idx === currentRound) return serializePromptOnly(ev, idx, Boolean(hintsUsed[idx]));
     return {
       roundIdx: idx,

@@ -4,6 +4,9 @@ import { CONTEMPORARY_EVENTS } from "./era-pack-contemporary.js";
 import { ICONIC_EVENTS } from "./era-pack-iconic.js";
 import { ERA_MEDIA } from "./era-media.js";
 import { ERA_CALIBRATION } from "./era-calibration.js";
+import { DAILY_THEMES, ERA_THEMES } from "./era-themes.js";
+
+export { DAILY_THEMES };
 
 export const ERA_MIN_YEAR = -3500;
 export const ERA_MAX_YEAR = 2026;
@@ -26,19 +29,6 @@ export const VALID_CATEGORIES = new Set([
   "Nature & Space",
 ]);
 
-export const DAILY_THEMES = [
-  "Sky & Cosmos",
-  "Earth & Cataclysm",
-  "Sea, Ice & Voyages",
-  "Paper, Ink & Stories",
-  "Signals & Machines",
-  "Medicine & Mind",
-  "Everyday Firsts",
-  "Empires & Revolutions",
-  "Art, Sound & Spectacle",
-  "Hidden Worlds",
-];
-
 export const VALID_THEMES = new Set(DAILY_THEMES);
 
 export const ERA_EVENTS = [
@@ -48,12 +38,13 @@ export const ERA_EVENTS = [
   ...CONTEMPORARY_EVENTS,
 ].map((ev) => {
   const cal = ERA_CALIBRATION[ev.id] || null;
+  const curatedThemes = ERA_THEMES[ev.id];
   return {
     ...ev,
     wikiViews: cal?.wikiViews ?? 0,
     difficultyScore: cal?.difficultyScore ?? (ev.difficulty === 1 ? 25 : ev.difficulty === 3 ? 78 : 52),
     difficulty: cal?.difficulty ?? (ev.difficulty || 2),
-    themes: Array.isArray(ev.themes) ? ev.themes : [],
+    themes: Array.isArray(curatedThemes) ? curatedThemes : [],
     hint: ev.hint || "",
     media: ERA_MEDIA[ev.id] || null,
   };
