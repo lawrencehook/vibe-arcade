@@ -1896,7 +1896,7 @@ export function createClient() {
         } else {
           hintBlockHtml = `
             <div class="era-hint-row">
-              <button class="era-hint-trigger" id="era-hint-ask-btn">💡 Context Hint <span class="era-hint-cost">−${penaltyPct}% pts</span></button>
+              <button class="era-hint-trigger" id="era-hint-ask-btn" title="Reveal a context hint (−${penaltyPct}% score)">💡 Hint</button>
             </div>
           `;
         }
