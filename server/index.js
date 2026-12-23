@@ -21,6 +21,11 @@ import {
   startPracticeRun,
   submitPracticeGuess,
   revealPracticeHint,
+  getEraArchive,
+  startArchiveRun,
+  getArchiveRun,
+  submitArchiveGuess,
+  revealArchiveHint,
   getEraLeaderboard,
   getEraDashboard,
   getEventById,
@@ -127,6 +132,37 @@ app.post("/api/era/practice/hint", (req, res) => {
     return res.status(400).json(result);
   }
   res.json(result);
+});
+
+// Daily Archive: past Dailies, never written to era_daily_sessions or any leaderboard
+app.get("/api/era/archive", (req, res) => {
+  const { playerId } = resolveRequestPlayer(req);
+  res.json(getEraArchive(playerId));
+});
+
+app.get("/api/era/archive/run/:runId", (req, res) => {
+  const result = getArchiveRun(req.params.runId);
+  res.status(result.error ? 404 : 200).json(result);
+});
+
+app.post("/api/era/archive/start", (req, res) => {
+  const { playerId } = resolveRequestPlayer(req);
+  const result = startArchiveRun({
+    playerId,
+    dateKey: req.body?.dateKey,
+    restart: req.body?.restart === true,
+  });
+  res.status(result.error ? 400 : 200).json(result);
+});
+
+app.post("/api/era/archive/guess", (req, res) => {
+  const result = submitArchiveGuess(req.body || {});
+  res.status(result.error ? 400 : 200).json(result);
+});
+
+app.post("/api/era/archive/hint", (req, res) => {
+  const result = revealArchiveHint(req.body || {});
+  res.status(result.error ? 400 : 200).json(result);
 });
 
 // Spoiler-free disk-cached proxy for Wikimedia Commons event artwork (keeps RAM lean & hides filenames)

@@ -48,9 +48,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · 1906 San Francisco earthquake"
   },
   "ico-10": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Origin_of_Species_title_page.jpg/960px-Origin_of_Species_title_page.jpg",
-    "imageAlt": "On the Origin of Species",
-    "imageCredit": "Wikimedia Commons · On the Origin of Species"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Charles_Darwin_seated_crop.jpg/960px-Charles_Darwin_seated_crop.jpg",
+    "imageAlt": "Charles Darwin",
+    "imageCredit": "Wikimedia Commons · Charles Darwin (Public domain)"
   },
   "ico-11": {
     "imageUrl": "https://upload.wikimedia.org/wikipedia/en/6/6b/Harry_Potter_and_the_Philosopher%27s_Stone_Book_Cover.jpg",
@@ -103,9 +103,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Diners Club International"
   },
   "ico-21": {
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/20/Poliodrops.jpg",
-    "imageAlt": "Polio vaccine",
-    "imageCredit": "Wikimedia Commons · Polio vaccine"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Polio_vaccine%2C_1956_%2816635529011%29.jpg/960px-Polio_vaccine%2C_1956_%2816635529011%29.jpg",
+    "imageAlt": "Children lining up for polio vaccine injections",
+    "imageCredit": "Wikimedia Commons · Children lining up for polio vaccine injections (Mississippi Department of Archives and History, No restrictions)"
   },
   "ico-22": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/West_and_East_Germans_at_the_Brandenburg_Gate_in_1989.jpg/500px-West_and_East_Germans_at_the_Brandenburg_Gate_in_1989.jpg",
@@ -118,9 +118,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Storming of the Bastille"
   },
   "ico-24": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/United_States_Declaration_of_Independence.jpg/960px-United_States_Declaration_of_Independence.jpg",
-    "imageAlt": "United States Declaration of Independence",
-    "imageCredit": "Wikimedia Commons · United States Declaration of Independence"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Declaration_of_Independence_%281819%29%2C_by_John_Trumbull.jpg/960px-Declaration_of_Independence_%281819%29%2C_by_John_Trumbull.jpg",
+    "imageAlt": "Declaration of Independence, by John Trumbull",
+    "imageCredit": "Wikimedia Commons · Declaration of Independence, by John Trumbull (John Trumbull, Public domain)"
   },
   "ico-25": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg/500px-Tour_Eiffel_Wikimedia_Commons_%28cropped%29.jpg",
@@ -168,9 +168,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Great Bath, Mohenjo-daro"
   },
   "anc-04": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/%D0%9D%D0%B8%D0%B7%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%87%D0%BD%D0%BE%D1%81%D1%82%D1%8C_%D0%BD%D0%B0%D0%B4_%D0%A1%D0%BE%D0%BC%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%BC%D0%B8_%D0%B3%D0%BE%D1%80%D0%B0%D0%BC%D0%B8.jpg/960px-%D0%9D%D0%B8%D0%B7%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%87%D0%BD%D0%BE%D1%81%D1%82%D1%8C_%D0%BD%D0%B0%D0%B4_%D0%A1%D0%BE%D0%BC%D0%BD%D0%B8%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D1%8B%D0%BC%D0%B8_%D0%B3%D0%BE%D1%80%D0%B0%D0%BC%D0%B8.jpg",
-    "imageAlt": "Wrangel Island",
-    "imageCredit": "Wikimedia Commons · Wrangel Island"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Woolly_mammoth_model_Royal_BC_Museum_in_Victoria.jpg/960px-Woolly_mammoth_model_Royal_BC_Museum_in_Victoria.jpg",
+    "imageAlt": "Woolly mammoth model, Royal BC Museum",
+    "imageCredit": "Wikimedia Commons · Woolly mammoth model, Royal BC Museum (Thomas Quine, CC BY 2.0)"
   },
   "anc-05": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Complaint_tablet_to_Ea-Nasir_2023.JPG/960px-Complaint_tablet_to_Ea-Nasir_2023.JPG",
@@ -213,9 +213,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Eratosthenes"
   },
   "anc-13": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Rosetta_Stone.JPG/960px-Rosetta_Stone.JPG",
-    "imageAlt": "Rosetta Stone",
-    "imageCredit": "Wikimedia Commons · Rosetta Stone"
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ab/RosettaStoneDetail.jpg",
+    "imageAlt": "Hieroglyphs carved into the Rosetta Stone",
+    "imageCredit": "Wikimedia Commons · Hieroglyphs carved into the Rosetta Stone (CC BY-SA 3.0)"
   },
   "anc-14": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/ZhangQianTravels.jpg/500px-ZhangQianTravels.jpg",
@@ -308,9 +308,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Great Zimbabwe"
   },
   "anc-32": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/A_Maori_man_and_Joseph_Banks_exchanging_a_crayfish_for_a_piece_of_cloth%2C_c._1769.jpg/500px-A_Maori_man_and_Joseph_Banks_exchanging_a_crayfish_for_a_piece_of_cloth%2C_c._1769.jpg",
-    "imageAlt": "History of New Zealand",
-    "imageCredit": "Wikimedia Commons · History of New Zealand"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/00_0524_Te_Aurere%2C_ein_Doppelrumpf-Kanu_%28Waka_Hourua%29_der_Maoris.jpg/960px-00_0524_Te_Aurere%2C_ein_Doppelrumpf-Kanu_%28Waka_Hourua%29_der_Maoris.jpg",
+    "imageAlt": "Te Aurere, a modern double-hulled voyaging canoe (waka hourua)",
+    "imageCredit": "Wikimedia Commons · Te Aurere, a modern double-hulled voyaging canoe (waka hourua) (W. Bulach, CC BY-SA 4.0)"
   },
   "anc-33": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
@@ -398,9 +398,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Kabuki"
   },
   "mod-10": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Title_page_first_edition_Don_Quijote.jpg/960px-Title_page_first_edition_Don_Quijote.jpg",
-    "imageAlt": "Don Quixote",
-    "imageCredit": "Wikimedia Commons · Don Quixote"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Don_Quijote_Illustration_by_Gustave_Dore_VII.jpg/960px-Don_Quijote_Illustration_by_Gustave_Dore_VII.jpg",
+    "imageAlt": "Don Quixote and the windmill, by Gustave Doré",
+    "imageCredit": "Wikimedia Commons · Don Quixote and the windmill, by Gustave Doré (Gustave Doré / Héliodore Pisan, Public domain)"
   },
   "mod-11": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Jupiter_and_the_Galilean_Satellites_%28True_Color%29.png/500px-Jupiter_and_the_Galilean_Satellites_%28True_Color%29.png",
@@ -464,8 +464,8 @@ export const ERA_MEDIA = {
   },
   "mod-23": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Rosetta_Stone.JPG/960px-Rosetta_Stone.JPG",
-    "imageAlt": "Rosetta Stone",
-    "imageCredit": "Wikimedia Commons · Rosetta Stone"
+    "imageAlt": "The Rosetta Stone in the British Museum",
+    "imageCredit": "Wikimedia Commons · The Rosetta Stone in the British Museum (Hans Hillewaert, CC BY-SA 4.0)"
   },
   "mod-24": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Empty_tin_can2009-01-19.jpg/960px-Empty_tin_can2009-01-19.jpg",
@@ -498,9 +498,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Carrington Event"
   },
   "mod-30": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Why_London_Underground_is_nicknamed_The_Tube.jpg/500px-Why_London_Underground_is_nicknamed_The_Tube.jpg",
-    "imageAlt": "London Underground",
-    "imageCredit": "Wikimedia Commons · London Underground"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Metropolitan_Railway%2C_Praed_Street_Junction.jpg/960px-Metropolitan_Railway%2C_Praed_Street_Junction.jpg",
+    "imageAlt": "Metropolitan Railway steam train at Praed Street Junction",
+    "imageCredit": "Wikimedia Commons · Metropolitan Railway steam train at Praed Street Junction (Public domain)"
   },
   "mod-31": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Emperor_Meiji_by_Takahashi_Yuichi.jpg/960px-Emperor_Meiji_by_Takahashi_Yuichi.jpg",
@@ -523,9 +523,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Women's suffrage in New Zealand"
   },
   "mod-35": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Commemorative_album_of_1896_Olympic_Games_-_cover_by_E._Gilli%C3%A9ron.jpg/960px-Commemorative_album_of_1896_Olympic_Games_-_cover_by_E._Gilli%C3%A9ron.jpg",
-    "imageAlt": "1896 Summer Olympics",
-    "imageCredit": "Wikimedia Commons · 1896 Summer Olympics"
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Games_of_the_I_Olympiad%2C_Panathenaic_Stadium%2C_Athens%2C_Greece_-_DPLA_-_8c8f5be2734a5c18237a4c2b9a730e69.jpg",
+    "imageAlt": "Panathenaic Stadium during the first modern Olympics",
+    "imageCredit": "Wikimedia Commons · Panathenaic Stadium during the first modern Olympics (Catsimpoolas, Nicholas, Public domain)"
   },
   "mod-36": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Orville_Wright_1905-crop.jpg/960px-Orville_Wright_1905-crop.jpg",
@@ -648,9 +648,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Shinkansen"
   },
   "con-20": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/%D0%9F%D0%B5%D1%80%D0%B5%D1%81%D0%B0%D0%B6%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5_%D1%81%D0%B5%D1%80%D0%B4%D1%86%D0%B5_%D0%B2_%D0%B3%D1%80%D1%83%D0%B4%D0%BD%D0%BE%D0%B9_%D0%BA%D0%BB%D0%B5%D1%82%D0%BA%D0%B5_%D1%80%D0%B5%D1%86%D0%B8%D0%BF%D0%B8%D0%B5%D0%BD%D1%82%D0%B0.JPG/960px-%D0%9F%D0%B5%D1%80%D0%B5%D1%81%D0%B0%D0%B6%D0%B5%D0%BD%D0%BD%D0%BE%D0%B5_%D1%81%D0%B5%D1%80%D0%B4%D1%86%D0%B5_%D0%B2_%D0%B3%D1%80%D1%83%D0%B4%D0%BD%D0%BE%D0%B9_%D0%BA%D0%BB%D0%B5%D1%82%D0%BA%D0%B5_%D1%80%D0%B5%D1%86%D0%B8%D0%BF%D0%B8%D0%B5%D0%BD%D1%82%D0%B0.JPG",
-    "imageAlt": "Heart transplantation",
-    "imageCredit": "Wikimedia Commons · Heart transplantation"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Aankomst_Dr._Chris_Barnard_op_Schiphol._Hier_tijdens_persconferentie%2C_Bestanddeelnr_921-3308.jpg/960px-Aankomst_Dr._Chris_Barnard_op_Schiphol._Hier_tijdens_persconferentie%2C_Bestanddeelnr_921-3308.jpg",
+    "imageAlt": "Surgeon Christiaan Barnard at a press conference",
+    "imageCredit": "Wikimedia Commons · Surgeon Christiaan Barnard at a press conference (Ron Kroon / Anefo, CC0)"
   },
   "con-21": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/ARPANET_first_router_2.jpg/960px-ARPANET_first_router_2.jpg",
@@ -678,9 +678,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Voyager Golden Record"
   },
   "con-26": {
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Child_with_Smallpox_Bangladesh.jpg/960px-Child_with_Smallpox_Bangladesh.jpg",
-    "imageAlt": "Smallpox",
-    "imageCredit": "Wikimedia Commons · Smallpox"
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Fighting_smallpox_in_Niger%2C_1969.jpg/960px-Fighting_smallpox_in_Niger%2C_1969.jpg",
+    "imageAlt": "Smallpox vaccination campaign in Niger",
+    "imageCredit": "Wikimedia Commons · Smallpox vaccination campaign in Niger (Photo Credit: Content Providers(s): CDC/ Dr. J. D. Millar, Public domain)"
   },
   "con-27": {
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Alexey_Pajitnov_January_2008_cropped.jpg",
@@ -708,9 +708,9 @@ export const ERA_MEDIA = {
     "imageCredit": "Wikimedia Commons · Dolly (sheep)"
   },
   "con-32": {
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Wingdings_sample_%28cropped%29.png",
-    "imageAlt": "Emoji",
-    "imageCredit": "Wikimedia Commons · Emoji"
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/14/N502it.jpg",
+    "imageAlt": "NTT DoCoMo i-mode phone",
+    "imageCredit": "Wikimedia Commons · NTT DoCoMo i-mode phone (Marus, CC BY-SA 3.0)"
   },
   "con-33": {
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Wikipedia_founders_Jimmy_Wales_and_Larry_Sanger_in_2026.jpg/500px-Wikipedia_founders_Jimmy_Wales_and_Larry_Sanger_in_2026.jpg",

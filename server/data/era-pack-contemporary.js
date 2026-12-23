@@ -12,7 +12,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Band-Aid",
     difficulty: 3,
     themes: ["Everyday Firsts", "Medicine & Mind"],
-    hint: "Invented just as American Prohibition began and women across the United States finally won the federal right to vote."
+    hint: "The strip was devised after World War I began but before the Wall Street Crash."
   },
   {
     id: "con-02",
@@ -27,7 +27,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/R.U.R.",
     difficulty: 3,
     themes: ["Paper, Ink & Stories", "Art, Sound & Spectacle", "Signals & Machines"],
-    hint: "Premiered in a newly independent Central European republic during the same year Albert Einstein received the Nobel Prize in Physics."
+    hint: "It premiered in newly independent Czechoslovakia, after World War I ended but before Mickey Mouse's film debut."
   },
   {
     id: "con-03",
@@ -42,7 +42,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Discovery_of_the_tomb_of_Tutankhamun",
     difficulty: 2,
     themes: ["Hidden Worlds", "Empires & Revolutions"],
-    hint: "Uncovered at the dawn of the Jazz Age, the same year the BBC began broadcasting and the Soviet Union formally formed."
+    hint: "The doorway was breached after World War I ended but before Charles Lindbergh flew solo across the Atlantic."
   },
   {
     id: "con-04",
@@ -57,7 +57,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Penicillin",
     difficulty: 1,
     themes: ["Medicine & Mind", "Hidden Worlds"],
-    hint: "Stumbled upon shortly before the Wall Street Crash, the same year Mickey Mouse whistled onscreen in Steamboat Willie."
+    hint: "The mold was noticed after Tutankhamun's tomb was opened but before Hitler became chancellor of Germany."
   },
   {
     id: "con-05",
@@ -72,7 +72,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Pluto",
     difficulty: 1,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Detected during the opening stretch of the Great Depression, the same year Uruguay hosted the very first FIFA World Cup."
+    hint: "The dot was spotted after Charles Lindbergh flew solo across the Atlantic but before the Hindenburg disaster."
   },
   {
     id: "con-06",
@@ -87,7 +87,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Christ_the_Redeemer_(statue)",
     difficulty: 2,
     themes: ["Art, Sound & Spectacle"],
-    hint: "Dedicated during the depths of the Great Depression, the very same year the Empire State Building opened in New York."
+    hint: "The statue was unveiled after Charles Lindbergh flew solo across the Atlantic but before World War II began."
   },
   {
     id: "con-07",
@@ -102,7 +102,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Golden_Gate_Bridge",
     difficulty: 1,
     themes: ["Art, Sound & Spectacle", "Sea, Ice & Voyages"],
-    hint: "Celebrated on foot during the New Deal era, just weeks after the Hindenburg disaster and the same year Amelia Earhart vanished."
+    hint: "The span opened after U.S. Prohibition was repealed but before the attack on Pearl Harbor."
   },
   {
     id: "con-08",
@@ -117,7 +117,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Coelacanth",
     difficulty: 3,
     themes: ["Hidden Worlds", "Sea, Ice & Voyages", "Earth & Cataclysm"],
-    hint: "Hauled ashore on the tense eve of World War II, the same year Orson Welles broadcast The War of the Worlds."
+    hint: "The fish was caught after Amelia Earhart's solo Atlantic flight but before the D-Day landings."
   },
   {
     id: "con-09",
@@ -132,7 +132,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Lascaux",
     difficulty: 3,
     themes: ["Hidden Worlds", "Art, Sound & Spectacle"],
-    hint: "Found in rural France only months after German forces occupied Paris, while the Battle of Britain raged across the Channel."
+    hint: "The cave was found after the Berlin Olympics but before World War II ended."
   },
   {
     id: "con-10",
@@ -147,7 +147,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Velcro",
     difficulty: 3,
     themes: ["Everyday Firsts", "Hidden Worlds"],
-    hint: "Conceived in neutral Switzerland amid World War II, the same year Citizen Kane premiered and Pearl Harbor drew America into battle."
+    hint: "The idea struck after the Hindenburg disaster but before the Berlin Airlift."
   },
   {
     id: "con-11",
@@ -162,7 +162,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Microwave_oven",
     difficulty: 3,
     themes: ["Everyday Firsts", "Signals & Machines"],
-    hint: "Discovered from wartime radar tubes in the closing year of World War II, right as the United Nations took shape."
+    hint: "The snack melted after the attack on Pearl Harbor but before Queen Elizabeth II's coronation."
   },
   {
     id: "con-12",
@@ -177,7 +177,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Transistor",
     difficulty: 2,
     themes: ["Signals & Machines"],
-    hint: "Demonstrated at the dawn of the Cold War, the same year Chuck Yeager broke the sound barrier and India gained independence."
+    hint: "The device first worked after the D-Day landings but before the Korean War ended."
   },
   {
     id: "con-13",
@@ -192,7 +192,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/DNA",
     difficulty: 1,
     themes: ["Medicine & Mind", "Hidden Worlds"],
-    hint: "Published the very same spring Edmund Hillary and Tenzing Norgay conquered Mount Everest and Queen Elizabeth II was crowned in London."
+    hint: "The paper appeared after the state of Israel was founded but before Sputnik was launched."
   },
   {
     id: "con-14",
@@ -207,7 +207,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/SS_Ideal_X",
     difficulty: 3,
     themes: ["Sea, Ice & Voyages", "Everyday Firsts"],
-    hint: "Set sail during the Eisenhower era, the same year the Interstate Highway Act passed and Elvis Presley swept American television."
+    hint: "The ship sailed after Queen Elizabeth II's coronation but before John F. Kennedy was elected president."
   },
   {
     id: "con-15",
@@ -222,7 +222,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Sputnik_1",
     difficulty: 1,
     themes: ["Sky & Cosmos", "Signals & Machines", "Empires & Revolutions"],
-    hint: "Launched during the International Geophysical Year, shortly after the Treaty of Rome laid the groundwork for European economic integration."
+    hint: "The signal was heard after the Korean War ended but before the Berlin Wall went up."
   },
   {
     id: "con-16",
@@ -237,7 +237,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Instant_noodle",
     difficulty: 3,
     themes: ["Everyday Firsts"],
-    hint: "Perfected during Japan's postwar economic boom, the very same year NASA opened its doors and Lego patented its interlocking brick."
+    hint: "The noodles went on sale after the Korean War ended but before Tokyo first hosted the Olympics."
   },
   {
     id: "con-17",
@@ -247,12 +247,12 @@ export const CONTEMPORARY_EVENTS = [
     displayYear: "1960 CE",
     category: "Exploration",
     location: "Mariana Trench, Pacific Ocean",
-    story: "Swiss oceanographer Jacques Piccard and U.S. Navy lieutenant Don Walsh endured a cracking outer window and crushing pressure over a thousand times sea level to reach the ocean's deepest known point. Through the viewports they spotted a living flatfish—proving complex vertebrate life thrives even in Earth's darkest abyss.",
+    story: "Swiss oceanographer Jacques Piccard and U.S. Navy lieutenant Don Walsh endured a cracking outer window and crushing pressure over a thousand times sea level to reach the ocean's deepest known point. Piccard reported seeing a flatfish on the bottom, but biologists have long disputed the sighting because no fish is known to survive at such depths.",
     sourceTitle: "Trieste (bathyscaphe)",
     sourceUrl: "https://en.wikipedia.org/wiki/Trieste_(bathyscaphe)",
     difficulty: 3,
     themes: ["Sea, Ice & Voyages", "Hidden Worlds", "Earth & Cataclysm"],
-    hint: "Completed the same year the first working laser fired and John F. Kennedy debated Richard Nixon on live American television."
+    hint: "The dive came after Disneyland opened but before John F. Kennedy's assassination."
   },
   {
     id: "con-18",
@@ -260,14 +260,15 @@ export const CONTEMPORARY_EVENTS = [
     clue: "Residents wake on a quiet Sunday morning to find barbed wire, torn-up cobblestones, and armed guards slicing streets, subway lines, and families clean in two.",
     year: 1961,
     displayYear: "1961 CE",
+    topicGroup: "berlin-wall",
     category: "History",
     location: "Berlin, Germany",
-    story: "East German authorities erected the barrier rapidly to halt a mass exodus of millions of citizens fleeing westward for freedom and economic opportunity. Reinforced into concrete slabs and watchtowers, the wall stood for twenty-eight years as the starkest physical emblem of the Cold War.",
+    story: "East German authorities erected the barrier rapidly to halt a mass exodus of millions of citizens fleeing westward for freedom and economic opportunity. Reinforced into concrete slabs and watchtowers, the wall became the starkest physical emblem of the Cold War.",
     sourceTitle: "Berlin Wall",
     sourceUrl: "https://en.wikipedia.org/wiki/Berlin_Wall",
     difficulty: 1,
     themes: ["Empires & Revolutions"],
-    hint: "Erected during a razor-sharp Cold War standoff, just months after Yuri Gagarin orbited Earth and the Bay of Pigs failed."
+    hint: "The barrier went up after the Hungarian Uprising was crushed but before the Beatles first toured America."
   },
   {
     id: "con-19",
@@ -282,7 +283,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Shinkansen",
     difficulty: 2,
     themes: ["Signals & Machines", "Everyday Firsts"],
-    hint: "Unveiled just in time for Tokyo's first Summer Olympics, the same year Beatlemania swept America and the Civil Rights Act passed."
+    hint: "The trains started running after the Cuban Revolution but before the first Moon landing."
   },
   {
     id: "con-20",
@@ -297,7 +298,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Heart_transplantation",
     difficulty: 2,
     themes: ["Medicine & Mind"],
-    hint: "Performed near the close of the Summer of Love year, alongside Sgt. Pepper's release and the very first Super Bowl."
+    hint: "The operation came after John F. Kennedy's assassination but before the oil crisis sent fuel prices soaring."
   },
   {
     id: "con-21",
@@ -312,7 +313,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/ARPANET",
     difficulty: 2,
     themes: ["Signals & Machines"],
-    hint: "Transmitted only months after Apollo astronauts walked on the Moon and hundreds of thousands gathered in the mud at Woodstock."
+    hint: "The message was sent after Martin Luther King Jr.'s \"I Have a Dream\" speech but before the Watergate break-in."
   },
   {
     id: "con-22",
@@ -327,7 +328,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Pong",
     difficulty: 1,
     themes: ["Art, Sound & Spectacle", "Signals & Machines", "Everyday Firsts"],
-    hint: "Installed in a tavern the same year Richard Nixon visited China, The Godfather hit theaters, and Apollo made its final lunar landing."
+    hint: "The machine was installed after the Woodstock festival but before Star Wars reached theaters."
   },
   {
     id: "con-23",
@@ -342,7 +343,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Sydney_Opera_House",
     difficulty: 2,
     themes: ["Art, Sound & Spectacle"],
-    hint: "Inaugurated just as the global oil crisis struck, the same year Motorola demonstrated the first handheld mobile phone call."
+    hint: "The doors opened after the Beatles broke up but before Concorde began carrying passengers."
   },
   {
     id: "con-24",
@@ -357,7 +358,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Terracotta_Army",
     difficulty: 2,
     themes: ["Hidden Worlds", "Empires & Revolutions"],
-    hint: "Discovered during the late Cultural Revolution, the same year Richard Nixon resigned over Watergate and Ernő Rubik invented his puzzle cube."
+    hint: "The discovery came after Richard Nixon visited China but before John Lennon's death."
   },
   {
     id: "con-25",
@@ -372,7 +373,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
     difficulty: 2,
     themes: ["Sky & Cosmos", "Art, Sound & Spectacle", "Paper, Ink & Stories"],
-    hint: "Blasted off during the same summer Star Wars revolutionized cinema and the Apple II brought color graphics to home computers."
+    hint: "The probes launched after the last Apollo Moon landing but before the first Space Shuttle flight."
   },
   {
     id: "con-26",
@@ -380,6 +381,7 @@ export const CONTEMPORARY_EVENTS = [
     clue: "Health delegates gathered in Geneva formally certify that an ancient viral scourge responsible for hundreds of millions of deaths no longer circulates anywhere on Earth.",
     year: 1980,
     displayYear: "1980 CE",
+    topicGroup: "smallpox",
     category: "History",
     location: "Geneva, Switzerland",
     story: "Achieved through an unprecedented global vaccination and \"ring containment\" campaign led by the World Health Organization, smallpox became the first—and still only—human disease completely wiped out. The triumph spared tens of millions of future lives and ended routine smallpox vaccination worldwide.",
@@ -387,7 +389,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Smallpox",
     difficulty: 2,
     themes: ["Medicine & Mind", "Earth & Cataclysm"],
-    hint: "Certified just days before Mount St. Helens erupted, the same year Pac-Man debuted in arcades and CNN launched round-the-clock news."
+    hint: "The certification came after the fall of Saigon but before the Live Aid concerts."
   },
   {
     id: "con-27",
@@ -395,14 +397,15 @@ export const CONTEMPORARY_EVENTS = [
     clue: "Testing hardware at a Moscow research academy, a software engineer writes a hypnotic falling-block puzzle using plain text brackets because his monitor lacks graphics.",
     year: 1984,
     displayYear: "1984 CE",
+    yearRange: [1984, 1985],
     category: "Arts & Culture",
     location: "Moscow, USSR",
-    story: "Inspired by wooden pentomino puzzles, Alexey Pajitnov programmed Tetris on an Elektronika 60 and watched colleagues stop working as floppy disks spread across Moscow. Bundled later with Nintendo's Game Boy, the Soviet puzzle crossed the Iron Curtain to become one of the best-selling games in history.",
+    story: "Inspired by wooden pentomino puzzles, Alexey Pajitnov programmed Tetris on an Elektronika 60 and watched colleagues stop working as floppy disks spread across Moscow. The Tetris Company dates its creation to June 1984, while many historians place it in 1985, so either year counts as exact here.",
     sourceTitle: "Tetris",
     sourceUrl: "https://en.wikipedia.org/wiki/Tetris",
     difficulty: 2,
     themes: ["Art, Sound & Spectacle", "Signals & Machines"],
-    hint: "Programmed behind the Iron Curtain the very same year Apple unveiled the Macintosh and Los Angeles hosted the Summer Olympics."
+    hint: "The game was written after Pac-Man hit arcades but before the Berlin Wall fell."
   },
   {
     id: "con-28",
@@ -410,6 +413,7 @@ export const CONTEMPORARY_EVENTS = [
     clue: "Watching grainy deep-sea video feeds inside a dimly lit ship cabin in the North Atlantic, researchers gasp as a giant corroded steam boiler drifts into view.",
     year: 1985,
     displayYear: "1985 CE",
+    topicGroup: "titanic",
     category: "Exploration",
     location: "North Atlantic Ocean",
     story: "Oceanographer Robert Ballard and French engineer Jean-Louis Michel found the sunken liner nearly four kilometers down by tracking its mile-long debris trail—while secretly completing a U.S. Navy survey of two lost nuclear submarines. The footage proved the ship had snapped cleanly in two before reaching the seabed.",
@@ -417,7 +421,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic",
     difficulty: 2,
     themes: ["Sea, Ice & Voyages", "Hidden Worlds", "Earth & Cataclysm"],
-    hint: "Spotted on the seabed the same year Mikhail Gorbachev led the Soviet Union, Live Aid rocked stadiums, and Back to the Future premiered."
+    hint: "The wreck was found after John Lennon's death but before the Berlin Wall fell."
   },
   {
     id: "con-29",
@@ -432,7 +436,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/World_Wide_Web",
     difficulty: 1,
     themes: ["Signals & Machines", "Paper, Ink & Stories"],
-    hint: "Circulated at a Swiss physics lab months before crowds tore down the Berlin Wall and Nintendo released the handheld Game Boy."
+    hint: "The memo was written after the Challenger disaster but before the Channel Tunnel opened."
   },
   {
     id: "con-30",
@@ -447,7 +451,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/1994_South_African_general_election",
     difficulty: 1,
     themes: ["Empires & Revolutions"],
-    hint: "Held the same spring the Channel Tunnel linked Britain to France, shortly before Jeff Bezos founded Amazon and Sony launched PlayStation."
+    hint: "The vote was held after the Soviet Union dissolved but before Princess Diana's death."
   },
   {
     id: "con-31",
@@ -462,22 +466,22 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Dolly_(sheep)",
     difficulty: 1,
     themes: ["Medicine & Mind"],
-    hint: "Born the same summer Atlanta hosted the Olympic Games, while IBM's Deep Blue challenged Garry Kasparov and the Nintendo 64 debuted."
+    hint: "The lamb was born after the Soviet Union dissolved but before the Y2K scare passed."
   },
   {
     id: "con-32",
-    title: "First Emoji Set Debuts in Japan",
+    title: "DoCoMo Launches Its Emoji Set in Japan",
     clue: "Working within a cramped twelve-by-twelve pixel grid for early mobile internet phones, designer Shigetaka Kurita crafts 176 tiny symbols for weather, hearts, and moods.",
     year: 1999,
     displayYear: "1999 CE",
     category: "Arts & Culture",
     location: "Tokyo, Japan",
-    story: "Drawing inspiration from manga shorthand, kanji characters, and street signs, Kurita built the icons for NTT DoCoMo's i-mode service so short messages could convey emotional tone. Once Unicode standardized them worldwide, those humble pixel pictograms evolved into a global visual dialect—and entered MoMA's permanent collection.",
+    story: "Drawing inspiration from manga shorthand, kanji characters, and street signs, Kurita built the icons for NTT DoCoMo's i-mode service so short messages could convey emotional tone. A rival carrier had released a smaller set two years earlier, but it was DoCoMo's popular version that spread the idea and later entered MoMA's permanent collection.",
     sourceTitle: "Emoji",
     sourceUrl: "https://en.wikipedia.org/wiki/Emoji",
     difficulty: 3,
     themes: ["Paper, Ink & Stories", "Everyday Firsts", "Art, Sound & Spectacle"],
-    hint: "Launched as the world braced for the Y2K bug, the same year the euro entered financial markets and The Matrix stunned moviegoers."
+    hint: "The symbols launched after Hong Kong returned to China but before Facebook started at Harvard."
   },
   {
     id: "con-33",
@@ -492,7 +496,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Wikipedia",
     difficulty: 1,
     themes: ["Paper, Ink & Stories", "Signals & Machines"],
-    hint: "Opened online right after the dot-com boom peaked, the same year Apple unveiled the original iPod and Harry Potter hit cinemas."
+    hint: "The site went live after Google was founded but before YouTube's first video."
   },
   {
     id: "con-34",
@@ -504,10 +508,10 @@ export const CONTEMPORARY_EVENTS = [
     location: "San Francisco, USA",
     story: "Although backstage engineers nervously rehearsed a precise sequence of taps so the finicky demo units wouldn't crash during the keynote, multi-touch pinch-to-zoom dazzled audiences instantly. Paired soon after with an open mobile app ecosystem, the touchscreen smartphone reshaped daily communication, photography, navigation, and commerce.",
     sourceTitle: "iPhone (1st generation)",
-    sourceUrl: "https://en.wikipedia.org/wiki/iPhone_(1st_generation)",
+    sourceUrl: "https://en.wikipedia.org/wiki/IPhone_(1st_generation)",
     difficulty: 1,
     themes: ["Signals & Machines", "Everyday Firsts"],
-    hint: "Unveiled just before the global financial crisis struck, the same year Netflix introduced online streaming and the final Harry Potter novel arrived."
+    hint: "The device was unveiled after Facebook started at Harvard but before London hosted the Summer Olympics."
   },
   {
     id: "con-35",
@@ -522,7 +526,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Svalbard_Global_Seed_Vault",
     difficulty: 3,
     themes: ["Earth & Cataclysm", "Sea, Ice & Voyages"],
-    hint: "Opened in the Arctic during the year Lehman Brothers collapsed, Beijing hosted the Summer Olympics, and the Large Hadron Collider powered on."
+    hint: "The vault opened after Hurricane Katrina struck New Orleans but before London hosted the Summer Olympics."
   },
   {
     id: "con-36",
@@ -537,7 +541,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/First_observation_of_gravitational_waves",
     difficulty: 2,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Recorded the same year New Horizons zipped past Pluto, world leaders signed the Paris Climate Agreement, and Hamilton opened on Broadway."
+    hint: "The signal arrived after London hosted the Summer Olympics but before the COVID-19 pandemic."
   },
   {
     id: "con-37",
@@ -552,7 +556,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol",
     difficulty: 1,
     themes: ["Signals & Machines", "Medicine & Mind"],
-    hint: "Played out in Seoul the same year Pokémon Go sent crowds outdoors, Britain voted for Brexit, and Rio hosted the Olympics."
+    hint: "The match was played after London hosted the Summer Olympics but before the COVID-19 pandemic."
   },
   {
     id: "con-38",
@@ -567,7 +571,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Event_Horizon_Telescope",
     difficulty: 1,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Revealed right before the pandemic era, the very same month Notre-Dame's spire burned in Paris and Avengers: Endgame hit theaters."
+    hint: "The image was released after Britain voted for Brexit but before ChatGPT was released to the public."
   },
   {
     id: "con-39",
@@ -582,7 +586,7 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Webb%27s_First_Deep_Field",
     difficulty: 1,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Unveiled the same year war erupted in Ukraine, Queen Elizabeth II passed away, and OpenAI introduced ChatGPT to the public."
+    hint: "The picture was unveiled after the COVID-19 pandemic began but before Paris hosted the Summer Olympics."
   },
   {
     id: "con-40",
@@ -597,6 +601,6 @@ export const CONTEMPORARY_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Chang%27e_6",
     difficulty: 3,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Touched down on Earth the same summer Paris hosted the Olympic Games, following a total solar eclipse across North America."
+    hint: "The capsule landed after Queen Elizabeth II's death and after ChatGPT was released to the public."
   }
 ];

@@ -12,7 +12,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Pedro_%C3%81lvares_Cabral",
     difficulty: 2,
     themes: ["Sea, Ice & Voyages", "Empires & Revolutions"],
-    hint: "This Atlantic landfall occurred shortly after Columbus's initial Caribbean voyages and Vasco da Gama's sea route to India."
+    hint: "The fleet made landfall after Columbus first crossed the Atlantic but before Magellan's expedition set sail."
   },
   {
     id: "mod-02",
@@ -27,7 +27,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Sistine_Chapel_ceiling",
     difficulty: 1,
     themes: ["Art, Sound & Spectacle"],
-    hint: "This High Renaissance unveiling came just a few years before Martin Luther sparked the Protestant Reformation in Wittenberg."
+    hint: "The scaffolding came down after Columbus's first voyage but before Henry VIII broke with Rome."
   },
   {
     id: "mod-03",
@@ -42,7 +42,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Dancing_plague_of_1518",
     difficulty: 3,
     themes: ["Medicine & Mind"],
-    hint: "This eerie Rhineland outbreak struck right as Martin Luther challenged papal indulgences and Hernán Cortés prepared to invade Mexico."
+    hint: "The dancing broke out after Leonardo began the Mona Lisa but before Henry VIII broke with Rome."
   },
   {
     id: "mod-04",
@@ -57,7 +57,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Magellan_expedition",
     difficulty: 1,
     themes: ["Sea, Ice & Voyages"],
-    hint: "The surviving vessel returned to Spain shortly after Hernán Cortés toppled the Aztec capital of Tenochtitlan."
+    hint: "The survivors came home after Martin Luther posted his Ninety-five Theses but before Pizarro captured the Inca capital."
   },
   {
     id: "mod-05",
@@ -72,7 +72,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/1556_Shaanxi_earthquake",
     difficulty: 3,
     themes: ["Earth & Cataclysm"],
-    hint: "This catastrophic Ming dynasty tremor struck while Queen Mary Tudor ruled England and Charles V abdicated the Habsburg throne."
+    hint: "The quake struck after Copernicus published his Sun-centered theory but before the Spanish Armada sailed."
   },
   {
     id: "mod-06",
@@ -87,7 +87,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/SN_1572",
     difficulty: 3,
     themes: ["Sky & Cosmos"],
-    hint: "This blazing stellar observation took place during Elizabeth I's reign, the same year as France's St. Bartholomew's Day massacre."
+    hint: "The new star blazed after Elizabeth I took the English throne but before the Spanish Armada sailed."
   },
   {
     id: "mod-07",
@@ -95,6 +95,7 @@ export const MODERN_EVENTS = [
     clue: "To realign Easter with the spring equinox, Pope Gregory XIII decrees that Thursday the fourth of October will be followed immediately by Friday the fifteenth.",
     year: 1582,
     displayYear: "1582 CE",
+    topicGroup: "calendar-reform",
     category: "Everyday Life",
     location: "Rome, Italy",
     story: "The old Julian calendar drifted roughly one day every 128 years, pushing seasonal festivals steadily out of sync with the Sun. Catholic nations like Spain, Italy, and Poland jumped ahead right away, while Protestant Britain waited 170 years and Russia did not adopt it until 1918.",
@@ -102,7 +103,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Gregorian_calendar",
     difficulty: 2,
     themes: ["Everyday Firsts", "Sky & Cosmos"],
-    hint: "This papal calendar reform launched during Elizabeth I's reign, several years before England defeated the Spanish Armada."
+    hint: "The decree came after the naval Battle of Lepanto but before Shakespeare's Globe Theatre opened."
   },
   {
     id: "mod-08",
@@ -117,7 +118,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Battle_of_Tondibi",
     difficulty: 3,
     themes: ["Empires & Revolutions"],
-    hint: "This trans-Saharan gunpowder campaign unfolded shortly after the Spanish Armada failed and as William Shakespeare began staging plays in London."
+    hint: "The battle was fought after the naval clash at Lepanto but before English settlers founded Jamestown."
   },
   {
     id: "mod-09",
@@ -132,7 +133,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Kabuki",
     difficulty: 3,
     themes: ["Art, Sound & Spectacle"],
-    hint: "This vibrant street performance emerged the exact year Queen Elizabeth I died and Tokugawa Ieyasu became Japan's shogun."
+    hint: "The first performances came after the Spanish Armada sailed but before the Mayflower crossed the Atlantic."
   },
   {
     id: "mod-10",
@@ -147,7 +148,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Don_Quixote",
     difficulty: 2,
     themes: ["Paper, Ink & Stories", "Art, Sound & Spectacle"],
-    hint: "Cervantes released his satirical masterpiece during King James I's early reign, the same year conspirators hatched London's Gunpowder Plot."
+    hint: "The book appeared after the Spanish Armada sailed but before the Mayflower crossed the Atlantic."
   },
   {
     id: "mod-11",
@@ -162,7 +163,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Galilean_moons",
     difficulty: 1,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "These telescopic observations debuted shortly after English settlers founded Jamestown and right before the King James Bible entered print."
+    hint: "The discovery came after Shakespeare's Globe Theatre opened but before the Thirty Years' War broke out."
   },
   {
     id: "mod-12",
@@ -177,7 +178,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Cornelis_Drebbel",
     difficulty: 3,
     themes: ["Sea, Ice & Voyages", "Signals & Machines"],
-    hint: "This underwater demonstration unfolded beneath London's river during the same year the Mayflower carried Pilgrims across the Atlantic."
+    hint: "The demonstration came after the Gunpowder Plot was foiled but before the English Civil War began."
   },
   {
     id: "mod-13",
@@ -192,7 +193,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Tulip_mania",
     difficulty: 2,
     themes: ["Everyday Firsts"],
-    hint: "This notorious Dutch financial crash happened amid Europe's Thirty Years' War, just after Harvard College was founded in Massachusetts."
+    hint: "The bubble burst after the Mayflower crossed the Atlantic but before King Charles I was executed."
   },
   {
     id: "mod-14",
@@ -202,12 +203,12 @@ export const MODERN_EVENTS = [
     displayYear: "1653 CE",
     category: "Arts & Culture",
     location: "Agra, India",
-    story: "Built on the banks of the Yamuna River to house the tomb of Shah Jahan's beloved wife Mumtaz Mahal, the complex fused Persian, Islamic, and Indian architectural traditions with inlaid semi-precious stones from across Asia. Only five years after its completion, Shah Jahan was deposed by his son Aurangzeb and spent his final years viewing the monument from Agra Fort.",
+    story: "Built on the banks of the Yamuna River to house the tomb of Shah Jahan's beloved wife Mumtaz Mahal, the complex fused Persian, Islamic, and Indian architectural traditions with inlaid semi-precious stones from across Asia. The mausoleum itself was finished around 1648, with the surrounding buildings and gardens following about five years later.",
     sourceTitle: "Taj Mahal",
     sourceUrl: "https://en.wikipedia.org/wiki/Taj_Mahal",
     difficulty: 1,
     themes: ["Art, Sound & Spectacle", "Empires & Revolutions"],
-    hint: "The marble mausoleum wrapped up construction the same year Oliver Cromwell became Lord Protector of England after its Civil War."
+    hint: "The whole complex, not just the domed tomb, was finished after Galileo's trial but before the Great Fire of London."
   },
   {
     id: "mod-15",
@@ -222,7 +223,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Antonie_van_Leeuwenhoek",
     difficulty: 2,
     themes: ["Hidden Worlds", "Medicine & Mind"],
-    hint: "This microscopic breakthrough occurred during Louis XIV's reign in France, shortly before Isaac Newton published his laws of motion in Principia."
+    hint: "The tiny creatures were spotted after the Great Fire of London but before the Salem witch trials."
   },
   {
     id: "mod-16",
@@ -237,7 +238,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Beard_tax",
     difficulty: 3,
     themes: ["Everyday Firsts", "Empires & Revolutions"],
-    hint: "This quirky Russian decree followed the Salem witch trials and arrived just before the Great Northern War against Sweden began."
+    hint: "The levy began after Isaac Newton published his Principia but before England and Scotland united as Great Britain."
   },
   {
     id: "mod-17",
@@ -252,7 +253,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/1700_Cascadia_earthquake",
     difficulty: 3,
     themes: ["Earth & Cataclysm", "Sea, Ice & Voyages"],
-    hint: "This trans-Pacific shockwave hit Tokugawa Japan right as Europe stood on the brink of the War of the Spanish Succession."
+    hint: "The wave struck after Isaac Newton published his Principia but before England and Scotland united as Great Britain."
   },
   {
     id: "mod-18",
@@ -260,6 +261,7 @@ export const MODERN_EVENTS = [
     clue: "Military engineers working for the King of Naples start digging through hardened volcanic ash near Mount Vesuvius, uncovering remarkably preserved Roman streets, murals, and household goods.",
     year: 1748,
     displayYear: "1748 CE",
+    topicGroup: "pompeii",
     category: "History",
     location: "Pompeii, Italy",
     story: "Spanish engineer Roque Joaquín de Alcubierre initially thought he had stumbled upon ancient Stabiae, and fifteen years passed before an unearthed inscription confirmed the city was Pompeii. The finds sparked a neoclassical craze across Europe and helped birth modern archaeology.",
@@ -267,7 +269,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Pompeii",
     difficulty: 3,
     themes: ["Hidden Worlds", "Earth & Cataclysm"],
-    hint: "Digging beneath Vesuvius began the same year Montesquieu published The Spirit of the Laws, shortly before the Seven Years' War."
+    hint: "Digging began after Handel's Messiah premiered but before the Seven Years' War ended."
   },
   {
     id: "mod-19",
@@ -282,7 +284,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/First_voyage_of_James_Cook",
     difficulty: 2,
     themes: ["Sea, Ice & Voyages", "Sky & Cosmos"],
-    hint: "This Pacific astronomy expedition unfolded the year Napoleon Bonaparte was born and James Watt patented his improved steam engine."
+    hint: "The voyage came after the Seven Years' War ended but before America declared independence."
   },
   {
     id: "mod-20",
@@ -297,7 +299,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Montgolfier_brothers",
     difficulty: 1,
     themes: ["Sky & Cosmos", "Everyday Firsts"],
-    hint: "This pioneering Parisian ascent floated aloft the same year the Treaty of Paris formally ended the American Revolutionary War."
+    hint: "The balloon rose after Captain Cook first charted eastern Australia but before the French Revolution began."
   },
   {
     id: "mod-21",
@@ -312,7 +314,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Haitian_Revolution",
     difficulty: 1,
     themes: ["Empires & Revolutions"],
-    hint: "This Caribbean uprising ignited during the radical opening phase of the French Revolution, the year the U.S. ratified its Bill of Rights."
+    hint: "The uprising began after George Washington became president but before Napoleon crowned himself emperor."
   },
   {
     id: "mod-22",
@@ -320,14 +322,15 @@ export const MODERN_EVENTS = [
     clue: "An English country physician inoculates an eight-year-old boy with mild cowpox matter from a milkmaid's lesion and later demonstrates the child is completely immune to deadly smallpox.",
     year: 1796,
     displayYear: "1796 CE",
+    topicGroup: "smallpox",
     category: "Science & Tech",
     location: "Berkeley, England",
-    story: "Jenner named the technique 'vaccination' after vacca, the Latin word for cow, drawing on rural folklore that milkmaids rarely caught smallpox. Nearly two centuries of global immunization campaigns inspired by his experiment finally eradicated smallpox from the planet in 1980.",
+    story: "Jenner named the technique 'vaccination' after vacca, the Latin word for cow, drawing on rural folklore that milkmaids rarely caught smallpox. Global immunization campaigns inspired by his experiment eventually wiped the disease from the planet.",
     sourceTitle: "Edward Jenner",
     sourceUrl: "https://en.wikipedia.org/wiki/Edward_Jenner",
     difficulty: 1,
     themes: ["Medicine & Mind", "Everyday Firsts"],
-    hint: "This landmark immunization trial took place as George Washington prepared to leave the presidency and General Bonaparte campaigned in Italy."
+    hint: "The trial came after the French Revolution began but before the Battle of Trafalgar."
   },
   {
     id: "mod-23",
@@ -335,6 +338,7 @@ export const MODERN_EVENTS = [
     clue: "French soldiers reinforcing a crumbling Nile Delta fort pull a dark granodiorite slab inscribed with identical royal decrees in three ancient scripts from a demolished wall.",
     year: 1799,
     displayYear: "1799 CE",
+    topicGroup: "rosetta-stone",
     category: "History",
     location: "Rashid, Egypt",
     story: "Because the stele carried the same text in Egyptian hieroglyphs, Demotic script, and readable Ancient Greek, scholars immediately recognized its potential as a linguistic key. British forces seized the stone in 1801, yet it was French linguist Jean-François Champollion who finally cracked the hieroglyphs in 1822.",
@@ -342,7 +346,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Rosetta_Stone",
     difficulty: 1,
     themes: ["Paper, Ink & Stories", "Hidden Worlds"],
-    hint: "French troops uncovered this inscribed slab during Napoleon's Egyptian campaign, the same year he seized power in Paris as First Consul."
+    hint: "The slab was found after Louis XVI went to the guillotine but before the Battle of Waterloo."
   },
   {
     id: "mod-24",
@@ -357,7 +361,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Peter_Durand",
     difficulty: 3,
     themes: ["Everyday Firsts"],
-    hint: "This airtight ration breakthrough was patented during the Napoleonic Wars, shortly before Napoleon launched his ill-fated invasion of Russia."
+    hint: "The patent was granted after Napoleon crowned himself emperor but before his defeat at Waterloo."
   },
   {
     id: "mod-25",
@@ -372,7 +376,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Year_Without_a_Summer",
     difficulty: 2,
     themes: ["Earth & Cataclysm", "Paper, Ink & Stories"],
-    hint: "These freezing volcanic skies descended immediately after Napoleon's final defeat at Waterloo and inspired Mary Shelley to conceive Frankenstein."
+    hint: "The strange weather came after Napoleon invaded Russia but before the Erie Canal opened."
   },
   {
     id: "mod-26",
@@ -387,7 +391,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa",
     difficulty: 1,
     themes: ["Art, Sound & Spectacle", "Sea, Ice & Voyages", "Paper, Ink & Stories"],
-    hint: "This iconic Japanese print hit Edo shops the same year Charles Darwin set sail aboard HMS Beagle and Faraday discovered electromagnetic induction."
+    hint: "The print went on sale after the Battle of Waterloo but before Commodore Perry's warships steamed into Japan."
   },
   {
     id: "mod-27",
@@ -402,7 +406,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Daguerreotype",
     difficulty: 2,
     themes: ["Art, Sound & Spectacle", "Signals & Machines", "Everyday Firsts"],
-    hint: "This photographic milestone arrived early in Queen Victoria's reign, right as the First Opium War erupted between Britain and Qing China."
+    hint: "The announcement came after the Erie Canal opened but before gold was discovered in California."
   },
   {
     id: "mod-28",
@@ -417,7 +421,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Ada_Lovelace",
     difficulty: 2,
     themes: ["Signals & Machines", "Paper, Ink & Stories"],
-    hint: "These pioneering computing notes appeared early in the Victorian era, the same year Charles Dickens published A Christmas Carol."
+    hint: "The notes were published after Queen Victoria took the throne but before London's Crystal Palace exhibition."
   },
   {
     id: "mod-29",
@@ -432,7 +436,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Carrington_Event",
     difficulty: 3,
     themes: ["Sky & Cosmos", "Signals & Machines"],
-    hint: "This geomagnetic tempest struck the same autumn Charles Darwin published On the Origin of Species, just before the American Civil War."
+    hint: "The storm struck after gold was discovered in California but before the Suez Canal opened."
   },
   {
     id: "mod-30",
@@ -447,7 +451,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/London_Underground",
     difficulty: 1,
     themes: ["Everyday Firsts", "Signals & Machines"],
-    hint: "Commuters boarded these subterranean steam trains just days after Abraham Lincoln issued the Emancipation Proclamation during the American Civil War."
+    hint: "The line opened after London's Crystal Palace exhibition but before Alexander Graham Bell patented the telephone."
   },
   {
     id: "mod-31",
@@ -462,7 +466,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Meiji_Restoration",
     difficulty: 2,
     themes: ["Empires & Revolutions"],
-    hint: "Japan's imperial transformation began right after the United States bought Alaska from Russia and just before the Suez Canal opened."
+    hint: "Power changed hands after Commodore Perry's warships steamed into Japan but before the telephone was patented."
   },
   {
     id: "mod-32",
@@ -477,7 +481,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
     difficulty: 1,
     themes: ["Earth & Cataclysm"],
-    hint: "This Indonesian volcanic cataclysm roared the same year New York's Brooklyn Bridge opened and the Orient Express made its inaugural run."
+    hint: "The volcano exploded after Custer's defeat at the Little Bighorn but before the first modern Olympic Games."
   },
   {
     id: "mod-33",
@@ -492,7 +496,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Nintendo",
     difficulty: 3,
     themes: ["Everyday Firsts", "Art, Sound & Spectacle", "Paper, Ink & Stories"],
-    hint: "This Kyoto card shop opened the exact year Paris unveiled the Eiffel Tower and Vincent van Gogh painted The Starry Night."
+    hint: "The shop opened after Edison demonstrated his light bulb but before the Wright brothers' first flight."
   },
   {
     id: "mod-34",
@@ -507,7 +511,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Women%27s_suffrage_in_New_Zealand",
     difficulty: 2,
     themes: ["Empires & Revolutions"],
-    hint: "This voting-rights breakthrough passed the same year Chicago hosted its grand World's Columbian Exposition and Henry Ford built his first engine."
+    hint: "The law passed after the Brooklyn Bridge opened but before Queen Victoria's death."
   },
   {
     id: "mod-35",
@@ -515,6 +519,7 @@ export const MODERN_EVENTS = [
     clue: "Athletes from fourteen nations gather inside Athens's restored marble Panathenaic Stadium to compete in nine sports, reviving the ancient Greek athletic festival for the modern era.",
     year: 1896,
     displayYear: "1896 CE",
+    topicGroup: "olympics",
     category: "Arts & Culture",
     location: "Athens, Greece",
     story: "Champions at the inaugural Games did not receive gold medals at all, instead accepting a silver medal, an olive branch, and a diploma. Greek water-carrier Spyridon Louis became an overnight national hero by winning the brand-new marathon race inspired by the legend of Pheidippides.",
@@ -522,7 +527,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/1896_Summer_Olympics",
     difficulty: 1,
     themes: ["Art, Sound & Spectacle", "Everyday Firsts"],
-    hint: "Athletes gathered in Athens just after Wilhelm Röntgen discovered X-rays and right as the Klondike Gold Rush began in Canada."
+    hint: "The Games were held after the Eiffel Tower opened but before the Wright brothers' first flight."
   },
   {
     id: "mod-36",
@@ -537,7 +542,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Wright_brothers",
     difficulty: 1,
     themes: ["Signals & Machines", "Sky & Cosmos"],
-    hint: "This windswept dune flight happened during Theodore Roosevelt's presidency, the same year Marie and Pierre Curie won the Nobel Prize in Physics."
+    hint: "The flight came after the first modern Olympic Games but before the Titanic sank."
   },
   {
     id: "mod-37",
@@ -552,7 +557,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Tunguska_event",
     difficulty: 3,
     themes: ["Sky & Cosmos", "Earth & Cataclysm"],
-    hint: "This Siberian airburst flattened the taiga the same year Henry Ford introduced the Model T and London hosted the Summer Olympics."
+    hint: "The blast came after Queen Victoria's death but before the Russian Revolution."
   },
   {
     id: "mod-38",
@@ -567,7 +572,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Amundsen%27s_South_Pole_expedition",
     difficulty: 1,
     themes: ["Sea, Ice & Voyages"],
-    hint: "This Antarctic triumph occurred shortly before the Titanic sank and the same year China's Xinhai Revolution toppled the Qing dynasty."
+    hint: "The flag was planted after Einstein published special relativity but before the United States entered World War I."
   },
   {
     id: "mod-39",
@@ -582,7 +587,7 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Imperial_Trans-Antarctic_Expedition",
     difficulty: 2,
     themes: ["Sea, Ice & Voyages"],
-    hint: "While these explorers drifted marooned on Antarctic pack ice, Europe was locked in the early trenches of World War I."
+    hint: "The ship was lost after Ford introduced the Model T but before the Treaty of Versailles was signed."
   },
   {
     id: "mod-40",
@@ -597,6 +602,6 @@ export const MODERN_EVENTS = [
     sourceUrl: "https://en.wikipedia.org/wiki/Eddington_experiment",
     difficulty: 2,
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Astronomers photographed this starlight shift right after World War I ended, the same year diplomats signed the Treaty of Versailles."
+    hint: "The photographs were taken after the Titanic sank but before the Wall Street Crash."
   }
 ];

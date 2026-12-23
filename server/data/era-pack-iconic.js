@@ -11,11 +11,11 @@ export const ICONIC_EVENTS = [
     displayYear: "1969 CE",
     category: "Exploration",
     location: "Sea of Tranquility, Moon",
-    story: "Neil Armstrong and Buzz Aldrin spent over two hours collecting lunar rocks while Michael Collins orbited overhead. The mission fulfilled a decade-long Space Race pledge and remains the furthest humans have ever walked.",
+    story: "Neil Armstrong and Buzz Aldrin spent over two hours collecting lunar rocks while Michael Collins orbited overhead. The mission fulfilled a decade-long Space Race pledge with the first human steps on another world.",
     sourceTitle: "Apollo 11",
     sourceUrl: "https://en.wikipedia.org/wiki/Apollo_11",
     themes: ["Sky & Cosmos", "Signals & Machines"],
-    hint: "Occurred during the same summer as the Woodstock music festival, at the height of the Vietnam War.",
+    hint: "It came after the Cuban Missile Crisis but before Richard Nixon resigned the U.S. presidency.",
     datability: 5,
   },
   {
@@ -30,7 +30,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Hubble Space Telescope",
     sourceUrl: "https://en.wikipedia.org/wiki/Hubble_Space_Telescope",
     themes: ["Sky & Cosmos", "Hidden Worlds"],
-    hint: "Launched just months after the Berlin Wall fell and the same year Germany officially reunified.",
+    hint: "It launched after the Challenger disaster but before the first piece of the International Space Station reached orbit.",
     datability: 4,
   },
   {
@@ -45,7 +45,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Vostok 1",
     sourceUrl: "https://en.wikipedia.org/wiki/Vostok_1",
     themes: ["Sky & Cosmos", "Empires & Revolutions"],
-    hint: "Took place only months after John F. Kennedy entered the White House and the same year the Berlin Wall went up.",
+    hint: "The flight came after the Korean War ended but before the Beatles first toured America.",
     datability: 4,
   },
 
@@ -56,13 +56,14 @@ export const ICONIC_EVENTS = [
     clue: "Touted as practically unsinkable, a luxury ocean liner strikes an iceberg on its maiden voyage from Southampton to New York.",
     year: 1912,
     displayYear: "1912 CE",
+    topicGroup: "titanic",
     category: "History",
     location: "North Atlantic Ocean",
     story: "Carrying too few lifeboats for its more than 2,200 passengers and crew, the ship sank in less than three hours with over 1,500 lives lost. The disaster triggered sweeping international maritime safety laws and the creation of the Ice Patrol.",
     sourceTitle: "Titanic",
     sourceUrl: "https://en.wikipedia.org/wiki/Titanic",
     themes: ["Sea, Ice & Voyages", "Earth & Cataclysm"],
-    hint: "Sank two years before the outbreak of World War I, during William Howard Taft's U.S. presidency.",
+    hint: "The ship went down after Queen Victoria's death but before the Russian Revolution.",
     datability: 5,
   },
   {
@@ -77,7 +78,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Voyages of Christopher Columbus",
     sourceUrl: "https://en.wikipedia.org/wiki/Voyages_of_Christopher_Columbus",
     themes: ["Sea, Ice & Voyages", "Empires & Revolutions"],
-    hint: "Sailed the exact same year Ferdinand and Isabella conquered Granada, ending Moorish rule in Spain.",
+    hint: "Landfall came after Constantinople fell to the Ottomans but before Martin Luther posted his Ninety-five Theses.",
     datability: 5,
   },
   {
@@ -92,7 +93,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Panama Canal",
     sourceUrl: "https://en.wikipedia.org/wiki/Panama_Canal",
     themes: ["Sea, Ice & Voyages", "Everyday Firsts"],
-    hint: "Opened in August just weeks after the assassination of Archduke Franz Ferdinand ignited World War I.",
+    hint: "The first ships passed through after San Francisco's great earthquake but before U.S. Prohibition took effect.",
     datability: 4,
   },
 
@@ -109,7 +110,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Chernobyl disaster",
     sourceUrl: "https://en.wikipedia.org/wiki/Chernobyl_disaster",
     themes: ["Earth & Cataclysm", "Signals & Machines"],
-    hint: "Happened during Mikhail Gorbachev's early leadership, just months after the Space Shuttle Challenger disaster.",
+    hint: "It happened after the first Space Shuttle flight but before the Soviet Union dissolved.",
     datability: 5,
   },
   {
@@ -124,7 +125,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "1980 eruption of Mount St. Helens",
     sourceUrl: "https://en.wikipedia.org/wiki/1980_eruption_of_Mount_St._Helens",
     themes: ["Earth & Cataclysm"],
-    hint: "Erupted the same spring Pac-Man hit Japanese arcades and months before Ronald Reagan won his first presidential election.",
+    hint: "The mountain blew after the fall of Saigon but before the Challenger disaster.",
     datability: 4,
   },
   {
@@ -139,7 +140,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "1906 San Francisco earthquake",
     sourceUrl: "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
     themes: ["Earth & Cataclysm", "Empires & Revolutions"],
-    hint: "Struck during Theodore Roosevelt's presidency, just a few years after the Wright brothers flew at Kitty Hawk.",
+    hint: "The ground shook after the Victorian era ended but before World War I began.",
     datability: 4,
   },
 
@@ -156,7 +157,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "On the Origin of Species",
     sourceUrl: "https://en.wikipedia.org/wiki/On_the_Origin_of_Species",
     themes: ["Paper, Ink & Stories", "Medicine & Mind"],
-    hint: "Published during Queen Victoria's reign, two years before the American Civil War began.",
+    hint: "The book appeared after gold was discovered in California but before Abraham Lincoln's assassination.",
     datability: 4,
   },
   {
@@ -171,7 +172,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Harry Potter and the Philosopher's Stone",
     sourceUrl: "https://en.wikipedia.org/wiki/Harry_Potter_and_the_Philosopher%27s_Stone",
     themes: ["Paper, Ink & Stories", "Art, Sound & Spectacle"],
-    hint: "Hit British bookshops the same summer Hong Kong returned to China and James Cameron's Titanic dominated theaters.",
+    hint: "It reached bookshops after the Soviet Union dissolved but before Apple released the first iPod.",
     datability: 4,
   },
   {
@@ -186,7 +187,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Magna Carta",
     sourceUrl: "https://en.wikipedia.org/wiki/Magna_Carta",
     themes: ["Paper, Ink & Stories", "Empires & Revolutions"],
-    hint: "Sealed while Genghis Khan was conquering northern China, several generations before the Black Death reached Europe.",
+    hint: "The seal was pressed after Saladin recaptured Jerusalem but before Marco Polo reached Kublai Khan's court.",
     datability: 4,
   },
 
@@ -203,7 +204,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "YouTube",
     sourceUrl: "https://en.wikipedia.org/wiki/YouTube",
     themes: ["Signals & Machines", "Everyday Firsts"],
-    hint: "Went live two years before the first iPhone was unveiled and a year after Facebook launched at Harvard.",
+    hint: "The clip went up after the September 11 attacks but before Barack Obama was elected president.",
     datability: 5,
   },
   {
@@ -218,7 +219,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Incandescent light bulb",
     sourceUrl: "https://en.wikipedia.org/wiki/Incandescent_light_bulb",
     themes: ["Signals & Machines", "Everyday Firsts"],
-    hint: "Demonstrated just three years after Alexander Graham Bell patented the telephone and a decade before the Eiffel Tower opened.",
+    hint: "The bulb glowed after the American Civil War ended but before the first modern Olympic Games.",
     datability: 4,
   },
   {
@@ -233,7 +234,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Electrical telegraph",
     sourceUrl: "https://en.wikipedia.org/wiki/Electrical_telegraph",
     themes: ["Signals & Machines"],
-    hint: "Sent just a few years before the California Gold Rush, when photography was still brand new.",
+    hint: "The message was sent after Queen Victoria took the throne but before the American Civil War began.",
     datability: 4,
   },
 
@@ -250,7 +251,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Black Death",
     sourceUrl: "https://en.wikipedia.org/wiki/Black_Death",
     themes: ["Medicine & Mind", "Earth & Cataclysm"],
-    hint: "Struck early in the Hundred Years' War between England and France, long before Gutenberg built his printing press.",
+    hint: "The ships docked after the Hundred Years' War broke out but before Chaucer began The Canterbury Tales.",
     datability: 4,
   },
   {
@@ -265,7 +266,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "COVID-19 pandemic",
     sourceUrl: "https://en.wikipedia.org/wiki/COVID-19_pandemic",
     themes: ["Medicine & Mind", "Everyday Firsts"],
-    hint: "Shut down global travel and postponed the Tokyo Summer Olympics by one year.",
+    hint: "The declaration came after the Rio de Janeiro Summer Olympics but before ChatGPT was released to the public.",
     datability: 5,
   },
   {
@@ -280,7 +281,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Human Genome Project",
     sourceUrl: "https://en.wikipedia.org/wiki/Human_Genome_Project",
     themes: ["Medicine & Mind", "Hidden Worlds"],
-    hint: "Finished the same spring the Iraq War began, two years after Wikipedia launched.",
+    hint: "The project wrapped up after the Y2K scare passed but before the global financial crisis peaked.",
     datability: 4,
   },
 
@@ -288,7 +289,7 @@ export const ICONIC_EVENTS = [
   {
     id: "ico-19",
     title: "Ford Introduces the Model T Automobile",
-    clue: "Built simple, rugged, and affordable enough for factory workers to buy, a black touring car rolls out of Detroit to motorize ordinary life.",
+    clue: "Simple, rugged, and priced for ordinary families rather than the wealthy, a new car rolls out of Detroit to motorize everyday life.",
     year: 1908,
     displayYear: "1908 CE",
     category: "Everyday Life",
@@ -297,7 +298,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Ford Model T",
     sourceUrl: "https://en.wikipedia.org/wiki/Ford_Model_T",
     themes: ["Everyday Firsts", "Signals & Machines"],
-    hint: "Debuted five years after the Wright brothers' first flight and six years before World War I.",
+    hint: "The car debuted after Theodore Roosevelt became president but before the Lusitania was torpedoed.",
     datability: 4,
   },
   {
@@ -312,7 +313,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Diners Club International",
     sourceUrl: "https://en.wikipedia.org/wiki/Diners_Club_International",
     themes: ["Everyday Firsts"],
-    hint: "Launched just as the Korean War began, when black-and-white televisions were entering American living rooms.",
+    hint: "The card launched after World War II ended but before Sputnik beeped overhead.",
     datability: 4,
   },
   {
@@ -327,7 +328,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Polio vaccine",
     sourceUrl: "https://en.wikipedia.org/wiki/Polio_vaccine",
     themes: ["Everyday Firsts", "Medicine & Mind"],
-    hint: "Announced the same year Disneyland opened in California and Rosa Parks sparked the Montgomery bus boycott.",
+    hint: "The news broke after the Berlin Airlift began but before the Cuban Missile Crisis.",
     datability: 4,
   },
 
@@ -338,13 +339,14 @@ export const ICONIC_EVENTS = [
     clue: "After a confused East German press briefing mentions immediate border openings, jubilant crowds climb atop concrete barriers with sledgehammers.",
     year: 1989,
     displayYear: "1989 CE",
+    topicGroup: "berlin-wall",
     category: "History",
     location: "Berlin, Germany",
-    story: "Border guards overwhelmed by thousands of citizens opened the checkpoints without firing a shot, reuniting families separated for nearly three decades. The breach accelerated the peaceful collapse of Soviet-aligned regimes across Eastern Europe.",
+    story: "Border guards overwhelmed by thousands of citizens opened the checkpoints without firing a shot, reuniting long-separated families. The breach accelerated the peaceful collapse of Soviet-aligned regimes across Eastern Europe.",
     sourceTitle: "Fall of the Berlin Wall",
     sourceUrl: "https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall",
     themes: ["Empires & Revolutions"],
-    hint: "Came down the same year Tim Berners-Lee proposed the World Wide Web and Taylor Swift was born.",
+    hint: "The crowds broke through after the Live Aid concerts but before Nelson Mandela became South Africa's president.",
     datability: 5,
   },
   {
@@ -359,7 +361,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Storming of the Bastille",
     sourceUrl: "https://en.wikipedia.org/wiki/Storming_of_the_Bastille",
     themes: ["Empires & Revolutions"],
-    hint: "Happened just months after George Washington was inaugurated as the first U.S. President.",
+    hint: "The fortress fell after America declared independence but before Napoleon crowned himself emperor.",
     datability: 5,
   },
   {
@@ -374,7 +376,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "United States Declaration of Independence",
     sourceUrl: "https://en.wikipedia.org/wiki/United_States_Declaration_of_Independence",
     themes: ["Empires & Revolutions", "Paper, Ink & Stories"],
-    hint: "Adopted the same year Adam Smith published The Wealth of Nations, not long before the French Revolution erupted.",
+    hint: "The vote came after the Seven Years' War ended but before George Washington became president.",
     datability: 5,
   },
 
@@ -391,7 +393,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Eiffel Tower",
     sourceUrl: "https://en.wikipedia.org/wiki/Eiffel_Tower",
     themes: ["Art, Sound & Spectacle"],
-    hint: "Built specifically to celebrate the centennial of the Storming of the Bastille and the French Revolution.",
+    hint: "The tower opened after Alexander Graham Bell patented the telephone but before Queen Victoria's death.",
     datability: 5,
   },
   {
@@ -406,7 +408,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Star Wars (film)",
     sourceUrl: "https://en.wikipedia.org/wiki/Star_Wars_(film)",
     themes: ["Art, Sound & Spectacle", "Sky & Cosmos"],
-    hint: "Hit theaters the same summer Elvis Presley died and NASA launched the Voyager probes.",
+    hint: "The film opened after the Watergate break-in but before MTV's first broadcast.",
     datability: 5,
   },
   {
@@ -421,7 +423,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Mona Lisa",
     sourceUrl: "https://en.wikipedia.org/wiki/Mona_Lisa",
     themes: ["Art, Sound & Spectacle", "Hidden Worlds"],
-    hint: "Vanished one year before the Titanic sank, while Pablo Picasso was briefly questioned as a suspect.",
+    hint: "The painting vanished after the Wright brothers' first flight but before World War I ended.",
     datability: 4,
   },
 
@@ -438,7 +440,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "X-ray",
     sourceUrl: "https://en.wikipedia.org/wiki/X-ray",
     themes: ["Hidden Worlds", "Medicine & Mind"],
-    hint: "Discovered just one year before the first modern Olympic Games in Athens and later won the very first Nobel Prize in Physics.",
+    hint: "The discovery came after the Eiffel Tower opened but before the Wright brothers' first flight.",
     datability: 4,
   },
   {
@@ -453,7 +455,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "Dead Sea Scrolls",
     sourceUrl: "https://en.wikipedia.org/wiki/Dead_Sea_Scrolls",
     themes: ["Hidden Worlds", "Paper, Ink & Stories"],
-    hint: "Uncovered two years after World War II ended, just before the partition of British Palestine and the founding of Israel.",
+    hint: "The jars were found after the D-Day landings but before Queen Elizabeth II's coronation.",
     datability: 4,
   },
   {
@@ -468,7 +470,7 @@ export const ICONIC_EVENTS = [
     sourceTitle: "1953 British Mount Everest expedition",
     sourceUrl: "https://en.wikipedia.org/wiki/1953_British_Mount_Everest_expedition",
     themes: ["Hidden Worlds", "Earth & Cataclysm", "Sea, Ice & Voyages"],
-    hint: "Reached the summit the exact same week Queen Elizabeth II was crowned and the same year DNA's double helix was published.",
+    hint: "The climbers reached the top after World War II ended but before the Berlin Wall went up.",
     datability: 4,
   },
 ];

@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = path.join(__dirname, "..", "data");
 export const DB_PATH = process.env.VIBE_ARCADE_DB || path.join(DATA_DIR, "vibe-arcade.db");
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 export const db = new DatabaseSync(DB_PATH);
 
@@ -18,6 +18,7 @@ db.exec(`
   PRAGMA temp_store = FILE;
   PRAGMA cache_size = -2000;
   PRAGMA foreign_keys = ON;
+  PRAGMA busy_timeout = 3000;
 
   CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
@@ -68,6 +69,31 @@ db.exec(`
     revealed_at TEXT NOT NULL,
     PRIMARY KEY (date_key, player_id, round_idx)
   );
+
+  -- Every Daily deck that has gone live: written once, never recomputed.
+  CREATE TABLE IF NOT EXISTS era_daily_decks (
+    date_key TEXT PRIMARY KEY,
+    theme TEXT NOT NULL,
+    event_ids TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  -- Off-leaderboard replays of past Dailies. Deliberately separate from era_daily_sessions
+  -- so archive play can never touch leaderboards, medals, streaks or group stats.
+  CREATE TABLE IF NOT EXISTS era_archive_runs (
+    run_id TEXT PRIMARY KEY,
+    date_key TEXT NOT NULL,
+    player_id TEXT NOT NULL DEFAULT '',
+    guesses_json TEXT NOT NULL DEFAULT '[]',
+    hints_json TEXT NOT NULL DEFAULT '[]',
+    total_score INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    completed_at TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_era_archive_player
+    ON era_archive_runs (player_id, date_key, started_at);
 
   CREATE TABLE IF NOT EXISTS sprawl_matches (
     id TEXT PRIMARY KEY,
@@ -411,6 +437,12 @@ export function mergePlayerIntoUser(sourcePlayerId, targetUserId, targetDisplayN
         eraDroppedDupes += 1;
       }
     }
+
+    // Archive runs are off-leaderboard, so they simply follow the player.
+    db.prepare("UPDATE era_archive_runs SET player_id = ? WHERE player_id = ?").run(
+      targetUserId,
+      sourcePlayerId
+    );
 
     // Merge Sprawl player stats if present
     const srcSprawl = db.prepare("SELECT * FROM sprawl_players WHERE id = ?").get(sourcePlayerId);

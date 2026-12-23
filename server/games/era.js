@@ -3,6 +3,7 @@ import {
   HINT_PENALTY_PCT,
   clampYear,
   formatYear,
+  formatYearRange,
   scoreGuess,
 } from "../data/era-events.js";
 import { createRandomBundle } from "../era-daily.js";
@@ -21,7 +22,7 @@ export const eraGame = {
   tickMs: 1000,
 
   createState(room) {
-    const { theme, events: deck } = createRandomBundle(true);
+    const { theme, events: deck } = createRandomBundle();
     const scores = {};
     for (const p of room.players) {
       scores[p.id] = {
@@ -134,6 +135,9 @@ export const eraGame = {
           imageCredit: ev.media?.imageCredit || null,
           year: ev.year,
           displayYear: ev.displayYear || formatYear(ev.year),
+          approx: ev.approx,
+          yearRange: ev.yearRange,
+          yearRangeLabel: formatYearRange(ev.yearRange),
           story: ev.story,
           hint: ev.hint || null,
           hintUsed: Boolean(myGuess?.hintUsed),
@@ -215,7 +219,7 @@ function revealCurrentRound(room, helpers) {
     st.scores[p.id] = scoreEntry;
 
     if (raw) {
-      const scored = scoreGuess(raw.guessYear, ev.year, usedHint);
+      const scored = scoreGuess(raw.guessYear, ev.year, usedHint, ev.yearRange);
       results[p.id] = {
         ...scored,
         playerId: p.id,

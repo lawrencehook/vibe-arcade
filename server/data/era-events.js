@@ -39,8 +39,15 @@ export const ERA_EVENTS = [
 ].map((ev) => {
   const cal = ERA_CALIBRATION[ev.id] || null;
   const curatedThemes = ERA_THEMES[ev.id];
+  const approx = Boolean(ev.approx);
   return {
     ...ev,
+    approx,
+    // Optional inclusive [minYear, maxYear]: any guess inside it earns full marks.
+    yearRange: Array.isArray(ev.yearRange) ? ev.yearRange : null,
+    // Optional: events sharing a topicGroup never appear in the same or neighbouring Dailies.
+    topicGroup: ev.topicGroup || null,
+    displayYear: `${approx ? "c. " : ""}${ev.displayYear || formatYear(ev.year)}`,
     wikiViews: cal?.wikiViews ?? 0,
     difficultyScore: cal?.difficultyScore ?? (ev.difficulty === 1 ? 25 : ev.difficulty === 3 ? 78 : 52),
     difficulty: cal?.difficulty ?? (ev.difficulty || 2),
@@ -51,6 +58,23 @@ export const ERA_EVENTS = [
 });
 
 export const ERA_EVENT_MAP = new Map(ERA_EVENTS.map((ev) => [ev.id, ev]));
+
+// Real results only start to count once an event has this many guesses, then earn
+// more weight as plays accumulate (never fully replacing the static calibration).
+export const MIN_PLAYS_FOR_DIFFICULTY = 15;
+const DIFFICULTY_PRIOR_PLAYS = 30;
+const MAX_OBSERVED_WEIGHT = 0.75;
+
+/**
+ * Blends the static calibrated difficultyScore (1 easy -> 100 hard) with how players
+ * actually scored (0-1000). Returns the static score when there are too few plays.
+ */
+export function blendDifficultyScore(staticScore, plays = 0, avgScore = null) {
+  if (!Number.isFinite(avgScore) || !(plays >= MIN_PLAYS_FOR_DIFFICULTY)) return staticScore;
+  const observed = Math.max(1, Math.min(100, 100 - avgScore / 10));
+  const weight = Math.min(MAX_OBSERVED_WEIGHT, plays / (plays + DIFFICULTY_PRIOR_PLAYS));
+  return Math.round(staticScore * (1 - weight) + observed * weight);
+}
 
 export function clampYear(raw) {
   let y = Math.round(Number(raw));
@@ -69,6 +93,16 @@ export function formatYear(year) {
   return String(y);
 }
 
+/** "1650–1500 BCE", "1420–1460", or null when the event has a single accepted year. */
+export function formatYearRange(yearRange) {
+  if (!yearRange) return null;
+  const [min, max] = yearRange;
+  if (min === max) return formatYear(min);
+  if (max < 0) return `${Math.abs(min)}–${formatYear(max)}`;
+  if (min > 0) return `${min}–${formatYear(max)}`;
+  return `${formatYear(min)} – ${formatYear(max)}`;
+}
+
 /**
  * Historical year distance (no year 0 between 1 BCE and 1 CE).
  */
@@ -82,6 +116,19 @@ export function yearDistance(a, b) {
 }
 
 /**
+ * Distance from a guess to the accepted answer: 0 anywhere inside yearRange,
+ * otherwise measured from the nearest endpoint of the range.
+ */
+export function yearError(guessYear, trueYear, yearRange = null) {
+  if (!yearRange) return yearDistance(guessYear, trueYear);
+  const g = clampYear(guessYear);
+  const [min, max] = yearRange;
+  if (g < min) return yearDistance(g, min);
+  if (g > max) return yearDistance(g, max);
+  return 0;
+}
+
+/**
  * Smooth age-proportional tolerance (Weber-Fechner scaling):
  * an error of N years is judged relative to how long ago the event occurred.
  */
@@ -91,10 +138,10 @@ export function eraTolerance(trueYear) {
   return 4 + 0.2 * age;
 }
 
-export function scoreGuess(guessYear, trueYear, hintUsed = false) {
+export function scoreGuess(guessYear, trueYear, hintUsed = false, yearRange = null) {
   const g = clampYear(guessYear);
   const t = clampYear(trueYear);
-  const diff = yearDistance(g, t);
+  const diff = yearError(g, t, yearRange);
   const tolerance = eraTolerance(t);
 
   let rawScore;

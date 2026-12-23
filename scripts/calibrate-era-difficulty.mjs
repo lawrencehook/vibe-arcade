@@ -5,10 +5,20 @@ import { ANCIENT_EVENTS } from "../server/data/era-pack-ancient.js";
 import { MODERN_EVENTS } from "../server/data/era-pack-modern.js";
 import { CONTEMPORARY_EVENTS } from "../server/data/era-pack-contemporary.js";
 import { ICONIC_EVENTS } from "../server/data/era-pack-iconic.js";
+import { ERA_CALIBRATION } from "../server/data/era-calibration.js";
+
+// Usage: node scripts/calibrate-era-difficulty.mjs [--refresh] [--allow-low-views]
+// Pageviews cover a fixed period (2024), so stored counts are reused unless the event is new, its
+// article changed, or the stored count is implausible. --refresh refetches every article.
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_FILE = path.join(__dirname, "..", "server", "data", "era-calibration.js");
-const UA = "VibeArcadeEraGame/1.0 (https://github.com/lawrencehook/vibe-arcade)";
+const UA = process.env.WIKI_USER_AGENT || "HistoryQuizTools/1.0";
+
+// No article in this catalog should be this obscure, so a lower count means a broken link
+// (e.g. "iPhone_(1st_generation)" once recorded 34 views and made the iPhone a deep cut).
+// The script refuses to write the file unless you pass --allow-low-views.
+const MIN_PLAUSIBLE_ANNUAL_VIEWS = 500;
 
 const ALL = [
   ...ICONIC_EVENTS.map((e) => ({ ...e, _pack: "iconic" })),
@@ -45,6 +55,22 @@ const DATABILITY_OVERRIDES = {
   "con-23": -14, // Sydney Opera House (1973)
   "con-32": -16, // Emoji (1999) - huge pageviews, tricky exact year
   "con-33": -6,  // Wikipedia (2001) - huge pageviews, reasonably datable
+  "ico-12": -22, // Magna Carta (1215) - household name, few people know the year
+  "ico-27": -24, // Mona Lisa stolen (1911) - views are for the painting, not the theft
+  "ico-29": -12, // Dead Sea Scrolls (1947)
+  "con-05": -10, // Pluto (1930) - views are for the (dwarf) planet itself
+  "con-12": -18, // First transistor (1947)
+  "con-19": -12, // Shinkansen (1964) - views are for the modern network
+  "con-24": -12, // Terracotta Army (1974) - easily confused with when it was made
+  "con-26": -6,  // Smallpox eradicated (1980) - views are for the disease
+  "mod-07": -20, // Gregorian calendar (1582)
+  "mod-10": -12, // Don Quixote (1605)
+  "mod-18": -16, // Pompeii excavations begin (1748) - views are for the city
+  "mod-23": -12, // Rosetta Stone found (1799)
+  "mod-26": -16, // The Great Wave (1831)
+  "mod-28": -14, // Ada Lovelace's algorithm (1843)
+  "mod-29": -12, // Carrington Event (1859)
+  "mod-31": -8,  // Meiji Restoration (1868)
   // Genuine household-date events whose specific Wikipedia sub-article gets fewer views than the parent topic
   "anc-17": +14, // Vesuvius / Pompeii 79 CE
   "anc-37": +10, // Gutenberg Printing Press 1440
@@ -62,41 +88,102 @@ const DATABILITY_OVERRIDES = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchAnnualPageviews(sourceUrl) {
-  const slug = sourceUrl.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, "");
-  const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${slug}/monthly/2024010100/2024123100`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
-      if (res.status === 429) {
-        await sleep(600 * (attempt + 1));
-        continue;
-      }
-      if (!res.ok) return 0;
-      const data = await res.json();
-      const items = data?.items || [];
-      return items.reduce((sum, it) => sum + (it.views || 0), 0);
-    } catch {
-      await sleep(300);
+async function politeFetch(url) {
+  let res;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await sleep(120);
+    res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+    if (res.status !== 429 && res.status !== 503) return res;
+    await sleep((Number(res.headers.get("retry-after")) || 5 * (attempt + 1)) * 1000);
+  }
+  return res;
+}
+
+function titleFromUrl(sourceUrl) {
+  return decodeURIComponent(sourceUrl.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, "")).replace(/_/g, " ");
+}
+
+/** Maps each article title to its canonical title, following normalisation and redirects. */
+async function resolveCanonicalTitles(titles) {
+  const canonical = new Map();
+  const unique = [...new Set(titles)];
+  for (let i = 0; i < unique.length; i += 50) {
+    const batch = unique.slice(i, i + 50);
+    const params = new URLSearchParams({
+      action: "query",
+      titles: batch.join("|"),
+      redirects: "1",
+      format: "json",
+      formatversion: "2",
+    });
+    const res = await politeFetch(`https://en.wikipedia.org/w/api.php?${params}`);
+    if (!res.ok) throw new Error(`Title lookup failed: HTTP ${res.status}`);
+    const { query } = await res.json();
+    const steps = new Map([...(query.normalized || []), ...(query.redirects || [])].map((r) => [r.from, r.to]));
+    const missing = new Set(query.pages.filter((p) => p.missing).map((p) => p.title));
+    for (const title of batch) {
+      let current = title;
+      for (let hop = 0; hop < 5 && steps.has(current); hop++) current = steps.get(current);
+      canonical.set(title, missing.has(current) ? null : current);
     }
   }
-  return 0;
+  return canonical;
 }
 
+async function fetchAnnualPageviews(title) {
+  const slug = encodeURIComponent(title.replace(/ /g, "_"));
+  const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${slug}/monthly/2024010100/2024123100`;
+  const res = await politeFetch(url);
+  if (res.status === 404) return 0; // no recorded views under this title
+  if (!res.ok) throw new Error(`Pageviews failed for ${title}: HTTP ${res.status}`);
+  const data = await res.json();
+  return (data?.items || []).reduce((sum, it) => sum + (it.views || 0), 0);
+}
+
+const refresh = process.argv.includes("--refresh");
+const canonicalTitles = await resolveCanonicalTitles(ALL.map((ev) => titleFromUrl(ev.sourceUrl)));
+const viewsByTitle = new Map();
+const problems = [];
 const rawViews = {};
-const CONCURRENCY = 3;
-for (let i = 0; i < ALL.length; i += CONCURRENCY) {
-  const batch = ALL.slice(i, i + CONCURRENCY);
-  const res = await Promise.all(
-    batch.map(async (ev) => [ev.id, await fetchAnnualPageviews(ev.sourceUrl)])
-  );
-  for (const [id, views] of res) rawViews[id] = views;
-  await sleep(140);
+const articles = {};
+
+for (const ev of ALL) {
+  const linked = titleFromUrl(ev.sourceUrl);
+  const canonical = canonicalTitles.get(linked);
+  if (!canonical) {
+    problems.push(`${ev.id}: article not found: ${ev.sourceUrl}`);
+    continue;
+  }
+  const stored = ERA_CALIBRATION[ev.id];
+  const sameArticle = stored && (stored.article ?? linked) === canonical;
+  if (!refresh && sameArticle && stored.wikiViews >= MIN_PLAUSIBLE_ANNUAL_VIEWS) {
+    rawViews[ev.id] = stored.wikiViews;
+    articles[ev.id] = canonical;
+    continue;
+  }
+
+  // Views are logged under whichever title was requested, so a redirect or an article renamed
+  // since 2024 needs both titles counted.
+  let views = 0;
+  for (const title of new Set([canonical, linked[0].toUpperCase() + linked.slice(1)])) {
+    if (!viewsByTitle.has(title)) viewsByTitle.set(title, await fetchAnnualPageviews(title));
+    views += viewsByTitle.get(title);
+  }
+  console.log(`  ${ev.id}: ${views.toLocaleString()} views${canonical === linked ? "" : ` (redirect: "${linked}" -> "${canonical}")`}`);
+  if (views < MIN_PLAUSIBLE_ANNUAL_VIEWS) {
+    problems.push(`${ev.id}: only ${views} views/year for "${canonical}" (${ev.sourceUrl})`);
+  }
+  rawViews[ev.id] = views;
+  articles[ev.id] = canonical;
 }
 
-const zeroCount = Object.values(rawViews).filter((v) => v === 0).length;
-if (zeroCount > 3) {
-  console.warn(`Warning: ${zeroCount} articles returned 0 views.`);
+if (problems.length) {
+  console.error(`\nIMPLAUSIBLE PAGEVIEWS (${problems.length}) - check these source links:`);
+  for (const p of problems) console.error(`  ! ${p}`);
+  if (!process.argv.includes("--allow-low-views")) {
+    console.error("Calibration NOT written.");
+    process.exit(1);
+  }
 }
 
 // Robust log10 bounds so outliers (e.g., YouTube 42M) don't squash the entire scale
@@ -137,6 +224,7 @@ for (const ev of ALL) {
   const difficulty = difficultyScore <= 36 ? 1 : difficultyScore <= 64 ? 2 : 3;
 
   calibration[ev.id] = {
+    article: articles[ev.id],
     wikiViews: views,
     difficultyScore,
     difficulty,
@@ -159,7 +247,7 @@ fs.writeFileSync(OUT_FILE, content, "utf8");
 const counts = { 1: 0, 2: 0, 3: 0 };
 for (const r of rows) counts[r.d]++;
 console.log(`Calibrated ${rows.length} events -> ${OUT_FILE}`);
-console.log("Difficulty tiers (D1<=34, D2 35..64, D3>=65):", counts);
+console.log("Difficulty tiers (D1<=36, D2 37..64, D3>=65):", counts);
 console.log("\n--- EASIEST 25 (R1/R2 Warmups) ---");
 for (const r of rows.slice(0, 25)) {
   console.log(`  [${String(r.score).padStart(2)}] D${r.d} ${r.id} | ${r.title} (${r.year}) — ${r.views.toLocaleString()} views`);
