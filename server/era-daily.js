@@ -21,7 +21,9 @@ const DIFFICULTY_WINDOWS = [
   { target: 70, min: 58, max: 85, tier: 3 },
   { target: 88, min: 74, max: 100, tier: 3 },
 ];
-const LAUNCH_UTC_DATE = "2026-12-18"; // Daily #1
+const LAUNCH_DATE = "2026-12-18"; // Daily #1
+const DAILY_TIME_ZONE = "America/New_York";
+const DAILY_RESET_HOUR = 5; // 5:00 AM Eastern Time (handles EST/EDT automatically)
 const MAX_PRACTICE_SESSIONS = 150;
 const MAX_DECK_CACHE_DAYS = 14;
 
@@ -190,8 +192,63 @@ function mulberry32(seed) {
   };
 }
 
+const easternDateTimeFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: DAILY_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function getEasternParts(date) {
+  const parts = easternDateTimeFmt.formatToParts(date);
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== "literal") map[p.type] = Number(p.value);
+  }
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: map.hour % 24,
+    minute: map.minute,
+    second: map.second,
+  };
+}
+
+function formatDateKeyParts(year, month, day) {
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function easternWallTimeToUtcMs(dateKey, hour = DAILY_RESET_HOUR, minute = 0, second = 0) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const targetAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  // Start with EST (UTC-5) estimate and converge to exact Eastern offset (EST or EDT)
+  let utcMs = targetAsUtc + 5 * 3600 * 1000;
+  for (let i = 0; i < 3; i++) {
+    const actual = getEasternParts(new Date(utcMs));
+    const actualAsUtc = Date.UTC(
+      actual.year,
+      actual.month - 1,
+      actual.day,
+      actual.hour,
+      actual.minute,
+      actual.second
+    );
+    const diff = targetAsUtc - actualAsUtc;
+    if (diff === 0) break;
+    utcMs += diff;
+  }
+  return utcMs;
+}
+
 export function getTodayKey(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+  const et = getEasternParts(now);
+  const calendarKey = formatDateKeyParts(et.year, et.month, et.day);
+  return et.hour < DAILY_RESET_HOUR ? shiftDateKey(calendarKey, -1) : calendarKey;
 }
 
 export function isValidDateKey(dateKey) {
@@ -205,7 +262,7 @@ function shiftDateKey(dateKey, deltaDays) {
 }
 
 export function getPuzzleNumber(dateKey) {
-  const start = Date.parse(`${LAUNCH_UTC_DATE}T00:00:00Z`);
+  const start = Date.parse(`${LAUNCH_DATE}T00:00:00Z`);
   const cur = Date.parse(`${dateKey}T00:00:00Z`);
   if (!Number.isFinite(start) || !Number.isFinite(cur)) return 1;
   const diffDays = Math.floor((cur - start) / 86400000);
@@ -213,15 +270,9 @@ export function getPuzzleNumber(dateKey) {
 }
 
 export function getMsUntilNextDaily(now = new Date()) {
-  const tomorrow = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate() + 1,
-    0,
-    0,
-    0
-  );
-  return Math.max(1000, tomorrow - now.getTime());
+  const nextDateKey = shiftDateKey(getTodayKey(now), 1);
+  const nextResetMs = easternWallTimeToUtcMs(nextDateKey, DAILY_RESET_HOUR, 0, 0);
+  return Math.max(1000, nextResetMs - now.getTime());
 }
 
 function getEraBucketIndex(year) {
@@ -1002,12 +1053,12 @@ function buildSpreadFromRows(completedRows) {
 export function getEraDashboard(requestedDate = null, requestedMonth = null) {
   const todayKey = getTodayKey();
   const dateKey =
-    requestedDate && isValidDateKey(requestedDate) && requestedDate >= LAUNCH_UTC_DATE && requestedDate <= todayKey
+    requestedDate && isValidDateKey(requestedDate) && requestedDate >= LAUNCH_DATE && requestedDate <= todayKey
       ? requestedDate
       : todayKey;
 
   const currentMonthKey = todayKey.slice(0, 7);
-  const launchMonthKey = LAUNCH_UTC_DATE.slice(0, 7);
+  const launchMonthKey = LAUNCH_DATE.slice(0, 7);
   const monthKey =
     requestedMonth && isValidMonthKey(requestedMonth) && requestedMonth >= launchMonthKey && requestedMonth <= currentMonthKey
       ? requestedMonth
@@ -1183,7 +1234,7 @@ export function getEraDashboard(requestedDate = null, requestedMonth = null) {
   const monthTotalGames = monthStandings.reduce((s, p) => s + p.games, 0);
   const monthTotalExacts = monthStandings.reduce((s, p) => s + p.exacts, 0);
 
-  // Group streak: consecutive UTC days (ending today or yesterday) where someone played
+  // Group streak: consecutive daily puzzle days (ending today or yesterday) where someone played
   const allDates = stmtDistinctCompletedDates.all().map((r) => r.date_key);
   let groupStreak = 0;
   if (allDates.length > 0) {
@@ -1211,7 +1262,7 @@ export function getEraDashboard(requestedDate = null, requestedMonth = null) {
     joinedAt: u.created_at,
   }));
 
-  const prevDateKey = dateKey > LAUNCH_UTC_DATE ? shiftDateKey(dateKey, -1) : null;
+  const prevDateKey = dateKey > LAUNCH_DATE ? shiftDateKey(dateKey, -1) : null;
   const nextDateKey = dateKey < todayKey ? shiftDateKey(dateKey, 1) : null;
   const prevMonthKey = monthKey > launchMonthKey ? shiftMonthKey(monthKey, -1) : null;
   const nextMonthKey = monthKey < currentMonthKey ? shiftMonthKey(monthKey, 1) : null;

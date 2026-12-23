@@ -2418,9 +2418,9 @@ export function createClient() {
     // Live countdown ticker for Daily summary
     if (countdownTimer) clearInterval(countdownTimer);
     if (isDaily && runData.nextResetMs) {
-      let remaining = runData.nextResetMs;
+      const resetAt = Date.now() + runData.nextResetMs;
       countdownTimer = setInterval(() => {
-        remaining = Math.max(0, remaining - 1000);
+        const remaining = Math.max(0, resetAt - Date.now());
         const cdEl = root?.querySelector("#era-countdown");
         if (cdEl) cdEl.textContent = formatCountdown(remaining);
       }, 1000);

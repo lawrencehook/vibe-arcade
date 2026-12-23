@@ -25,6 +25,8 @@ import {
   getEraDashboard,
   getEventById,
   updatePlayerName,
+  getTodayKey,
+  getMsUntilNextDaily,
 } from "./era-daily.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -634,7 +636,20 @@ function seedDefaultRoom() {
   rooms.set("MAIN", room);
 }
 
+function scheduleDailyRolloverBroadcast() {
+  const currentKey = getTodayKey();
+  const delayMs = getMsUntilNextDaily() + 250;
+  const timer = setTimeout(() => {
+    if (getTodayKey() !== currentKey) {
+      broadcastEraLeaderboard();
+    }
+    scheduleDailyRolloverBroadcast();
+  }, delayMs);
+  timer.unref?.();
+}
+
 seedDefaultRoom();
+scheduleDailyRolloverBroadcast();
 
 server.listen(PORT, HOST, () => {
   console.log(`Vibe Arcade listening on http://${HOST}:${PORT}`);
