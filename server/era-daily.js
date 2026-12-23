@@ -100,6 +100,8 @@ const stmtDailyLeaderboard = db.prepare(`
        WHERE g.date_key = s.date_key AND g.player_id = s.player_id
        ORDER BY g.round_idx ASC
     )) AS emojis_concat,
+    (SELECT GROUP_CONCAT(g.diff, '|') FROM era_daily_guesses g
+     WHERE g.date_key = s.date_key AND g.player_id = s.player_id) AS diffs_concat,
     (SELECT COUNT(*) FROM era_daily_guesses g
      WHERE g.date_key = s.date_key AND g.player_id = s.player_id AND g.hint_used = 1) AS hints_count
   FROM era_daily_sessions s
@@ -1057,6 +1059,18 @@ export function startPracticeRun(playerIdRaw) {
   };
 }
 
+/** Current state of an in-memory Practice run, so a page reload can pick it back up. */
+export function getPracticeRun(runId) {
+  const session = practiceSessions.get(String(runId || ""));
+  if (!session) return { error: "Practice session expired. Start a new practice run." };
+  return {
+    mode: "practice",
+    runId: session.runId,
+    theme: session.theme,
+    ...buildRunPayload(session.deck, session),
+  };
+}
+
 export function revealPracticeHint({ runId, roundIdx }) {
   const session = practiceSessions.get(String(runId || ""));
   if (!session) {
@@ -1267,6 +1281,13 @@ export function submitArchiveGuess({ runId, guessYear, roundIdx }) {
   };
 }
 
+function medianOf(values) {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
 function splitEmojis(concatStr) {
   if (!concatStr) return [];
   return String(concatStr).split("|").filter(Boolean);
@@ -1313,6 +1334,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
     exactCount: r.exact_count || 0,
     hintsCount: Number(r.hints_count || 0),
     totalDiff: r.total_diff ?? 0,
+    medianDiff: medianOf(String(r.diffs_concat || "").split("|").filter(Boolean).map(Number)),
     emojis: splitEmojis(r.emojis_concat),
     completedAt: r.completed_at,
   }));

@@ -19,6 +19,7 @@ import {
   submitDailyGuess,
   revealDailyHint,
   startPracticeRun,
+  getPracticeRun,
   submitPracticeGuess,
   revealPracticeHint,
   getEraArchive,
@@ -116,6 +117,11 @@ app.post("/api/era/daily/hint", (req, res) => {
 app.post("/api/era/practice/start", (req, res) => {
   const { playerId } = resolveRequestPlayer(req);
   res.json(startPracticeRun(playerId));
+});
+
+app.get("/api/era/practice/run/:runId", (req, res) => {
+  const result = getPracticeRun(req.params.runId);
+  res.status(result.error ? 404 : 200).json(result);
 });
 
 app.post("/api/era/practice/guess", (req, res) => {

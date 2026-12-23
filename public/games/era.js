@@ -1,8 +1,9 @@
 // Era — Daily Historical Timeline Game ("MapTap for Time")
-// Supports Daily Challenge (with persistent Daily + All-Time Leaderboards),
-// Practice Mode, and Live Multiplayer Versus Rooms.
+// Supports Daily Challenge (with persistent Daily + All-Time Leaderboards), a Daily Archive
+// (past puzzles, off-leaderboard), Practice Mode, and Live Multiplayer Versus Rooms.
 
-import { createEraDashboard } from "./era-dashboard.js";
+import { createEraDashboard, attachScrollCues } from "./era-dashboard.js";
+import { getSavedRun, saveRun, clearSavedRun } from "./era-session.js";
 
 const MIN_YEAR = -3500;
 const MAX_YEAR = 2026;
@@ -18,6 +19,9 @@ const SCALE_STOPS = [
   [1920, 0.78],
   [2026, 1.0],
 ];
+
+// Axis years that keep their label at every zoom level (era boundaries first, then round milestones)
+const KEY_TICK_YEARS = [1500, 1800, 1, 1900, 2000, 500, -500, 1000, -1000, -2000, -3000];
 
 const ERA_BANDS = [
   { id: "ancient", label: "Ancient", short: "BCE", start: -3500, end: -500, jumpYear: -1500, color: "rgba(217, 119, 6, 0.16)", accent: "#f59e0b" },
@@ -59,6 +63,42 @@ function formatYear(year) {
   if (y < 0) return `${Math.abs(y)} BCE`;
   if (y < 1000) return `${y} CE`;
   return String(y);
+}
+
+/** The event's own label ("c. 1600 BCE"), without the redundant CE on four-digit years. */
+function yearLabel(ev) {
+  if (!ev?.displayYear) return formatYear(ev?.year);
+  return ev.displayYear.replace(/(\d{4}) CE$/, "$1");
+}
+
+function truncateTitle(title, max) {
+  if (title.length <= max) return title;
+  const cut = title.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > max / 2 - 1 ? cut.slice(0, sp) : cut).trim()}…`;
+}
+
+/** Touch copy applies to phones and tablets, and to narrow windows that get the mobile layout. */
+function isTouchLayout() {
+  return Boolean(window.matchMedia?.("(pointer: coarse), (max-width: 780px)")?.matches);
+}
+
+/**
+ * Lays out label pills ({ x: anchor point, pw: width }) between minX and maxX. Each pill is clamped to
+ * the bounds first, then takes the first row where it touches nothing, so pills never cover each other.
+ * Sets `px` (left edge) and `row` on every label and returns the number of rows used.
+ */
+function stackLabels(labels, minX, maxX, gap = 6) {
+  const rows = [];
+  for (const l of [...labels].sort((a, b) => a.x - b.x)) {
+    l.px = Math.max(minX, Math.min(maxX - l.pw, l.x - l.pw / 2));
+    l.row = rows.findIndex((row) =>
+      row.every((o) => l.px >= o.px + o.pw + gap || l.px + l.pw + gap <= o.px)
+    );
+    if (l.row === -1) l.row = rows.push([]) - 1;
+    rows[l.row].push(l);
+  }
+  return rows.length;
 }
 
 function yearToU(year) {
@@ -112,11 +152,40 @@ function rankTitle(totalScore, maxScore = 5000) {
   return "Lost in Time";
 }
 
-function formatDateBadge(dateKey) {
+function median(values) {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+const MODE_API = {
+  daily: "./api/era/daily",
+  practice: "./api/era/practice",
+  archive: "./api/era/archive",
+};
+
+async function requestJson(url, body = null) {
+  const res = await fetch(
+    url,
+    body && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw Object.assign(new Error(data.error || "Something went wrong."), { status: res.status, state: data.state });
+  }
+  return data;
+}
+
+function formatDateBadge(dateKey, extra = {}) {
   if (!dateKey) return "";
   try {
     const d = new Date(`${dateKey}T12:00:00Z`);
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...extra });
   } catch {
     return dateKey;
   }
@@ -242,6 +311,8 @@ function createSoundEngine() {
 function createTimelineCanvas(canvas, options) {
   const ctx = canvas.getContext("2d");
   const PAD_X = 28;
+  const TICK_FONT = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+  const PILL_FONT = "600 10px Inter, system-ui, sans-serif";
 
   // View state in normalized u coordinates [viewU0, viewU1]
   let viewU0 = 0;
@@ -261,6 +332,7 @@ function createTimelineCanvas(canvas, options) {
 
   // Pointer & multi-touch interaction state
   let hoverAnchor = null;
+  let activeGroupKey = null; // group-guess marker whose tooltip is open (hover or tap)
   let hoverX = null;
   let lastHoverYear = null;
   let dragMode = null; // "pin" | "pan" | "pinch" | null
@@ -366,12 +438,23 @@ function createTimelineCanvas(canvas, options) {
     }
   }
 
-  function focusYears(years) {
+  /** Zooms to fit `years`, stretching to include `nearby` years only while that keeps a useful zoom. */
+  function focusYears(years, nearby = []) {
     const valid = years.filter((y) => Number.isFinite(y));
     if (valid.length === 0) return resetZoom();
     const us = valid.map(yearToU);
     let minU = Math.min(...us);
     let maxU = Math.max(...us);
+    const maxSpread = Math.max(0.3, (maxU - minU) * 1.6);
+    const midU = (minU + maxU) / 2;
+    const extra = nearby.map(yearToU).sort((a, b) => Math.abs(a - midU) - Math.abs(b - midU));
+    for (const u of extra) {
+      const lo = Math.min(minU, u);
+      const hi = Math.max(maxU, u);
+      if (hi - lo > maxSpread) break;
+      minU = lo;
+      maxU = hi;
+    }
     const spread = maxU - minU;
     const pad = Math.max(0.09, spread * 0.45);
     minU -= pad;
@@ -409,6 +492,7 @@ function createTimelineCanvas(canvas, options) {
       if (activeReveal && activeReveal.id !== prevId) {
         revealAnimProgress = 0;
         revealAnimStart = performance.now();
+        activeGroupKey = null;
         const ys = [activeReveal.year];
         if (activeReveal.guess?.guessYear) ys.push(activeReveal.guess.guessYear);
         if (Array.isArray(activeReveal.allGuesses)) {
@@ -416,7 +500,7 @@ function createTimelineCanvas(canvas, options) {
             if (ag.guessYear) ys.push(ag.guessYear);
           }
         }
-        focusYears(ys);
+        focusYears(ys, (activeReveal.groupGuesses || []).map((g) => g.guessYear));
       }
     }
     requestDraw();
@@ -482,23 +566,29 @@ function createTimelineCanvas(canvas, options) {
       const first = Math.ceil(visStart / chosenStep) * chosenStep;
       for (let y = first; y <= visEnd; y += chosenStep) {
         const yy = y === 0 ? 1 : y;
-        ticks.push({ year: yy, major: true });
+        ticks.push(yy);
       }
     }
 
-    // Deduplicate and enforce minimum pixel distance so labels never collide
-    ticks.sort((a, b) => a.year - b.year);
-    const filtered = [];
-    let lastX = -999;
-    for (const t of ticks) {
-      const x = yearToX(t.year);
-      if (x < PAD_X - 6 || x > cssW - PAD_X + 6) continue;
-      if (x - lastX >= 62) {
-        filtered.push({ ...t, x });
-        lastX = x;
-      }
-    }
-    return filtered;
+    // Place era boundaries first, then rounder years, so whatever gets dropped for space is always
+    // the least important label rather than whichever happened to sit further right.
+    const roundness = (y) => (y % 1000 === 0 ? 0 : y % 500 === 0 ? 1 : y % 100 === 0 ? 2 : y % 50 === 0 ? 3 : 4);
+    const minor = [...new Set(ticks)]
+      .filter((y) => !KEY_TICK_YEARS.includes(y))
+      .sort((a, b) => roundness(a) - roundness(b) || a - b);
+    ctx.font = TICK_FONT;
+    const placed = [];
+    const place = (year, minGap) => {
+      const x = yearToX(year);
+      if (x < PAD_X - 6 || x > cssW - PAD_X + 6) return;
+      const label = formatYear(year);
+      const half = ctx.measureText(label).width / 2;
+      const clear = placed.every((p) => Math.abs(p.x - x) >= Math.max(minGap, p.half + half + 10));
+      if (clear) placed.push({ year, x, half, label });
+    };
+    for (const y of KEY_TICK_YEARS) place(y, 0);
+    for (const y of minor) place(y, 62);
+    return placed;
   }
 
   function draw() {
@@ -507,7 +597,7 @@ function createTimelineCanvas(canvas, options) {
     const isCompact = H < 175;
     const bandH = isCompact ? 18 : 22;
     const bandY = H - bandH - 6;
-    const axisY = Math.round(H * (isCompact ? 0.63 : 0.67));
+    const axisY = Math.round(H - (W < 480 ? 58 : 72));
 
     ctx.clearRect(0, 0, W, H);
 
@@ -574,7 +664,7 @@ function createTimelineCanvas(canvas, options) {
 
     // Adaptive year ticks & labels
     const ticks = pickAdaptiveTicks();
-    ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.font = TICK_FONT;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     for (const t of ticks) {
@@ -596,159 +686,32 @@ function createTimelineCanvas(canvas, options) {
 
       // Label
       ctx.fillStyle = "#94a3b8";
-      ctx.fillText(formatYear(t.year), t.x, axisY + 10);
+      ctx.fillText(t.label, t.x, axisY + 10);
     }
 
     // --- Summary Mode: Plot All 5 Revealed Rounds ---
     if (summaryRounds && summaryRounds.length > 0) {
-      summaryRounds.forEach((r, idx) => {
-        if (!r.revealed) return;
-        const isHi = highlightRoundIdx === idx;
-        const dim = highlightRoundIdx !== -1 && !isHi;
-        const tx = yearToX(r.year);
-        const gx = r.guess?.guessYear ? yearToX(r.guess.guessYear) : null;
-        const color = r.guess?.color || "#34d399";
-
-        ctx.save();
-        ctx.globalAlpha = dim ? 0.25 : 1;
-
-        if (gx !== null && Math.abs(gx - tx) > 3) {
-          const midX = (gx + tx) / 2;
-          const arcH = Math.min(72, Math.max(24, Math.abs(gx - tx) * 0.22));
-          ctx.strokeStyle = color;
-          ctx.lineWidth = isHi ? 3 : 2;
-          ctx.setLineDash(isHi ? [] : [4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(gx, axisY);
-          ctx.quadraticCurveTo(midX, axisY - arcH, tx, axisY);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Guess dot
-          ctx.fillStyle = "#fbbf24";
-          ctx.beginPath();
-          ctx.arc(gx, axisY, isHi ? 5.5 : 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // True year stem & numbered badge
-        const tierY = 30 + (idx % 2) * 32;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = isHi ? 2 : 1.25;
-        ctx.beginPath();
-        ctx.moveTo(tx, axisY);
-        ctx.lineTo(tx, tierY + 12);
-        ctx.stroke();
-
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(tx, axisY, isHi ? 6.5 : 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#0c1118";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Compact label pill
-        let sumTitle = r.title;
-        if (sumTitle.length > 28) {
-          const cut = sumTitle.slice(0, 27);
-          const sp = cut.lastIndexOf(" ");
-          sumTitle = (sp > 12 ? cut.slice(0, sp) : cut).trim() + "…";
-        }
-        const label = isHi ? `#${idx + 1} ${sumTitle} (${formatYear(r.year)})` : `#${idx + 1} · ${formatYear(r.year)}`;
-        ctx.font = isHi ? "700 11px Inter, system-ui, sans-serif" : "600 10px Inter, system-ui, sans-serif";
-        const tw = ctx.measureText(label).width;
-        const pw = tw + 14;
-        const px = Math.max(PAD_X, Math.min(W - PAD_X - pw, tx - pw / 2));
-        ctx.fillStyle = isHi ? "#1e293b" : "rgba(19, 26, 37, 0.92)";
-        ctx.strokeStyle = color;
-        ctx.lineWidth = isHi ? 1.5 : 1;
-        roundRect(px, tierY - 10, pw, 22, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#f8fafc";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label, px + pw / 2, tierY + 1);
-
-        ctx.restore();
-      });
+      drawSummaryRounds(W, axisY);
       return;
     }
 
     // --- Anchored Previous Rounds (Triangulation Aid!) ---
-    const visibleAnchors = anchors
-      .filter((a) => a.revealed && (!activeReveal || a.id !== activeReveal.id))
-      .map((a) => ({ ...a, x: yearToX(a.year) }))
-      .filter((a) => a.x >= PAD_X - 10 && a.x <= W - PAD_X + 10)
-      .sort((a, b) => a.x - b.x);
-
-    // Assign non-overlapping vertical tiers for anchor pills
-    const tierEnds = [-999, -999, -999];
-    visibleAnchors.forEach((a) => {
-      let shortTitle = a.title;
-      if (shortTitle.length > 22) {
-        const cut = shortTitle.slice(0, 21);
-        const sp = cut.lastIndexOf(" ");
-        shortTitle = (sp > 10 ? cut.slice(0, sp) : cut).trim() + "…";
-      }
-      const text = `${shortTitle} · ${formatYear(a.year)}`;
-      ctx.font = "600 10px Inter, system-ui, sans-serif";
-      const pw = ctx.measureText(text).width + 14;
-      let tier = 0;
-      for (let t = 0; t < tierEnds.length; t++) {
-        if (a.x - pw / 2 > tierEnds[t] + 6) {
-          tier = t;
-          break;
-        }
-        tier = (t + 1) % tierEnds.length;
-      }
-      tierEnds[tier] = a.x + pw / 2;
-      a._pw = pw;
-      a._text = text;
-      a._y = 22 + tier * 26;
-      a._px = Math.max(PAD_X, Math.min(W - PAD_X - pw, a.x - pw / 2));
-    });
-
-    for (const a of visibleAnchors) {
-      const isHover = hoverAnchor && hoverAnchor.id === a.id;
-      ctx.strokeStyle = isHover ? "rgba(52, 211, 153, 0.75)" : "rgba(148, 163, 184, 0.28)";
-      ctx.lineWidth = isHover ? 1.5 : 1;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a._y + 10);
-      ctx.lineTo(a.x, axisY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Anchor dot on axis
-      ctx.fillStyle = isHover ? "#34d399" : "#64748b";
-      ctx.beginPath();
-      ctx.arc(a.x, axisY, isHover ? 4.5 : 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pill
-      ctx.fillStyle = isHover ? "#162436" : "rgba(19, 26, 37, 0.88)";
-      ctx.strokeStyle = isHover ? "#34d399" : "rgba(71, 85, 105, 0.6)";
-      ctx.lineWidth = 1;
-      roundRect(a._px, a._y - 9, a._pw, 20, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = isHover ? "#f8fafc" : "#cbd5e1";
-      ctx.font = "600 10px Inter, system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(a._text, a._px + a._pw / 2, a._y + 1);
-    }
-
-    // Store layout for hover hit-testing
-    canvas._anchorHits = visibleAnchors;
+    drawAnchors(W, axisY);
 
     // --- Active Reveal Arc & Pins ---
     if (activeReveal) {
       const ease = 1 - Math.pow(1 - revealAnimProgress, 3);
       const tx = yearToX(activeReveal.year);
+      const trueLabel = yearLabel(activeReveal);
+      let yearPills = [];
+
+      // Accepted range for approximate dates, shaded along the axis
+      if (Array.isArray(activeReveal.yearRange)) {
+        const [rx0, rx1] = activeReveal.yearRange.map(yearToX);
+        ctx.fillStyle = `rgba(52, 211, 153, ${0.38 * ease})`;
+        roundRect(rx0 - 3, axisY - 5, rx1 - rx0 + 6, 10, 5);
+        ctx.fill();
+      }
 
       // Draw multiplayer pins first if versus mode
       if (Array.isArray(activeReveal.allGuesses) && activeReveal.allGuesses.length > 0) {
@@ -788,10 +751,19 @@ function createTimelineCanvas(canvas, options) {
         const arcColor = g.color || "#fbbf24";
         const pxGap = Math.abs(gx - tx);
 
+        const youLabel = `You · ${formatYear(g.guessYear)}`;
+        const youPill = pinPillBox(gx, youLabel, false);
+        const truePill = pinPillBox(tx, `Actual · ${trueLabel}`, true);
+        yearPills = [youPill, truePill];
+        const stacked = youPill.x < truePill.x + truePill.w + 6 && truePill.x < youPill.x + youPill.w + 6;
+
         if (g.diff > 0 && pxGap > 3) {
           drawArcPartial(gx, tx, axisY, arcColor, ease, 3);
+        }
+        drawGroupGuesses(W, axisY, ease); // over the arc, under the year pills
 
-          // Delta pill: sit neatly at arc apex when wide, or tucked cleanly above the stacked pins when tight
+        if (g.diff > 0 && pxGap > 3) {
+          // Delta pill: at the arc apex when it fits between the two year pills, otherwise above them
           if (ease > 0.55) {
             const midX = (gx + tx) / 2;
             const arcH = Math.min(78, Math.max(30, pxGap * 0.24));
@@ -799,7 +771,8 @@ function createTimelineCanvas(canvas, options) {
             ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
             const dw = ctx.measureText(deltaTxt).width + 14;
             const dx = Math.max(PAD_X, Math.min(W - PAD_X - dw, midX - dw / 2));
-            const dy = pxGap >= 96 ? axisY - arcH * 0.62 - 11 : axisY - 104;
+            const fitsBetween = [youPill, truePill].every((p) => dx > p.x + p.w + 4 || dx + dw + 4 < p.x);
+            const dy = stacked ? axisY - 110 : fitsBetween ? axisY - arcH * 0.62 - 11 : axisY - 84;
             ctx.save();
             ctx.globalAlpha = Math.min(1, (ease - 0.55) / 0.35);
             ctx.fillStyle = "#0f172a";
@@ -816,14 +789,14 @@ function createTimelineCanvas(canvas, options) {
           }
         }
 
-        // Player guess pin (skip duplicate pill on exact match — show single celebratory beacon below)
-        if (g.diff > 0) {
-          drawPin(gx, axisY, "#fbbf24", `You · ${formatYear(g.guessYear)}`, false, pxGap < 105 ? -72 : -44);
+        // Player guess pin (skipped on an exact match, which gets a single celebratory beacon below)
+        if (g.guessYear !== activeReveal.year) {
+          drawPin(gx, axisY, "#fbbf24", youLabel, false, stacked ? -72 : -44);
         }
       }
 
       // True year glowing beacon pin
-      const isExactSolo = !Array.isArray(activeReveal.allGuesses) && activeReveal.guess?.diff === 0;
+      const isExactSolo = !Array.isArray(activeReveal.allGuesses) && activeReveal.guess?.guessYear === activeReveal.year;
       ctx.save();
       ctx.globalAlpha = Math.min(1, ease * 1.4);
       const glowR = 14 + (1 - ease) * 18;
@@ -838,11 +811,12 @@ function createTimelineCanvas(canvas, options) {
         tx,
         axisY,
         "#34d399",
-        isExactSolo ? `🎯 Exact · ${formatYear(activeReveal.year)}` : `Actual · ${formatYear(activeReveal.year)}`,
+        isExactSolo ? `🎯 Exact · ${trueLabel}` : `Actual · ${trueLabel}`,
         true,
         -44
       );
       ctx.restore();
+      drawGroupTooltip(W, axisY, yearPills);
       return;
     }
 
@@ -931,8 +905,278 @@ function createTimelineCanvas(canvas, options) {
     ctx.stroke();
   }
 
+  function pinPillBox(x, label, emphasized) {
+    ctx.font = emphasized
+      ? "700 12px ui-monospace, SFMono-Regular, Menlo, monospace"
+      : "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const w = ctx.measureText(label).width + 18;
+    return { x: Math.max(PAD_X, Math.min(cssW - PAD_X - w, x - w / 2)), w };
+  }
+
+  function drawLabelPill(l, y, { fill, stroke, text, lineWidth = 1, h = 20 }) {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    roundRect(l.px, y - h / 2, l.pw, h, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = text;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(l.text, l.px + l.pw / 2, y + 0.5);
+  }
+
+  function drawSummaryRounds(W, axisY) {
+    const inView = (x) => x >= PAD_X - 10 && x <= W - PAD_X + 10;
+    const labels = [];
+    summaryRounds.forEach((r, idx) => {
+      if (!r.revealed) return;
+      const x = yearToX(r.year);
+      const isHi = highlightRoundIdx === idx;
+      const text = `#${idx + 1} · ${yearLabel(r)}`;
+      ctx.font = PILL_FONT;
+      labels.push({ r, idx, x, isHi, text, pw: ctx.measureText(text).width + 14, color: r.guess?.color || "#34d399" });
+    });
+    const visible = labels.filter((l) => inView(l.x));
+    const rowCount = stackLabels(visible, PAD_X, W - PAD_X);
+    const top = 16;
+    const rowH = Math.min(24, (axisY - 24 - top) / Math.max(1, rowCount - 1));
+    for (const l of visible) l.y = top + l.row * rowH;
+
+    // Draw the spotlighted round last so it always sits on top
+    const ordered = [...labels].sort((a, b) => Number(a.isHi) - Number(b.isHi));
+    const dimmed = (l) => highlightRoundIdx !== -1 && !l.isHi;
+
+    for (const l of ordered) {
+      const { r, x, isHi, color } = l;
+      const gx = r.guess?.guessYear != null ? yearToX(r.guess.guessYear) : null;
+      ctx.save();
+      ctx.globalAlpha = dimmed(l) ? 0.25 : 1;
+
+      if (gx !== null && Math.abs(gx - x) > 3) {
+        const arcH = Math.min(72, Math.max(24, Math.abs(gx - x) * 0.22));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isHi ? 3 : 2;
+        ctx.setLineDash(isHi ? [] : [4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(gx, axisY);
+        ctx.quadraticCurveTo((gx + x) / 2, axisY - arcH, x, axisY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(gx, axisY, isHi ? 5.5 : 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // True year stem & node
+      if (l.y != null) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isHi ? 2 : 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x, axisY);
+        ctx.lineTo(x, l.y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, axisY, isHi ? 6.5 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0c1118";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Pills go on after every stem and arc so no line ever runs across a label
+    const hi = visible.find((l) => l.isHi);
+    if (hi) {
+      hi.text = `#${hi.idx + 1} ${truncateTitle(hi.r.title, 28)} (${yearLabel(hi.r)})`;
+      ctx.font = "700 11px Inter, system-ui, sans-serif";
+      hi.pw = ctx.measureText(hi.text).width + 14;
+      hi.px = Math.max(PAD_X, Math.min(W - PAD_X - hi.pw, hi.x - hi.pw / 2));
+    }
+    for (const l of ordered) {
+      if (l.y == null) continue;
+      // The spotlighted label is wider; leave out any dimmed neighbour it would run over
+      const covered =
+        hi && l !== hi && Math.abs(l.y - hi.y) < 22 && l.px < hi.px + hi.pw + 4 && hi.px < l.px + l.pw + 4;
+      if (covered) continue;
+      ctx.save();
+      ctx.globalAlpha = dimmed(l) ? 0.35 : 1;
+      ctx.font = l.isHi ? "700 11px Inter, system-ui, sans-serif" : PILL_FONT;
+      drawLabelPill(l, l.y, {
+        fill: l.isHi ? "#1e293b" : "#131a25",
+        stroke: l.color,
+        text: "#f8fafc",
+        lineWidth: l.isHi ? 1.5 : 1,
+        h: Math.min(22, rowH - 2),
+      });
+      ctx.restore();
+    }
+  }
+
+  function drawAnchors(W, axisY) {
+    const visible = anchors
+      .filter((a) => a.revealed && (!activeReveal || a.id !== activeReveal.id))
+      .map((a) => ({ ...a, x: yearToX(a.year) }))
+      .filter((a) => a.x >= PAD_X - 10 && a.x <= W - PAD_X + 10);
+
+    // Anchors own the space above the pins. When full titles need more rows than fit there,
+    // drop to "#round · year" labels, which are narrow enough to share rows.
+    const top = 16;
+    const floor = axisY - (activeReveal ? 124 : 74);
+    const maxRows = Math.max(1, Math.floor((floor - top) / 24) + 1);
+    const layout = (textOf) => {
+      ctx.font = PILL_FONT;
+      for (const a of visible) {
+        a.text = textOf(a);
+        a.pw = ctx.measureText(a.text).width + 14;
+      }
+      return stackLabels(visible, PAD_X, W - PAD_X);
+    };
+    let rowCount = layout((a) => `${truncateTitle(a.title, 22)} · ${yearLabel(a)}`);
+    if (rowCount > maxRows) rowCount = layout((a) => `#${a.roundIdx + 1} · ${yearLabel(a)}`);
+    for (const a of visible) a.y = top + a.row * 24;
+
+    for (const a of visible) {
+      const isHover = hoverAnchor?.id === a.id;
+      ctx.strokeStyle = isHover ? "rgba(52, 211, 153, 0.75)" : "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = isHover ? 1.5 : 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(a.x, axisY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isHover ? "#34d399" : "#64748b";
+      ctx.beginPath();
+      ctx.arc(a.x, axisY, isHover ? 4.5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = PILL_FONT;
+    for (const a of visible) {
+      const isHover = hoverAnchor?.id === a.id;
+      drawLabelPill(a, a.y, {
+        fill: isHover ? "#162436" : "#131a25",
+        stroke: isHover ? "#34d399" : "rgba(71, 85, 105, 0.6)",
+        text: isHover ? "#f8fafc" : "#cbd5e1",
+      });
+    }
+
+    // Store layout for hover hit-testing
+    canvas._anchorHits = visible;
+  }
+
+  /** Everyone else's guesses for this round: small markers on the axis, quieter than your own pin. */
+  function drawGroupGuesses(W, axisY, ease) {
+    canvas._groupHits = [];
+    const group = activeReveal.groupGuesses || [];
+    if (group.length === 0) return;
+
+    const y = axisY - 16;
+    const clusters = [];
+    const offscreen = { left: 0, right: 0 };
+    const sorted = group.map((g) => ({ ...g, x: yearToX(g.guessYear) })).sort((a, b) => a.x - b.x);
+    for (const g of sorted) {
+      if (g.x < PAD_X - 4) offscreen.left += 1;
+      else if (g.x > W - PAD_X + 4) offscreen.right += 1;
+      else {
+        const last = clusters[clusters.length - 1];
+        if (last && g.x - last.members[last.members.length - 1].x < 19) last.members.push(g);
+        else clusters.push({ members: [g] });
+      }
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, (ease - 0.4) / 0.5));
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 9px Inter, system-ui, sans-serif";
+    for (const c of clusters) {
+      c.key = c.members.map((m) => m.playerId).join("|");
+      c.x = c.members.reduce((sum, m) => sum + m.x, 0) / c.members.length;
+      c.y = y;
+      const isActive = c.key === activeGroupKey;
+      ctx.strokeStyle = isActive ? "#e0e7ff" : "#8791c7";
+      ctx.lineWidth = 1.25;
+      for (const m of c.members) {
+        ctx.beginPath();
+        ctx.moveTo(c.x, y + 8);
+        ctx.lineTo(m.x, axisY);
+        ctx.stroke();
+        ctx.fillStyle = "#a5b4fc";
+        ctx.beginPath();
+        ctx.arc(m.x, axisY, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = isActive ? "#3b4270" : "#232a48";
+      ctx.beginPath();
+      ctx.arc(c.x, y, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e0e7ff";
+      const mark = c.members.length > 1 ? String(c.members.length) : [...(c.members[0].name || "?")][0].toUpperCase();
+      ctx.fillText(mark, c.x, y + 0.5);
+    }
+
+    ctx.fillStyle = "#a5b4fc";
+    if (offscreen.left) {
+      ctx.textAlign = "left";
+      ctx.fillText(`‹ ${offscreen.left} more`, PAD_X - 20, y - 14);
+    }
+    if (offscreen.right) {
+      ctx.textAlign = "right";
+      ctx.fillText(`${offscreen.right} more ›`, W - PAD_X + 20, y - 14);
+    }
+    ctx.restore();
+    canvas._groupHits = clusters;
+  }
+
+  function drawGroupTooltip(W, axisY, yearPills) {
+    const c = (canvas._groupHits || []).find((h) => h.key === activeGroupKey);
+    if (!c) return;
+    const shown = c.members.slice(0, 4);
+    const lines = shown.map((m) => `${m.name} · ${formatYear(m.guessYear)} · +${m.score}${m.hintUsed ? " 💡" : ""}`);
+    if (c.members.length > shown.length) lines.push(`+${c.members.length - shown.length} more`);
+    ctx.font = "600 11px Inter, system-ui, sans-serif";
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 20;
+    const h = lines.length * 16 + 10;
+    const x = Math.max(6, Math.min(W - 6 - w, c.x - w / 2));
+    // Sit right above the marker, or above the year pills when they're in the way
+    const blocked = yearPills.some((p) => x < p.x + p.w + 4 && p.x < x + w + 4);
+    const y = Math.max(4, (blocked ? axisY - 118 : c.y - 14) - h);
+    ctx.fillStyle = "#1b2140";
+    ctx.strokeStyle = "#a5b4fc";
+    ctx.lineWidth = 1;
+    if (blocked) {
+      ctx.beginPath();
+      ctx.moveTo(c.x, y + h);
+      ctx.lineTo(c.x, c.y - 9);
+      ctx.stroke();
+    }
+    roundRect(x, y, w, h, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#eef2ff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    lines.forEach((l, i) => ctx.fillText(l, x + 10, y + 13 + i * 16));
+  }
+
+  function findGroupHit(x, y, radius) {
+    let best = null;
+    for (const c of canvas._groupHits || []) {
+      const d = Math.hypot(x - c.x, y - c.y);
+      if (d <= radius && (!best || d < best.d)) best = { key: c.key, d };
+    }
+    return best?.key ?? null;
+  }
+
   function drawPin(x, axisY, color, label, emphasized, labelOffsetY) {
-    const W = cssW;
     // Vertical stem
     ctx.strokeStyle = color;
     ctx.lineWidth = emphasized ? 2.2 : 1.5;
@@ -960,13 +1204,8 @@ function createTimelineCanvas(canvas, options) {
     ctx.stroke();
 
     // Floating year pill
-    ctx.font = emphasized
-      ? "700 12px ui-monospace, SFMono-Regular, Menlo, monospace"
-      : "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
-    const tw = ctx.measureText(label).width;
-    const pw = tw + 18;
+    const { x: bx, w: pw } = pinPillBox(x, label, emphasized);
     const ph = emphasized ? 26 : 22;
-    const bx = Math.max(PAD_X, Math.min(W - PAD_X - pw, x - pw / 2));
     const by = axisY + labelOffsetY - ph / 2;
 
     ctx.fillStyle = emphasized ? color : "#131a25";
@@ -1077,15 +1316,17 @@ function createTimelineCanvas(canvas, options) {
     const list = canvas._anchorHits || [];
     for (let i = list.length - 1; i >= 0; i--) {
       const a = list[i];
-      if (x >= a._px && x <= a._px + a._pw && y >= a._y - 10 && y <= a._y + 11) {
+      if (x >= a.px && x <= a.px + a.pw && y >= a.y - 10 && y <= a.y + 11) {
         found = a;
         break;
       }
     }
     if (found?.id !== hoverAnchor?.id) {
       hoverAnchor = found;
-      canvas.title = found ? `${found.title} (${formatYear(found.year)}) — ${found.location}` : "";
+      canvas.title = found ? `${found.title} (${yearLabel(found)}) — ${found.location}` : "";
     }
+
+    if (e.pointerType === "mouse" && activeReveal) activeGroupKey = findGroupHit(x, y, 13);
 
     // Play subtle tick sound as mouse hovers across different years on the timeline
     if (e.pointerType === "mouse" && interactive && !locked && !dragMode) {
@@ -1108,6 +1349,12 @@ function createTimelineCanvas(canvas, options) {
       }
       return;
     }
+    if (dragMode === "pan" && !dragMoved && activeReveal) {
+      // Tapping a group marker opens its tooltip; tapping anywhere else closes it
+      const { x, y } = getLocalPos(e);
+      const key = findGroupHit(x, y, e.pointerType === "touch" ? 24 : 13);
+      activeGroupKey = e.pointerType === "touch" && key === activeGroupKey ? null : key;
+    }
     if (dragMode === "pan" && !dragMoved && interactive && !locked) {
       // A clean tap while zoomed in places the pin there!
       const { x } = getLocalPos(e);
@@ -1121,7 +1368,8 @@ function createTimelineCanvas(canvas, options) {
     requestDraw();
   }
 
-  function onPointerLeave() {
+  function onPointerLeave(e) {
+    if (e.pointerType === "mouse") activeGroupKey = null;
     hoverX = null;
     hoverAnchor = null;
     lastHoverYear = null;
@@ -1188,7 +1436,7 @@ export function createClient() {
   let sound = createSoundEngine();
 
   // Client state
-  let mode = "daily"; // "daily" | "practice" | "versus"
+  let mode = "daily"; // "daily" | "archive" | "practice" | "versus"
   let runData = null; // Payload from API or room.gameState
   let roomMeta = null;
   let activeGuessYear = null;
@@ -1204,6 +1452,8 @@ export function createClient() {
   let confirmingHint = false;
   let loadingHint = false;
   let lightboxImg = null; // { url, caption }
+  let lastTypedYear = null; // digits as typed, before clamping (so "3000" then BCE still means 3000 BCE)
+  const artwork = new Map(); // imageUrl -> { status: "loading" | "loaded" | "failed", src, tries }
 
   function getPlayerName() {
     const el = document.getElementById("player-name");
@@ -1253,46 +1503,99 @@ export function createClient() {
     if (ctxOpts?.showToast) ctxOpts.showToast(msg);
   }
 
-  // --- API Helpers for Standalone Daily & Practice ---
-  async function loadDaily() {
-    mode = "daily";
+  // --- API Helpers for Standalone Daily, Archive & Practice ---
+  function beginLoading(nextMode, text) {
+    mode = nextMode;
     showingReveal = null;
     highlightRound = -1;
-    renderLoading("Loading today's historical timeline…");
+    renderLoading(text);
+  }
+
+  function applyRun(data) {
+    runData = data;
+    saveRun(mode, data);
+    resetGuessForNextRound();
+    render();
+  }
+
+  /** The run this tab was last playing, or null if it's gone (404). Other failures are real errors. */
+  async function fetchSavedRun(saved) {
+    try {
+      return await requestJson(`${MODE_API[mode]}/run/${encodeURIComponent(saved.runId)}`);
+    } catch (err) {
+      if (err.status !== 404) throw err;
+      clearSavedRun(mode);
+      return null;
+    }
+  }
+
+  async function loadDaily() {
+    beginLoading("daily", "Loading today's historical timeline…");
     try {
       const qs = new URLSearchParams({
         pid: ctxOpts.playerId || "",
         name: getPlayerName(),
       });
-      const res = await fetch(`./api/era/daily?${qs.toString()}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load Daily");
-      runData = data;
-      resetGuessForNextRound();
-      render();
+      applyRun(await requestJson(`${MODE_API.daily}?${qs.toString()}`));
     } catch (err) {
-      toast(err.message || "Could not load Era Daily.");
+      renderLoadError(err.message || "Could not load Era Daily.", loadDaily);
     }
   }
 
-  async function startPractice() {
-    mode = "practice";
-    showingReveal = null;
-    highlightRound = -1;
-    renderLoading("Shuffling 5 moments across human history…");
+  async function loadPractice({ fresh = false } = {}) {
+    const saved = fresh ? null : getSavedRun("practice");
+    beginLoading("practice", saved ? "Picking up your practice run…" : "Shuffling 5 moments across human history…");
     try {
-      const res = await fetch("./api/era/practice/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId: ctxOpts.playerId }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to start Practice");
-      runData = data;
-      resetGuessForNextRound();
-      render();
+      let data = saved && (await fetchSavedRun(saved));
+      if (saved && !data) toast("That practice run expired, so here's a new one.");
+      if (!data) data = await requestJson(`${MODE_API.practice}/start`, { playerId: ctxOpts.playerId });
+      applyRun(data);
     } catch (err) {
-      toast(err.message || "Could not start Practice run.");
+      renderLoadError(err.message || "Could not start Practice run.", () => loadPractice({ fresh }));
+    }
+  }
+
+  async function loadArchiveRun(dateKey, { restart = false } = {}) {
+    const saved = restart ? null : getSavedRun("archive");
+    beginLoading("archive", `Opening the ${formatDateBadge(dateKey)} Daily…`);
+    try {
+      let data = saved?.dateKey === dateKey && (await fetchSavedRun(saved));
+      if (!data) {
+        data = await requestJson(`${MODE_API.archive}/start`, { playerId: ctxOpts.playerId, dateKey, restart });
+      }
+      applyRun(data);
+    } catch (err) {
+      renderLoadError(err.message || "Could not open that Daily.", () => loadArchiveRun(dateKey, { restart }));
+    }
+  }
+
+  async function loadArchiveList() {
+    beginLoading("archive", "Opening the archive…");
+    try {
+      const qs = new URLSearchParams({ pid: ctxOpts.playerId || "" });
+      const { puzzles } = await requestJson(`${MODE_API.archive}?${qs.toString()}`);
+      renderArchiveList(puzzles || []);
+    } catch (err) {
+      renderLoadError(err.message || "Could not load past Dailies.", loadArchiveList);
+    }
+  }
+
+  function roundRequest(extra = {}) {
+    return {
+      ...extra,
+      roundIdx: runData.currentRound,
+      ...(mode === "daily"
+        ? { playerId: ctxOpts.playerId, playerName: getPlayerName(), dateKey: runData.dateKey }
+        : { runId: runData.runId }),
+    };
+  }
+
+  /** Another tab may have moved this run on: catch up to the server's state instead of getting stuck. */
+  function recoverFromError(err, fallback) {
+    toast(err.message || fallback);
+    if (err.state) {
+      runData = err.state;
+      resetGuessForNextRound();
     }
   }
 
@@ -1302,38 +1605,20 @@ export function createClient() {
     sound.playLock();
     updateLockButton();
     try {
-      const endpoint = mode === "daily" ? "./api/era/daily/guess" : "./api/era/practice/guess";
-      const body =
-        mode === "daily"
-          ? {
-              playerId: ctxOpts.playerId,
-              playerName: getPlayerName(),
-              guessYear: activeGuessYear,
-              roundIdx: runData.currentRound,
-              dateKey: runData.dateKey,
-            }
-          : {
-              runId: runData.runId,
-              guessYear: activeGuessYear,
-              roundIdx: runData.currentRound,
-            };
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not submit guess");
-
-      if (data.state) runData = data.state;
+      const data = await requestJson(`${MODE_API[mode]}/guess`, roundRequest({ guessYear: activeGuessYear }));
+      if (!root) return;
+      if (data.state) {
+        runData = data.state;
+        saveRun(mode, runData);
+      }
       if (data.reveal) {
         showingReveal = data.reveal;
         sound.playReveal(data.reveal.guess?.score || 0);
       }
       render();
     } catch (err) {
-      toast(err.message || "Guess submission failed.");
+      recoverFromError(err, "Guess submission failed.");
+      if (err.state) render();
     } finally {
       submitting = false;
       updateLockButton();
@@ -1351,31 +1636,13 @@ export function createClient() {
     loadingHint = true;
     render();
     try {
-      const endpoint = mode === "daily" ? "./api/era/daily/hint" : "./api/era/practice/hint";
-      const body =
-        mode === "daily"
-          ? {
-              playerId: ctxOpts.playerId,
-              playerName: getPlayerName(),
-              roundIdx: runData.currentRound,
-              dateKey: runData.dateKey,
-            }
-          : {
-              runId: runData.runId,
-              roundIdx: runData.currentRound,
-            };
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not reveal hint");
+      const data = await requestJson(`${MODE_API[mode]}/hint`, roundRequest());
+      if (!root) return;
       if (data.state) runData = data.state;
       confirmingHint = false;
       sound.playTick();
     } catch (err) {
-      toast(err.message || "Hint failed.");
+      recoverFromError(err, "Hint failed.");
     } finally {
       loadingHint = false;
       render();
@@ -1395,48 +1662,214 @@ export function createClient() {
   function resetGuessForNextRound() {
     activeGuessYear = null;
     preferredSign = 1;
+    lastTypedYear = null;
   }
 
   function buildShareText() {
     if (!runData) return "";
-    const isDaily = mode === "daily";
-    const header = isDaily
-      ? `Era #${runData.puzzleNumber} — ${runData.totalScore.toLocaleString()}/5,000`
-      : `Era Practice — ${runData.totalScore.toLocaleString()}/5,000`;
-    const tiles = (runData.emojis || []).join("");
-    const url = `${location.origin}${location.pathname}?game=era`;
-    return `${header}\n${tiles}\n${url}`;
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set("game", "era");
+    let header = "Era Practice";
+    if (mode === "daily" || mode === "archive") {
+      const date = formatDateBadge(runData.dateKey, { year: "numeric" });
+      header = `Era ${mode === "daily" ? "Daily" : "Archive"} #${runData.puzzleNumber} · ${date}`;
+    }
+    if (mode === "archive") {
+      url.searchParams.set("mode", "archive");
+      url.searchParams.set("date", runData.dateKey);
+    }
+    return [
+      header,
+      runData.theme ? `✦ ${runData.theme}` : null,
+      `${runData.totalScore.toLocaleString("en-US")} / 5,000 · ${rankTitle(runData.totalScore)}`,
+      mode === "daily" && runData.playerStreak > 0 ? `🔥 ${runData.playerStreak}-day streak` : null,
+      (runData.emojis || []).join(""),
+      url.toString(),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+    // The Clipboard API needs HTTPS; fall back for plain-HTTP LAN play
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    if (!ok) throw new Error("Copy failed");
   }
 
   function renderLoading(text) {
     if (!root) return;
+    root.dataset.view = "loading";
     root.innerHTML = `<div class="era-loading"><div class="era-spinner"></div><div>${escapeHtml(text)}</div></div>`;
   }
 
-  function renderTopbar() {
-    if (!ctxOpts?.topbarCenter || !runData) return;
-    const rounds = runData.rounds || [];
-    const pips = rounds
+  function renderLoadError(message, retry) {
+    if (!root) return;
+    root.dataset.view = "error";
+    root.innerHTML = `
+      <div class="era-loading">
+        <div>${escapeHtml(message)}</div>
+        <button class="btn secondary" id="era-retry-btn">Try again</button>
+      </div>
+    `;
+    root.querySelector("#era-retry-btn").addEventListener("click", retry);
+  }
+
+  // --- Daily Archive list ---
+  function renderArchiveList(puzzles) {
+    if (!root) return;
+    root.dataset.view = "archive";
+    const rows = puzzles
+      .map((p) => {
+        const inProgress = p.archiveStatus === "playing";
+        const finished = p.archiveStatus === "finished";
+        const status = p.playedLive
+          ? `Played live · ${p.liveScore.toLocaleString()}`
+          : finished
+            ? `Played in archive · ${p.archiveScore.toLocaleString()}`
+            : inProgress
+              ? "In progress"
+              : "Unplayed";
+        const extra = p.playedLive
+          ? finished
+            ? `Archive replay · ${p.archiveScore.toLocaleString()}`
+            : inProgress
+              ? "Replay in progress"
+              : ""
+          : "";
+        const action = inProgress ? "Resume" : p.playedLive || finished ? "Replay" : "Play";
+        const tone = p.playedLive ? "live" : finished ? "archived" : inProgress ? "progress" : "";
+        return `
+          <div class="era-arc-row">
+            <span class="era-arc-num">#${p.puzzleNumber}</span>
+            <div class="era-arc-main">
+              <strong>✦ ${escapeHtml(p.theme)}</strong>
+              <span>${escapeHtml(formatDateBadge(p.dateKey, { weekday: "short" }))}</span>
+            </div>
+            <div class="era-arc-status">
+              <span class="era-arc-chip ${tone}">${escapeHtml(status)}</span>
+              ${extra ? `<span class="era-arc-extra">${escapeHtml(extra)}</span>` : ""}
+            </div>
+            <button class="btn ${action === "Replay" ? "secondary" : "era-gold-btn"} sm" data-date="${escapeHtml(p.dateKey)}" data-restart="${finished}" aria-label="${action} Daily #${p.puzzleNumber}">${action}</button>
+          </div>
+        `;
+      })
+      .join("");
+
+    root.innerHTML = `
+      <div class="era-summary-scroll">
+        <div class="era-archive">
+          <div class="era-arc-head">
+            <h1>Past Dailies</h1>
+            <span class="era-mode-pill archive">Archive · Unranked</span>
+          </div>
+          <p class="muted">Play any day you missed. Archive scores never touch the leaderboard or your streak.</p>
+          ${rows || `<div class="panel muted">The first Daily is still live. It lands here tomorrow.</div>`}
+        </div>
+      </div>
+    `;
+    root.querySelectorAll("[data-date]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ctxOpts.openMode("archive", {
+          date: btn.dataset.date,
+          restart: btn.dataset.restart === "true",
+          replace: false,
+        });
+      });
+    });
+  }
+
+  // --- Event artwork: placeholder while loading, styled fallback on failure ---
+  function artThumbHtml(round, { small = false, alt, title }) {
+    if (!round.imageUrl) return "";
+    const art = artwork.get(round.imageUrl) || { status: "loading", src: round.imageUrl, tries: 0 };
+    artwork.set(round.imageUrl, art);
+    const icon = CATEGORY_COLORS[round.category]?.icon || "🖼";
+    return `
+      <button class="era-art-thumb${small ? " small" : ""} is-${art.status}" id="era-art-zoom" data-art="${escapeHtml(round.imageUrl)}" title="${escapeHtml(title)}">
+        ${art.status === "failed" ? "" : `<img src="${escapeHtml(art.src)}" alt="${escapeHtml(alt)}" loading="eager" />`}
+        <span class="era-art-ph">
+          <span class="era-art-ph-icon" aria-hidden="true">${icon}</span>
+          <span class="era-art-ph-text">${art.status === "failed" ? "No image · Retry" : ""}</span>
+        </span>
+        <span class="era-art-zoom-cue">⤢</span>
+      </button>
+    `;
+  }
+
+  function wireArt(stageCard, round, thumbOpts, caption) {
+    const art = round.imageUrl ? artwork.get(round.imageUrl) : null;
+    const thumb = stageCard.querySelector("#era-art-zoom");
+    // The blurred backdrop waits for the thumbnail, so a failed image is never requested twice
+    const loaded = art?.status === "loaded";
+    stageCard.classList.toggle("has-art", loaded);
+    if (loaded) stageCard.style.setProperty("--era-bg-img", `url("${art.src}")`);
+    else stageCard.style.removeProperty("--era-bg-img");
+    if (!thumb || !art) return;
+
+    const refresh = () => {
+      const current = stageCard.querySelector("#era-art-zoom");
+      if (current?.dataset.art !== round.imageUrl) return; // Moved on to another event
+      current.outerHTML = artThumbHtml(round, thumbOpts);
+      wireArt(stageCard, round, thumbOpts, caption);
+    };
+
+    if (art.status === "loading") {
+      const img = thumb.querySelector("img");
+      const settle = (status) => {
+        if (art.status !== "loading") return;
+        art.status = status;
+        refresh();
+      };
+      img.addEventListener("load", () => settle("loaded"));
+      img.addEventListener("error", () => settle("failed"));
+    }
+    thumb.addEventListener("click", () => {
+      if (art.status === "loaded") {
+        lightboxImg = { url: art.src, caption };
+        renderLightbox();
+      } else if (art.status === "failed") {
+        art.tries += 1;
+        art.src = `${round.imageUrl}?retry=${art.tries}`;
+        art.status = "loading";
+        refresh();
+      }
+    });
+  }
+
+  // --- Run progress shown in the topbar on desktop and in the theme banner on mobile ---
+  function renderPips() {
+    return (runData.rounds || [])
       .map((r, idx) => {
         if (r.revealed && r.guess) {
           return `<span class="era-pip done" style="background:${r.guess.color}" title="Round ${idx + 1}: ${r.guess.score} pts">${r.guess.emoji}</span>`;
         }
-        const isCur =
-          mode === "versus" ? idx === runData.roundIdx : idx === runData.currentRound && !showingReveal;
+        const isCur = mode === "versus" ? idx === runData.roundIdx : idx === runData.currentRound && !showingReveal;
         return `<span class="era-pip ${isCur ? "active" : ""}">${idx + 1}</span>`;
       })
       .join("");
+  }
 
-    let badge = "";
+  function renderModeBadge({ compact = false } = {}) {
     if (mode === "daily") {
-      badge = `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)}</span>`;
-    } else if (mode === "practice") {
-      badge = `<span class="era-mode-pill practice">Practice</span>`;
-    } else {
-      const timerTxt = runData.phase === "guessing" ? ` · ${runData.timeLeft}s` : "";
-      badge = `<span class="era-mode-pill versus">Versus${timerTxt}</span>`;
+      return `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber}${compact ? "" : ` · ${formatDateBadge(runData.dateKey)}`}</span>`;
     }
+    if (mode === "archive") {
+      return `<span class="era-mode-pill archive">Archive ${compact ? `#${runData.puzzleNumber}` : `#${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)} · Unranked`}</span>`;
+    }
+    if (mode === "practice") return `<span class="era-mode-pill practice">Practice</span>`;
+    const timerTxt = runData.phase === "guessing" ? ` · ${runData.timeLeft}s` : "";
+    return `<span class="era-mode-pill versus">Versus${timerTxt}</span>`;
+  }
 
+  function renderTopbar() {
+    if (!ctxOpts?.topbarCenter || !runData) return;
     let scoreVal = runData.totalScore || 0;
     if (mode === "versus") {
       const me = (runData.standings || []).find((s) => s.id === ctxOpts.playerId);
@@ -1446,7 +1879,7 @@ export function createClient() {
     const signedInUser = ctxOpts?.getUser?.() || null;
     const currentName = signedInUser ? signedInUser.displayName : getPlayerName();
     // When signed in, the topbar-right already displays the user's Discord avatar & profile menu
-    const nameWidgetHtml = signedInUser
+    const nameWidgetHtml = signedInUser || mode === "archive"
       ? ""
       : editingTopbarName
         ? `<form id="era-tb-name-form" class="era-tb-name-form">
@@ -1459,8 +1892,9 @@ export function createClient() {
 
     ctxOpts.topbarCenter.innerHTML = `
       <div class="era-topbar">
-        ${badge}
-        <div class="era-pips">${pips}</div>
+        ${renderModeBadge()}
+        ${mode === "archive" ? `<span class="era-mode-pill archive era-mobile-only">Unranked</span>` : ""}
+        <div class="era-pips">${renderPips()}</div>
         <div class="era-score-pill"><strong>${scoreVal.toLocaleString()}</strong><span>/ 5,000</span></div>
         ${nameWidgetHtml}
         ${mode === "daily" ? `<button class="btn ghost sm era-tb-btn" id="era-lb-open" title="Daily & All-Time Leaderboard">🏆</button>` : ""}
@@ -1517,8 +1951,9 @@ export function createClient() {
     const eraToggle = root.querySelector("#era-bce-btn");
     const hasPin = activeGuessYear != null;
     if (hasPin) preferredSign = activeGuessYear < 0 ? -1 : 1;
-    if (yearInput && document.activeElement !== yearInput) {
-      yearInput.value = hasPin ? String(Math.abs(activeGuessYear)) : "";
+    if (yearInput) {
+      const next = hasPin ? String(Math.abs(activeGuessYear)) : "";
+      if (yearInput.value !== next) yearInput.value = next;
     }
     if (eraToggle) {
       const isBce = hasPin ? activeGuessYear < 0 : preferredSign < 0;
@@ -1572,34 +2007,33 @@ export function createClient() {
         return `<div class="muted era-empty-lb">Complete today's 5 events to claim #1 on the Daily Leaderboard.</div>`;
       }
       return `
-        <table class="hist-tbl era-lb-tbl">
+        <div class="scroll-cue"><div class="scroll-cue-body"><table class="hist-tbl era-lb-tbl">
           <thead>
-            <tr><th>#</th><th>Player</th><th>Rounds</th><th class="hist-num">Score</th><th class="hist-num">Avg Err</th></tr>
+            <tr><th>#</th><th>Player</th><th>Rounds</th><th class="hist-num">Score</th><th class="hist-num" title="Median years off across the 5 events">Median Err</th></tr>
           </thead>
           <tbody>
             ${activeRows
               .map((r, i) => {
-                const avgErr = Math.round((r.totalDiff || 0) / 5);
                 return `
                   <tr class="${r.playerId === ctxOpts.playerId ? "me" : ""}">
                     <td style="color:var(--muted)">${i === 0 ? "👑" : i + 1}</td>
                     <td><div class="hist-player">${r.avatarUrl ? `<img class="lb-avatar" src="${escapeHtml(r.avatarUrl)}" alt="" />` : ""}<strong>${escapeHtml(r.name)}</strong></div></td>
                     <td class="era-lb-emojis">${(r.emojis || []).join("")}</td>
                     <td class="hist-num hi" style="color:var(--gold)">${r.totalScore.toLocaleString()}</td>
-                    <td class="hist-num">${avgErr}y</td>
+                    <td class="hist-num">${(r.medianDiff ?? 0).toLocaleString()}y</td>
                   </tr>
                 `;
               })
               .join("")}
           </tbody>
-        </table>
+        </table></div></div>
       `;
     } else {
       if (activeRows.length === 0) {
         return `<div class="muted era-empty-lb">No completed dailies recorded yet.</div>`;
       }
       return `
-        <table class="hist-tbl era-lb-tbl">
+        <div class="scroll-cue"><div class="scroll-cue-body"><table class="hist-tbl era-lb-tbl">
           <thead>
             <tr><th>#</th><th>Player</th><th class="hist-num">Best</th><th class="hist-num">Avg</th><th class="hist-num">Dailies</th><th class="hist-num">Streak</th><th class="hist-num">🎯</th></tr>
           </thead>
@@ -1620,7 +2054,7 @@ export function createClient() {
               )
               .join("")}
           </tbody>
-        </table>
+        </table></div></div>
       `;
     }
   }
@@ -1641,7 +2075,7 @@ export function createClient() {
           <div class="era-modal-head">
             <div>
               <h3>Era Group Dashboard</h3>
-              <div class="muted" style="font-size:0.78rem">Daily Standings · Today's Five · Score Spread</div>
+              <div class="muted" style="font-size:0.78rem">Daily standings, monthly totals and today's five</div>
             </div>
             <button class="btn ghost sm" id="era-modal-close">✕</button>
           </div>
@@ -1672,12 +2106,11 @@ export function createClient() {
       if (lb) lb.remove();
       return;
     }
-    if (!lb) {
-      lb = document.createElement("div");
-      lb.id = "era-lightbox";
-      lb.className = "era-modal-backdrop";
-      root.appendChild(lb);
-    }
+    if (lb) return; // Already open: don't rebuild it on every Versus tick
+    lb = document.createElement("div");
+    lb.id = "era-lightbox";
+    lb.className = "era-modal-backdrop";
+    root.appendChild(lb);
     lb.innerHTML = `
       <div class="era-lightbox-card">
         <img src="${escapeHtml(lightboxImg.url)}" alt="${escapeHtml(lightboxImg.caption || "Historical artwork")}" />
@@ -1756,7 +2189,7 @@ export function createClient() {
       root.dataset.view = "play";
       root.innerHTML = `
         <div class="era-shell">
-          <div id="era-theme-banner" class="era-theme-banner hidden"></div>
+          <div id="era-theme-banner" class="era-theme-banner"></div>
           <div id="era-stage-card" class="era-stage-card"></div>
 
           <div class="era-timeline-wrap">
@@ -1764,12 +2197,12 @@ export function createClient() {
               <span class="era-tl-hint" id="era-tl-hint">Click or drag to place your pin · Scroll to zoom</span>
               <div class="era-tl-zoom-group">
                 <span id="era-zoom-badge" class="era-zoom-badge">1.0×</span>
-                <button class="era-mini-btn" id="era-zoom-out" title="Zoom out">−</button>
+                <button class="era-mini-btn" id="era-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
                 <button class="era-mini-btn" id="era-zoom-reset" title="Reset zoom">Reset</button>
-                <button class="era-mini-btn" id="era-zoom-in" title="Zoom in">+</button>
+                <button class="era-mini-btn" id="era-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
               </div>
             </div>
-            <canvas id="era-timeline-canvas" class="era-canvas"></canvas>
+            <div class="era-canvas-box"><canvas id="era-timeline-canvas" class="era-canvas"></canvas></div>
           </div>
 
           <div id="era-controls-bar" class="era-controls-bar"></div>
@@ -1780,6 +2213,7 @@ export function createClient() {
       timeline = createTimelineCanvas(canvas, {
         onGuessChange: (y) => {
           activeGuessYear = y;
+          lastTypedYear = null;
           updateYearInputsUI();
         },
         onScrubTick: () => sound.playTick(),
@@ -1795,19 +2229,20 @@ export function createClient() {
     // Update shared theme banner (persists across all 5 rounds, prompt & reveal)
     const themeBanner = root.querySelector("#era-theme-banner");
     if (themeBanner) {
-      if (runData.theme) {
-        const kicker =
-          mode === "daily" ? "Today's Theme" : mode === "versus" ? "Match Theme" : "Run Theme";
-        themeBanner.classList.remove("hidden");
-        themeBanner.innerHTML = `
-          <span class="era-tb-kicker">${kicker}</span>
-          <span class="era-tb-dot">·</span>
-          <strong class="era-tb-name">✦ ${escapeHtml(runData.theme)}</strong>
-          <span class="era-tb-count">All ${runData.totalRounds || 5} events</span>
-        `;
-      } else {
-        themeBanner.classList.add("hidden");
-      }
+      const kicker = {
+        daily: "Today's Theme",
+        archive: "Archive Theme",
+        practice: "Run Theme",
+        versus: "Match Theme",
+      }[mode];
+      themeBanner.innerHTML = `
+        <span class="era-mobile-only">${renderModeBadge({ compact: true })}</span>
+        <span class="era-tb-kicker">${kicker}</span>
+        <span class="era-tb-dot">·</span>
+        <strong class="era-tb-name">✦ ${escapeHtml(runData.theme || "Mixed Eras")}</strong>
+        <span class="era-tb-count">All ${runData.totalRounds || 5} events</span>
+        <span class="era-tb-pips era-mobile-only">${renderPips()}</span>
+      `;
     }
 
     // Update top prompt / reveal card
@@ -1828,25 +2263,29 @@ export function createClient() {
               ? "Waiting for others…"
               : "Ready for Next →"
           : isLastRound
-            ? mode === "daily"
-              ? "View Daily Results →"
-              : "View Practice Summary →"
+            ? mode === "practice"
+              ? "View Practice Summary →"
+              : mode === "archive"
+                ? "View Archive Results →"
+                : "View Daily Results →"
             : "Next Event →";
 
+      const hasRange = Boolean(revealObj.yearRangeLabel);
       const diffText = !myGuess || myGuess.diff == null
         ? "No guess submitted"
         : myGuess.diff === 0
-          ? "Exact year! Bullseye perfection."
-          : `Off by ${myGuess.diff.toLocaleString()} year${myGuess.diff === 1 ? "" : "s"}`;
+          ? hasRange && myGuess.guessYear !== revealObj.year
+            ? "Inside the accepted range, so it counts as exact."
+            : "Exact year! Bullseye perfection."
+          : `Off by ${myGuess.diff.toLocaleString()} year${myGuess.diff === 1 ? "" : "s"}${hasRange ? " from the accepted range" : ""}`;
+      const rangeLine = hasRange
+        ? `<div class="era-range-line">Accepted range: <strong>${escapeHtml(revealObj.yearRangeLabel)}</strong></div>`
+        : "";
 
       const hintMathLine =
         myGuess?.hintUsed && myGuess.rawScore != null
           ? `<div class="era-hint-penalty-line">💡 Context hint used (−35%): ${myGuess.rawScore} × 0.65 = <strong>+${myGuess.score} pts</strong></div>`
           : "";
-
-      const bgStyle = revealObj.imageUrl
-        ? `style="--era-bg-img: url('${escapeHtml(revealObj.imageUrl)}')"`
-        : "";
 
       const versusRows =
         mode === "versus" && Array.isArray(revealObj.allGuesses)
@@ -1865,12 +2304,8 @@ export function createClient() {
               .join("")}</div>`
           : "";
 
-      stageCard.className = `era-stage-card is-reveal${revealObj.imageUrl ? " has-art" : ""}`;
-      if (revealObj.imageUrl) {
-        stageCard.style.setProperty("--era-bg-img", `url("${revealObj.imageUrl}")`);
-      } else {
-        stageCard.style.removeProperty("--era-bg-img");
-      }
+      const artOpts = { small: true, alt: revealObj.title, title: "Click to inspect artwork" };
+      stageCard.className = "era-stage-card is-reveal";
       stageCard.innerHTML = `
         <div class="era-reveal-left">
           <div class="era-meta-row">
@@ -1878,7 +2313,7 @@ export function createClient() {
             <span class="era-loc-pill">📍 ${escapeHtml(revealObj.location)}</span>
           </div>
           <div class="era-reveal-year-row">
-            <span class="era-true-year">${escapeHtml(revealObj.displayYear || formatYear(revealObj.year))}</span>
+            <span class="era-true-year">${escapeHtml(yearLabel(revealObj))}</span>
             ${
               myGuess
                 ? `<span class="era-tier-badge" style="border-color:${myGuess.color};color:${myGuess.color}">
@@ -1889,18 +2324,14 @@ export function createClient() {
           </div>
           <h2 class="era-event-title compact">${escapeHtml(revealObj.title)}</h2>
           <div class="era-delta-line">${escapeHtml(diffText)}${myGuess?.guessYear != null ? ` · Your pin: <strong>${formatYear(myGuess.guessYear)}</strong>` : ""}</div>
+          ${rangeLine}
           ${hintMathLine}
           ${versusRows}
+          ${renderGroupStrip(revealObj)}
         </div>
         <div class="era-reveal-right">
           <div class="era-reveal-story-wrap">
-            ${
-              revealObj.imageUrl
-                ? `<button class="era-art-thumb small" id="era-art-zoom" title="Click to inspect artwork">
-                     <img src="${escapeHtml(revealObj.imageUrl)}" alt="${escapeHtml(revealObj.title)}" loading="eager" />
-                   </button>`
-                : ""
-            }
+            ${artThumbHtml(revealObj, artOpts)}
             <p class="era-story">${escapeHtml(revealObj.story)}</p>
           </div>
           <div class="era-reveal-actions">
@@ -1917,13 +2348,7 @@ export function createClient() {
         </div>
       `;
 
-      stageCard.querySelector("#era-art-zoom")?.addEventListener("click", () => {
-        lightboxImg = {
-          url: revealObj.imageUrl,
-          caption: revealObj.imageCredit || revealObj.title,
-        };
-        renderLightbox();
-      });
+      wireArt(stageCard, revealObj, artOpts, revealObj.imageCredit || revealObj.title);
 
       stageCard.querySelector("#era-next-btn").addEventListener("click", () => {
         if (mode === "versus") {
@@ -1933,7 +2358,9 @@ export function createClient() {
         }
       });
 
-      hintEl.textContent = "Scroll or drag to inspect the timeline · Anchor stays pinned for future rounds";
+      hintEl.textContent = isTouchLayout()
+        ? `Pinch or drag${revealObj.groupGuesses?.length ? " · Tap a marker" : " to explore"}`
+        : "Scroll or drag to inspect the timeline · Anchor stays pinned for future rounds";
       controlsBar.classList.add("hidden");
 
       timeline.setState({
@@ -1971,19 +2398,16 @@ export function createClient() {
           `;
         } else {
           hintBlockHtml = `
-            <div class="era-hint-row">
+            <div class="era-hint-row is-trigger">
               <button class="era-hint-trigger" id="era-hint-ask-btn" title="Reveal a context hint (−${penaltyPct}% score)">💡 Hint</button>
             </div>
           `;
         }
       }
 
-      stageCard.className = `era-stage-card is-prompt${activeRound.imageUrl ? " has-art" : ""}`;
-      if (activeRound.imageUrl) {
-        stageCard.style.setProperty("--era-bg-img", `url("${activeRound.imageUrl}")`);
-      } else {
-        stageCard.style.removeProperty("--era-bg-img");
-      }
+      // imageCredit can name the year, so nothing here may use it: the caption stays the event title
+      const artOpts = { alt: "Historical artwork for this event", title: "Click to enlarge artwork" };
+      stageCard.className = "era-stage-card is-prompt";
       stageCard.innerHTML = `
         <div class="era-prompt-grid">
           <div class="era-prompt-main">
@@ -1999,26 +2423,13 @@ export function createClient() {
             </div>
             <h2 class="era-event-title">${escapeHtml(activeRound.title)}</h2>
             <p class="era-event-clue">${escapeHtml(activeRound.clue)}</p>
-            ${hintBlockHtml}
           </div>
-          ${
-            activeRound.imageUrl
-              ? `<button class="era-art-thumb" id="era-art-zoom" title="Click to enlarge artwork">
-                   <img src="${escapeHtml(activeRound.imageUrl)}" alt="Historical artwork for this event" loading="eager" />
-                   <span class="era-art-zoom-cue">⤢</span>
-                 </button>`
-              : ""
-          }
+          ${artThumbHtml(activeRound, artOpts)}
+          ${hintBlockHtml}
         </div>
       `;
 
-      stageCard.querySelector("#era-art-zoom")?.addEventListener("click", () => {
-        lightboxImg = {
-          url: activeRound.imageUrl,
-          caption: activeRound.title,
-        };
-        renderLightbox();
-      });
+      wireArt(stageCard, activeRound, artOpts, activeRound.title);
 
       stageCard.querySelector("#era-hint-ask-btn")?.addEventListener("click", () => {
         confirmingHint = true;
@@ -2032,7 +2443,7 @@ export function createClient() {
         revealHint();
       });
 
-      const isTouch = window.matchMedia?.("(pointer: coarse)")?.matches;
+      const isTouch = isTouchLayout();
       hintEl.textContent =
         revealedAnchors.length > 0
           ? isTouch
@@ -2045,92 +2456,16 @@ export function createClient() {
       const hasPin = activeGuessYear != null;
       const isBce = hasPin ? activeGuessYear < 0 : preferredSign < 0;
       controlsBar.classList.remove("hidden");
-      controlsBar.innerHTML = `
-        <div class="era-jumps">
-          ${ERA_BANDS.map(
-            (b) =>
-              `<button class="era-jump-btn" data-era="${b.id}" title="Zoom to ${b.label}"><span class="era-jmp-full">${escapeHtml(b.label)}</span><span class="era-jmp-short">${escapeHtml(b.short)}</span></button>`
-          ).join("")}
-        </div>
-        <div class="era-precision">
-          <button class="era-nudge-btn" data-delta="-10" ${!hasPin || isVersusLocked ? "disabled" : ""}>−10</button>
-          <button class="era-nudge-btn" data-delta="-1" ${!hasPin || isVersusLocked ? "disabled" : ""}>−1</button>
-          <div class="era-year-box">
-            <input id="era-year-input" type="text" inputmode="numeric" maxlength="4" placeholder="Year" value="${hasPin ? Math.abs(activeGuessYear) : ""}" ${isVersusLocked ? "disabled" : ""} />
-            <button id="era-bce-btn" class="era-bce-btn ${isBce ? "is-bce" : ""}" ${isVersusLocked ? "disabled" : ""}>${isBce ? "BCE" : "CE"}</button>
-          </div>
-          <button class="era-nudge-btn" data-delta="1" ${!hasPin || isVersusLocked ? "disabled" : ""}>+1</button>
-          <button class="era-nudge-btn" data-delta="10" ${!hasPin || isVersusLocked ? "disabled" : ""}>+10</button>
-        </div>
-        <button class="btn era-gold-btn" id="era-lock-btn" ${!hasPin || isVersusLocked ? "disabled" : ""}>
-          ${isVersusLocked && hasPin ? `Locked ${formatYear(activeGuessYear)} · Waiting…` : hasPin ? `Lock In ${formatYear(activeGuessYear)}` : "Place pin on timeline"}
-        </button>
-      `;
 
-      controlsBar.querySelectorAll(".era-jump-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const band = ERA_BANDS.find((b) => b.id === btn.dataset.era);
-          if (band && timeline) {
-            timeline.focusEra(band.start, band.end);
-            sound.playTick();
-          }
-        });
-      });
-
-      controlsBar.querySelectorAll(".era-nudge-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (activeGuessYear == null) return;
-          const d = Number(btn.dataset.delta);
-          activeGuessYear = stepYear(activeGuessYear, d);
-          timeline.setGuessYear(activeGuessYear, false);
-          updateYearInputsUI();
-          sound.playTick();
-        });
-      });
-
-      const yearInput = controlsBar.querySelector("#era-year-input");
-      yearInput.addEventListener("input", () => {
-        const digits = yearInput.value.replace(/[^0-9]/g, "").slice(0, 4);
-        yearInput.value = digits;
-        if (!digits) {
-          activeGuessYear = null;
-          timeline.setGuessYear(null, false);
-          updateYearInputsUI();
-          return;
-        }
-        const n = parseInt(digits, 10);
-        if (Number.isFinite(n) && n > 0) {
-          const sign = activeGuessYear != null ? (activeGuessYear < 0 ? -1 : 1) : preferredSign;
-          activeGuessYear = clampYear(sign * n);
-          timeline.setGuessYear(activeGuessYear, false);
-          updateYearInputsUI();
-        }
-      });
-
-      const bceBtn = controlsBar.querySelector("#era-bce-btn");
-      bceBtn.addEventListener("click", () => {
-        if (activeGuessYear == null) {
-          preferredSign = -preferredSign;
-          updateYearInputsUI();
-          sound.playTick();
-          return;
-        }
-        activeGuessYear = clampYear(-activeGuessYear);
-        preferredSign = activeGuessYear < 0 ? -1 : 1;
-        timeline.setGuessYear(activeGuessYear, false);
+      // Only rebuild the controls for a new round or lock state, so re-renders (every second in Versus)
+      // don't knock the player out of the year box
+      const controlsKey = `${activeRound.id}|${isVersusLocked}`;
+      if (controlsBar.dataset.key === controlsKey) {
         updateYearInputsUI();
-        sound.playTick();
-      });
-
-      controlsBar.querySelector("#era-lock-btn").addEventListener("click", () => {
-        if (activeGuessYear == null) return;
-        if (mode === "versus") {
-          sound.playLock();
-          ctxOpts.sendAction({ type: "submit_guess", year: activeGuessYear });
-        } else {
-          submitStandaloneGuess();
-        }
-      });
+      } else {
+        controlsBar.dataset.key = controlsKey;
+        renderControls(controlsBar, { hasPin, isBce, isVersusLocked });
+      }
 
       timeline.setState({
         interactive: !isVersusLocked,
@@ -2146,6 +2481,138 @@ export function createClient() {
     renderLightbox();
   }
 
+  /** "3 others guessed" plus who said what. Only revealed rounds ever carry groupGuesses. */
+  function renderGroupStrip(round) {
+    const group = round.groupGuesses || [];
+    if (group.length === 0) return "";
+    const myScore = round.guess?.score ?? 0;
+    const beaten = group.filter((g) => g.score < myScore).length;
+    const verdict = beaten === 0 ? "" : beaten === group.length ? ` · you beat ${beaten === 1 ? "them" : "them all"}` : ` · you beat ${beaten}`;
+    const sorted = [...group].sort((a, b) => b.score - a.score);
+    const shown = sorted.slice(0, 6);
+    return `
+      <div class="era-group-strip">
+        <span class="era-group-count">${group.length} other${group.length === 1 ? "" : "s"} guessed${verdict}</span>
+        <div class="era-group-chips">
+          ${shown
+            .map(
+              (g) =>
+                `<span class="era-group-chip"><strong>${escapeHtml(g.name)}</strong> ${formatYear(g.guessYear)} <em>+${g.score}${g.hintUsed ? " 💡" : ""}</em></span>`
+            )
+            .join("")}
+          ${group.length > shown.length ? `<span class="era-group-chip">+${group.length - shown.length} more</span>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderControls(controlsBar, { hasPin, isBce, isVersusLocked }) {
+    controlsBar.innerHTML = `
+      <div class="era-jumps">
+        ${ERA_BANDS.map(
+          (b) =>
+            `<button class="era-jump-btn" data-era="${b.id}" title="Zoom to ${b.label}"><span class="era-jmp-full">${escapeHtml(b.label)}</span><span class="era-jmp-short">${escapeHtml(b.short)}</span></button>`
+        ).join("")}
+      </div>
+      <div class="era-precision">
+        <button class="era-nudge-btn" data-delta="-10" ${!hasPin || isVersusLocked ? "disabled" : ""}>−10</button>
+        <button class="era-nudge-btn" data-delta="-1" ${!hasPin || isVersusLocked ? "disabled" : ""}>−1</button>
+        <div class="era-year-box">
+          <input id="era-year-input" type="text" inputmode="numeric" maxlength="4" placeholder="Year" value="${hasPin ? Math.abs(activeGuessYear) : ""}" ${isVersusLocked ? "disabled" : ""} />
+          <button id="era-bce-btn" class="era-bce-btn ${isBce ? "is-bce" : ""}" ${isVersusLocked ? "disabled" : ""}>${isBce ? "BCE" : "CE"}</button>
+        </div>
+        <button class="era-nudge-btn" data-delta="1" ${!hasPin || isVersusLocked ? "disabled" : ""}>+1</button>
+        <button class="era-nudge-btn" data-delta="10" ${!hasPin || isVersusLocked ? "disabled" : ""}>+10</button>
+      </div>
+      <button class="btn era-gold-btn" id="era-lock-btn" ${!hasPin || isVersusLocked ? "disabled" : ""}>
+        ${isVersusLocked && hasPin ? `Locked ${formatYear(activeGuessYear)} · Waiting…` : hasPin ? `Lock In ${formatYear(activeGuessYear)}` : "Place pin on timeline"}
+      </button>
+    `;
+
+    controlsBar.querySelectorAll(".era-jump-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const band = ERA_BANDS.find((b) => b.id === btn.dataset.era);
+        if (band && timeline) {
+          timeline.focusEra(band.start, band.end);
+          sound.playTick();
+        }
+      });
+    });
+
+    controlsBar.querySelectorAll(".era-nudge-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (activeGuessYear == null) return;
+        const d = Number(btn.dataset.delta);
+        activeGuessYear = stepYear(activeGuessYear, d);
+        lastTypedYear = null;
+        timeline.setGuessYear(activeGuessYear, false);
+        updateYearInputsUI();
+        sound.playTick();
+      });
+    });
+
+    const yearInput = controlsBar.querySelector("#era-year-input");
+    yearInput.addEventListener("input", () => {
+      const digits = yearInput.value.replace(/[^0-9]/g, "").slice(0, 4);
+      yearInput.value = digits;
+      const n = parseInt(digits, 10);
+      if (!(n > 0)) {
+        activeGuessYear = null;
+        lastTypedYear = null;
+        timeline.setGuessYear(null, false);
+        updateYearInputsUI();
+        return;
+      }
+      const sign = activeGuessYear != null ? Math.sign(activeGuessYear) : preferredSign;
+      activeGuessYear = clampYear(sign * n);
+      lastTypedYear = n;
+      timeline.setGuessYear(activeGuessYear, false);
+      // The box always shows the year that will be locked in, so an out-of-range year snaps right away
+      updateYearInputsUI();
+      if (Math.abs(activeGuessYear) !== n) flagClampedYear(yearInput, n);
+    });
+    yearInput.addEventListener("blur", () => updateYearInputsUI());
+
+    const bceBtn = controlsBar.querySelector("#era-bce-btn");
+    bceBtn.addEventListener("click", () => {
+      if (activeGuessYear == null) {
+        preferredSign = -preferredSign;
+        updateYearInputsUI();
+        sound.playTick();
+        return;
+      }
+      yearInput.closest(".era-year-box").classList.remove("is-clamped");
+      activeGuessYear = clampYear(-Math.sign(activeGuessYear) * (lastTypedYear ?? Math.abs(activeGuessYear)));
+      preferredSign = activeGuessYear < 0 ? -1 : 1;
+      timeline.setGuessYear(activeGuessYear, false);
+      updateYearInputsUI();
+      sound.playTick();
+    });
+
+    controlsBar.querySelector("#era-lock-btn").addEventListener("click", () => {
+      if (activeGuessYear == null) return;
+      if (mode === "versus") {
+        sound.playLock();
+        ctxOpts.sendAction({ type: "submit_guess", year: activeGuessYear });
+      } else {
+        submitStandaloneGuess();
+      }
+    });
+  }
+
+  function flagClampedYear(input, typed) {
+    const box = input.closest(".era-year-box");
+    box.classList.remove("is-clamped");
+    void box.offsetWidth; // restart the animation
+    box.classList.add("is-clamped");
+    const fitsAsBce = activeGuessYear > 0 && typed <= -MIN_YEAR;
+    toast(
+      fitsAsBce
+        ? `The timeline ends at ${MAX_YEAR}. For ${typed} BCE, tap CE to switch.`
+        : `The timeline runs from ${formatYear(MIN_YEAR)} to ${MAX_YEAR}.`
+    );
+  }
+
   function renderSummary() {
     if (timeline) {
       timeline.destroy();
@@ -2157,18 +2624,14 @@ export function createClient() {
       mode === "versus"
         ? (runData.standings || []).find((s) => s.id === ctxOpts.playerId)?.totalScore || 0
         : runData.totalScore || 0;
-    const avgErr =
-      rounds.length > 0
-        ? Math.round(
-            rounds.reduce((s, r) => s + (r.guess?.diff ?? 0), 0) / rounds.length
-          )
-        : 0;
+    const medianErr = median(rounds.map((r) => r.guess?.diff).filter((d) => d != null));
     const emojis =
       mode === "versus"
         ? (runData.standings || []).find((s) => s.id === ctxOpts.playerId)?.emojis || []
         : runData.emojis || [];
 
     const isDaily = mode === "daily";
+    const isArchive = mode === "archive";
     const isPractice = mode === "practice";
     const isVersus = mode === "versus";
     const myLbRow = isDaily ? (runData.leaderboard || []).find((r) => r.playerId === ctxOpts.playerId) : null;
@@ -2211,6 +2674,8 @@ export function createClient() {
                 ${
                   isDaily
                     ? `Daily #${runData.puzzleNumber} · ${runData.dateKey}${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
+                    : isArchive
+                      ? `Archive #${runData.puzzleNumber} · ${runData.dateKey} · Unranked${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                     : isPractice
                       ? `Practice Run Complete${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                       : `Live Versus Final${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
@@ -2223,7 +2688,13 @@ export function createClient() {
               </div>
               <div class="era-sum-stats">
                 <span class="era-sum-emojis">${emojis.join(" ")}</span>
-                <span>Avg error: <strong>${avgErr} yr${avgErr === 1 ? "" : "s"}</strong></span>
+                ${medianErr == null ? "" : `<span>Median error: <strong>${medianErr.toLocaleString()} yr${medianErr === 1 ? "" : "s"}</strong></span>`}
+                ${isDaily && runData.playerStreak > 0 ? `<span class="era-streak-pill">🔥 ${runData.playerStreak}-day streak</span>` : ""}
+                ${
+                  isArchive && runData.dailyStats?.playersFinished > 0
+                    ? `<span>Live that day: <strong>${runData.dailyStats.playersFinished}</strong> played · avg <strong>${runData.dailyStats.avgScore.toLocaleString()}</strong></span>`
+                    : ""
+                }
                 ${
                   isDaily && runData.nextResetMs
                     ? `<span>Next Daily in <strong id="era-countdown">${formatCountdown(runData.nextResetMs)}</strong></span>`
@@ -2236,7 +2707,11 @@ export function createClient() {
               ${
                 isDaily
                   ? `<button class="btn secondary" id="era-open-dash-btn">Group Stats 🏆</button>
+                     <button class="btn secondary" id="era-open-archive-btn">Past Dailies</button>
                      <button class="btn secondary" id="era-play-practice-btn">Play Practice</button>`
+                  : isArchive
+                    ? `<button class="btn secondary" id="era-open-archive-btn">Past Dailies</button>
+                       <button class="btn ghost" id="era-back-daily-btn">Today's Daily</button>`
                   : isPractice
                     ? `<button class="btn secondary" id="era-play-practice-btn">New Practice Run</button>
                        <button class="btn ghost" id="era-back-daily-btn">Today's Daily</button>`
@@ -2247,7 +2722,11 @@ export function createClient() {
 
           <div class="era-timeline-wrap compact">
             <div class="era-tl-header">
-              <span class="era-tl-hint">Hover or click any round below to spotlight its arc on the timeline</span>
+              <span class="era-tl-hint">${
+                isTouchLayout()
+                  ? "Tap any round below to spotlight it"
+                  : "Hover or click any round below to spotlight its arc on the timeline"
+              }</span>
               <div class="era-tl-zoom-group">
                 <button class="era-mini-btn" id="era-sum-reset">Reset View</button>
               </div>
@@ -2259,18 +2738,20 @@ export function createClient() {
             ${rounds
               .map((r, i) => {
                 const g = r.guess;
-                const dTxt = !g || g.diff == null ? "No guess" : g.diff === 0 ? "Exact!" : `${g.diff}y off`;
+                const dTxt = !g || g.diff == null ? "No guess" : g.diff === 0 ? "Exact!" : `${g.diff.toLocaleString()}y off`;
+                const pinTxt = g?.guessYear != null ? formatYear(g.guessYear) : "—";
                 return `
                   <div class="era-round-row" data-ridx="${i}">
                     <div class="era-rr-idx">${g?.emoji || "•"}</div>
                     <div class="era-rr-main">
                       <div class="era-rr-title">
                         <strong>${escapeHtml(r.title)}</strong>
-                        <span class="era-rr-year">${escapeHtml(r.displayYear || formatYear(r.year))}</span>
+                        <span class="era-rr-year">${escapeHtml(yearLabel(r))}</span>
                         ${renderDifficultyBadge(r)}
                       </div>
+                      <div class="era-rr-pin-mobile">You: <strong>${pinTxt}</strong>${g?.diff != null ? ` · ${escapeHtml(dTxt)}` : ""}</div>
                       <div class="era-rr-sub">
-                        <span>${escapeHtml(r.location)}${g?.hintUsed ? " · 💡 Hint (−35%)" : ""}</span>
+                        <span>${escapeHtml(r.location)}${g?.hintUsed ? " · 💡 Hint (−35%)" : ""}${r.yearRangeLabel ? ` · Accepted: ${escapeHtml(r.yearRangeLabel)}` : ""}</span>
                         ${
                           r.sourceUrl
                             ? ` · <a href="${escapeHtml(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>`
@@ -2279,7 +2760,7 @@ export function createClient() {
                       </div>
                     </div>
                     <div class="era-rr-guess">
-                      <div>Pin: <strong>${g?.guessYear != null ? formatYear(g.guessYear) : "—"}</strong></div>
+                      <div>Pin: <strong>${pinTxt}</strong></div>
                       <div class="muted" style="font-size:0.74rem">${escapeHtml(dTxt)}</div>
                     </div>
                     <div class="era-rr-score" style="color:${g?.color || "var(--gold)"}">+${g?.score ?? 0}</div>
@@ -2344,6 +2825,8 @@ export function createClient() {
       </div>
     `;
 
+    attachScrollCues(root);
+
     const sumCanvas = root.querySelector("#era-summary-canvas");
     timeline = createTimelineCanvas(sumCanvas, {});
     timeline.setState({
@@ -2386,15 +2869,19 @@ export function createClient() {
     root.querySelector("#era-share-btn")?.addEventListener("click", async () => {
       const text = buildShareText();
       try {
-        await navigator.clipboard.writeText(text);
+        await copyText(text);
         toast("Spoiler-free share card copied!");
       } catch {
-        toast("Copied summary to clipboard failed — check browser permissions.");
+        toast("Couldn't copy the share card. Check your browser's clipboard permission.");
       }
     });
 
     root.querySelector("#era-play-practice-btn")?.addEventListener("click", () => {
-      startPractice();
+      ctxOpts.openMode("practice", { fresh: true });
+    });
+
+    root.querySelector("#era-open-archive-btn")?.addEventListener("click", () => {
+      ctxOpts.openMode("archive");
     });
 
     root.querySelector("#era-open-dash-btn")?.addEventListener("click", () => {
@@ -2403,7 +2890,7 @@ export function createClient() {
     });
 
     root.querySelector("#era-back-daily-btn")?.addEventListener("click", () => {
-      loadDaily();
+      ctxOpts.openMode("daily");
     });
 
     const claimForm = root.querySelector("#era-claim-form");
@@ -2484,6 +2971,7 @@ export function createClient() {
       const step = e.shiftKey ? 10 : e.altKey ? 100 : 1;
       const dir = e.key === "ArrowLeft" ? -1 : 1;
       activeGuessYear = stepYear(activeGuessYear, dir * step);
+      lastTypedYear = null;
       if (timeline) timeline.setGuessYear(activeGuessYear, false);
       updateYearInputsUI();
       sound.playTick();
@@ -2499,7 +2987,10 @@ export function createClient() {
       if (options.standaloneMode === "daily") {
         loadDaily();
       } else if (options.standaloneMode === "practice") {
-        startPractice();
+        loadPractice({ fresh: options.fresh });
+      } else if (options.standaloneMode === "archive") {
+        if (options.archiveDate) loadArchiveRun(options.archiveDate, { restart: options.restart });
+        else loadArchiveList();
       }
     },
 
@@ -2524,7 +3015,10 @@ export function createClient() {
         runData.allTime = lbPayload.allTime;
         runData.dailyStats = lbPayload.dailyStats;
         if (runData.status === "finished" && !showingReveal) {
-          renderSummary();
+          const scrollTop = root?.querySelector(".era-summary-scroll")?.scrollTop || 0;
+          render(); // Rebuilds the summary and reopens the dashboard modal if it was up
+          const scroller = root?.querySelector(".era-summary-scroll");
+          if (scroller) scroller.scrollTop = scrollTop;
         } else if (showLeaderboardModal) {
           renderModal();
         }

@@ -1,4 +1,5 @@
 import { createEraDashboard } from "./games/era-dashboard.js";
+import { getSavedRun } from "./games/era-session.js";
 
 const $ = (id) => document.getElementById(id);
 let eraHomeDashboard = null;
@@ -15,7 +16,8 @@ const state = {
   eraSummary: null,
   activePage: "hub", // "hub" | "era-home" | "sprawl-home" | "play"
   room: null,
-  standalone: null, // { gameId, mode }
+  standalone: null, // { gameId, mode, date }
+  leavingRoom: false, // true between sending leave_room and the server's left_room reply
   mountedGameId: null,
   mountedModule: null,
 };
@@ -202,6 +204,7 @@ function connect() {
   ws.addEventListener("close", () => {
     connStatus.textContent = "Reconnecting…";
     connStatus.classList.remove("ok");
+    state.leavingRoom = false;
     setTimeout(connect, 1500);
   });
 
@@ -254,28 +257,7 @@ function connect() {
           break;
         }
 
-        // Initial URL routing
-        const roomParam = urlParams.get("room");
-        const gameParam = urlParams.get("game");
-        const modeParam = urlParams.get("mode");
-        if (roomParam) {
-          renderHub();
-          send({
-            type: "join_room",
-            code: roomParam,
-            playerName: nameInput.value,
-          });
-        } else if (gameParam === "era") {
-          if (modeParam === "daily" || modeParam === "practice") {
-            openStandaloneGame("era", modeParam);
-          } else {
-            renderEraHome();
-          }
-        } else if (gameParam === "sprawl") {
-          renderSprawlHome();
-        } else {
-          renderHub();
-        }
+        withUrlReplace(routeFromUrl);
         break;
       }
       case "lobby_rooms":
@@ -302,12 +284,19 @@ function connect() {
         }
         break;
       case "room_state":
+        if (state.leavingRoom) break; // Late tick from a room the player already backed out of
         state.standalone = null;
         state.room = msg.room;
         await renderRoom();
         break;
       case "left_room": {
-        const prevGameId = state.room?.gameId;
+        if (state.leavingRoom || !state.room) {
+          state.leavingRoom = false;
+          state.rooms = msg.rooms || [];
+          refreshActiveView();
+          break;
+        }
+        const prevGameId = state.room.gameId;
         unmountGame();
         state.room = null;
         state.standalone = null;
@@ -340,7 +329,88 @@ function refreshActiveView() {
   else renderHub();
 }
 
-function updateUrlState(roomCode, gameId, mode = null) {
+// ================= URL ROUTING & BROWSER HISTORY =================
+// Every view has its own URL. Moving between views pushes a history entry so Browser Back steps
+// Era game -> Era Home -> Hub. Each pushed entry remembers which view sits behind it.
+let replaceUrl = false;
+
+/** Runs a view change without adding a history entry. */
+function withUrlReplace(fn) {
+  replaceUrl = true;
+  try {
+    return fn();
+  } finally {
+    replaceUrl = false;
+  }
+}
+
+function viewKeyFromUrl() {
+  const p = new URLSearchParams(location.search);
+  if (p.get("room")) return "room";
+  if (p.get("game") === "sprawl") return "sprawl-home";
+  if (p.get("game") !== "era") return "hub";
+  const mode = p.get("mode");
+  if (mode === "archive") return p.get("date") ? "era-play" : "era-archive";
+  return mode === "daily" || mode === "practice" ? "era-play" : "era-home";
+}
+
+function parentViewKey() {
+  if (state.room) {
+    return state.room.gameId === "era" ? "era-home" : state.room.gameId === "sprawl" ? "sprawl-home" : "hub";
+  }
+  if (state.standalone?.gameId === "era") {
+    return state.standalone.mode === "archive" && state.standalone.date ? "era-archive" : "era-home";
+  }
+  return "hub";
+}
+
+function showView(key) {
+  if (key === "era-home") renderEraHome();
+  else if (key === "sprawl-home") renderSprawlHome();
+  else if (key === "era-archive") openStandaloneGame("era", "archive");
+  else renderHub();
+}
+
+function routeFromUrl() {
+  const p = new URLSearchParams(location.search);
+  const key = viewKeyFromUrl();
+  if (key === "room") {
+    renderHub();
+    send({ type: "join_room", code: p.get("room"), playerName: nameInput.value });
+  } else if (key === "era-play") {
+    openStandaloneGame("era", p.get("mode"), { date: p.get("date") });
+  } else {
+    showView(key);
+  }
+}
+
+function leaveCurrentRoom() {
+  if (!state.room) return;
+  if (state.ws?.readyState === WebSocket.OPEN) {
+    state.leavingRoom = true;
+    send({ type: "leave_room" });
+  }
+  state.room = null;
+}
+
+/** The in-app back button: a real history step when the parent view is right behind this one. */
+function goUp() {
+  const parent = parentViewKey();
+  if (history.state?.prev === parent) {
+    history.back();
+    return;
+  }
+  leaveCurrentRoom();
+  withUrlReplace(() => showView(parent));
+}
+
+window.addEventListener("popstate", () => {
+  if (!state.playerId) return; // Not connected yet: the hello handler routes from the URL
+  leaveCurrentRoom();
+  withUrlReplace(routeFromUrl);
+});
+
+function updateUrlState(roomCode, gameId, mode = null, date = null) {
   const url = new URL(location.href);
   if (roomCode) {
     url.searchParams.set("room", roomCode);
@@ -359,7 +429,13 @@ function updateUrlState(roomCode, gameId, mode = null) {
     url.searchParams.delete("game");
     url.searchParams.delete("mode");
   }
-  history.replaceState({}, "", url);
+  if (gameId && !roomCode && date) url.searchParams.set("date", date);
+  else url.searchParams.delete("date");
+
+  if (url.href !== location.href) {
+    if (replaceUrl) history.replaceState(history.state, "", url);
+    else history.pushState({ prev: viewKeyFromUrl() }, "", url);
+  }
   renderAuthSlot();
 }
 
@@ -370,7 +446,11 @@ function hideAllViews() {
   $("room-view").classList.add("hidden");
 }
 
+// Bumped on every unmount so a game module that finishes loading late never mounts over a newer view
+let mountToken = 0;
+
 function unmountGame() {
+  mountToken += 1;
   if (state.mountedModule?.unmount) {
     state.mountedModule.unmount();
   }
@@ -491,7 +571,68 @@ function renderHub() {
 }
 
 // ================= 2. DEDICATED ERA HOME PAGE =================
+function renderEraHero() {
+  const era = state.eraSummary || {
+    puzzleNumber: 1,
+    dateKey: "",
+    theme: "",
+    daily: [],
+    dailyStats: { playersFinished: 0, avgScore: 0 },
+  };
+  const myToday = era.daily?.find((r) => r.playerId === state.playerId);
+  const pNum = era.puzzleNumber || 1;
+  const finishedCount = era.dailyStats?.playersFinished || 0;
+  const savedPractice = getSavedRun("practice");
+  const canResume = Boolean(savedPractice && !savedPractice.finished);
+
+  const hero = $("era-home-hero");
+  hero.innerHTML = `
+    <div class="gp-hero-left">
+      <div class="gp-hero-eyebrow">
+        <span class="daily-badge-pill ${myToday ? "done" : ""}">${
+          myToday
+            ? `✓ Completed Daily #${pNum}: ${myToday.totalScore.toLocaleString()} / 5,000`
+            : `Daily #${pNum}${era.dateKey ? ` · ${era.dateKey}` : ""}`
+        }</span>
+        ${era.theme ? `<span class="era-theme-pill" style="display:inline-flex">Today's Theme: ✦ ${escapeHtml(era.theme)}</span>` : ""}
+      </div>
+      <h1>Era</h1>
+      <p class="muted">Pin 5 themed moments from human history on a zoomable timeline — scaling from iconic to deep cut. ${
+        finishedCount > 0
+          ? `${finishedCount} played today · group avg ${era.dailyStats.avgScore.toLocaleString()}.`
+          : era.catalogSize
+            ? `${era.catalogSize} sourced historical events.`
+            : ""
+      }</p>
+    </div>
+    <div class="gp-hero-actions era-hero-actions">
+      <button class="btn era-gold-btn" id="era-home-play-daily">${myToday ? "View Today's Run" : `Play Daily #${pNum}`}</button>
+      ${canResume ? `<button class="btn secondary" id="era-home-resume-practice">Resume Practice</button>` : ""}
+      <button class="btn secondary" id="era-home-play-practice">${canResume ? "New Practice" : "Practice"}</button>
+      <button class="btn secondary" id="era-home-archive">Past Dailies</button>
+      <button class="btn ghost" id="era-home-live-room">Live Versus Room</button>
+    </div>
+  `;
+
+  hero.querySelector("#era-home-play-daily").addEventListener("click", () => {
+    openStandaloneGame("era", "daily");
+  });
+  hero.querySelector("#era-home-resume-practice")?.addEventListener("click", () => {
+    openStandaloneGame("era", "practice");
+  });
+  hero.querySelector("#era-home-play-practice").addEventListener("click", () => {
+    openStandaloneGame("era", "practice", { fresh: true });
+  });
+  hero.querySelector("#era-home-archive").addEventListener("click", () => {
+    openStandaloneGame("era", "archive");
+  });
+  hero.querySelector("#era-home-live-room").addEventListener("click", () => {
+    send({ type: "create_room", gameId: "era", playerName: nameInput.value });
+  });
+}
+
 function renderEraHome() {
+  const wasPlaying = Boolean(state.standalone);
   unmountGame();
   state.activePage = "era-home";
   state.room = null;
@@ -510,53 +651,13 @@ function renderEraHome() {
   $("back-lobby-btn").classList.add("hidden");
   $("topbar-center").innerHTML = "";
   updateUrlState(null, "era");
+  if (wasPlaying) {
+    refreshEraLeaderboard().then(() => {
+      if (state.activePage === "era-home") renderEraHero();
+    });
+  }
 
-  const era = state.eraSummary || {
-    puzzleNumber: 1,
-    dateKey: "",
-    theme: "",
-    daily: [],
-    dailyStats: { playersFinished: 0, avgScore: 0 },
-    catalogSize: 150,
-  };
-  const myToday = era.daily?.find((r) => r.playerId === state.playerId);
-  const pNum = era.puzzleNumber || 1;
-  const finishedCount = era.dailyStats?.playersFinished || 0;
-
-  const hero = $("era-home-hero");
-  hero.innerHTML = `
-    <div class="gp-hero-left">
-      <div class="gp-hero-eyebrow">
-        <span class="daily-badge-pill ${myToday ? "done" : ""}">${
-          myToday
-            ? `✓ Completed Daily #${pNum}: ${myToday.totalScore.toLocaleString()} / 5,000`
-            : `Daily #${pNum}${era.dateKey ? ` · ${era.dateKey}` : ""}`
-        }</span>
-        ${era.theme ? `<span class="era-theme-pill" style="display:inline-flex">Today's Theme: ✦ ${escapeHtml(era.theme)}</span>` : ""}
-      </div>
-      <h1>Era</h1>
-      <p class="muted">Pin 5 themed moments from human history on a zoomable timeline — scaling from iconic to deep cut. ${
-        finishedCount > 0
-          ? `${finishedCount} played today · group avg ${era.dailyStats.avgScore.toLocaleString()}.`
-          : `${era.catalogSize || 150} sourced historical events.`
-      }</p>
-    </div>
-    <div class="gp-hero-actions">
-      <button class="btn era-gold-btn" id="era-home-play-daily">${myToday ? "View Today's Run" : `Play Daily #${pNum}`}</button>
-      <button class="btn secondary" id="era-home-play-practice">Practice</button>
-      <button class="btn ghost" id="era-home-live-room">Live Versus Room</button>
-    </div>
-  `;
-
-  hero.querySelector("#era-home-play-daily").addEventListener("click", () => {
-    openStandaloneGame("era", "daily");
-  });
-  hero.querySelector("#era-home-play-practice").addEventListener("click", () => {
-    openStandaloneGame("era", "practice");
-  });
-  hero.querySelector("#era-home-live-room").addEventListener("click", () => {
-    send({ type: "create_room", gameId: "era", playerName: nameInput.value });
-  });
+  renderEraHero();
 
   // Any open Era Versus rooms
   const eraRooms = state.rooms.filter((r) => r.gameId === "era");
@@ -773,16 +874,18 @@ function renderSprawlHistory() {
 }
 
 // ================= 4. ACTIVE GAMEPLAY (STANDALONE ERA OR LIVE ROOM) =================
-async function openStandaloneGame(gameId, mode = "daily") {
+// `fresh` starts a new Practice run instead of resuming; `restart` replays an Archive day from round 1.
+async function openStandaloneGame(gameId, mode = "daily", { date = null, fresh = false, restart = false } = {}) {
   unmountGame();
   state.activePage = "play";
   state.room = null;
-  state.standalone = { gameId, mode };
+  state.standalone = { gameId, mode, date };
 
   hideAllViews();
   $("room-view").classList.remove("hidden");
   $("leave-room-btn").classList.remove("hidden");
-  $("leave-room-btn").textContent = gameId === "era" ? "← Era" : "← Hub";
+  $("leave-room-btn").textContent =
+    mode === "archive" && date ? "← Archive" : gameId === "era" ? "← Era" : "← Hub";
   $("room-crumb").classList.remove("hidden");
   $("brand-block").classList.add("hidden");
   $("copy-link-btn").classList.add("hidden");
@@ -792,17 +895,29 @@ async function openStandaloneGame(gameId, mode = "daily") {
 
   const meta = state.games.find((g) => g.id === gameId);
   $("room-game-name").textContent = meta?.name || "Era";
-  updateUrlState(null, gameId, mode);
+  updateUrlState(null, gameId, mode, date);
 
   const stage = $("game-stage");
   stage.innerHTML = "";
+  const token = mountToken;
   const mod = await import(`./games/${gameId}.js`);
+  if (token !== mountToken) return;
   state.mountedGameId = gameId;
   state.mountedModule = mod.createClient();
   state.mountedModule.mount(stage, {
     playerId: state.playerId,
     topbarCenter: $("topbar-center"),
     standaloneMode: mode,
+    archiveDate: date,
+    fresh,
+    restart,
+    // Switching mode mid-game swaps the current history entry, so Back still lands on Era Home.
+    // Opening a day from the archive list is a step deeper, so it adds one.
+    openMode: (nextMode, { replace = true, ...opts } = {}) => {
+      const open = () => openStandaloneGame(gameId, nextMode, opts);
+      if (replace) withUrlReplace(open);
+      else open();
+    },
     showToast,
     setPlayerName: syncEraProfileName,
     getUser: () => state.user,
@@ -866,7 +981,9 @@ async function renderRoom() {
   if (state.mountedGameId !== room.gameId) {
     unmountGame();
     stage.innerHTML = "";
+    const token = mountToken;
     const mod = await import(`./games/${room.gameId}.js`);
+    if (token !== mountToken) return;
     state.mountedGameId = room.gameId;
     state.mountedModule = mod.createClient();
     state.mountedModule.mount(stage, {
@@ -907,26 +1024,7 @@ $("copy-link-btn").addEventListener("click", async () => {
 
 $("start-game-btn").addEventListener("click", () => send({ type: "start_game" }));
 $("back-lobby-btn").addEventListener("click", () => send({ type: "return_to_lobby" }));
-$("leave-room-btn").addEventListener("click", async () => {
-  if (state.standalone) {
-    const prevGame = state.standalone.gameId;
-    unmountGame();
-    state.standalone = null;
-    await refreshEraLeaderboard();
-    if (prevGame === "era") {
-      renderEraHome();
-    } else {
-      renderHub();
-    }
-    return;
-  }
-  if (state.room) {
-    send({ type: "leave_room" });
-    return;
-  }
-  // From Era Home or Sprawl Home -> back to clean Hub
-  renderHub();
-});
+$("leave-room-btn").addEventListener("click", goUp);
 
 function escapeHtml(str) {
   return String(str)

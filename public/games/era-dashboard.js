@@ -4,6 +4,9 @@
 // - Today's Five per-round bars (group avg + best pin) & Better Than Usual delta bars
 // - Group Pulse tiles (group streak, monthly games, exacts) & Join Activity feed
 // - Tufte-style Score Spread box-and-whisker SVG plot (Median / Best / Steadiest)
+// Score Spread and Better Than Usual only appear once MIN_GROUP_PLAYERS people have finished a Daily.
+
+const MIN_GROUP_PLAYERS = 3;
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -67,6 +70,24 @@ function medalLabel(idx) {
   if (idx === 1) return "🥈";
   if (idx === 2) return "🥉";
   return String(idx + 1);
+}
+
+/** Fades the clipped edge of any `.scroll-cue` table so it's clear there are more columns to swipe to. */
+export function attachScrollCues(root) {
+  for (const wrap of root.querySelectorAll(".scroll-cue")) {
+    const scroller = wrap.querySelector(".scroll-cue-body");
+    const update = () => {
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      wrap.classList.toggle("more-right", max > 4 && scroller.scrollLeft < max - 4);
+      wrap.classList.toggle("more-left", max > 4 && scroller.scrollLeft > 4);
+    };
+    scroller.addEventListener("scroll", update, { passive: true });
+    // Observing the elements themselves lets the observer go away with them on the next render
+    const ro = new ResizeObserver(update);
+    ro.observe(scroller);
+    if (scroller.firstElementChild) ro.observe(scroller.firstElementChild);
+    update();
+  }
 }
 
 function renderScoreSpreadSvg(spreadData, { sortMode, currentPlayerId }) {
@@ -192,6 +213,55 @@ function renderScoreSpreadSvg(spreadData, { sortMode, currentPlayerId }) {
   `;
 }
 
+function renderBetterThanUsual(btu, maxDelta) {
+  return `
+    <div class="ed-subhead" style="margin-top:10px">BETTER THAN USUAL · VS. LAST 30 DAYS</div>
+    ${
+      btu?.positive?.length
+        ? `
+          <div class="ed-btu-list">
+            ${btu.positive
+              .map((b) => {
+                const wPct = Math.max(12, Math.round((b.delta / maxDelta) * 100));
+                return `
+                  <div class="ed-btu-row">
+                    <div class="ed-btu-name">${renderAvatar(b.avatarUrl, b.name)}<strong>${escapeHtml(b.name)}</strong></div>
+                    <div class="ed-btu-nums"><strong>${b.score.toLocaleString()}</strong> <span>usually ${b.usual.toLocaleString()}</span></div>
+                    <div class="ed-btu-bar-bg"><div class="ed-btu-bar-fill" style="width:${wPct}%"></div></div>
+                    <div class="ed-btu-delta">+${b.delta.toLocaleString()}</div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+          ${
+            btu.belowCount > 0
+              ? `<div class="muted" style="font-size:0.74rem;margin-top:4px">${btu.belowCount} below their usual</div>`
+              : ""
+          }
+        `
+        : `<div class="muted" style="font-size:0.8rem">${
+            btu?.belowCount > 0
+              ? `${btu.belowCount} player${btu.belowCount === 1 ? "" : "s"} below their 30-day usual today — tough set!`
+              : "Players with 2+ daily runs get compared against their 30-day baseline here."
+          }</div>`
+    }
+  `;
+}
+
+function renderSmallGroupNote(groupSize) {
+  const left = MIN_GROUP_PLAYERS - groupSize;
+  return `
+    <div class="panel ed-card ed-unlock-note">
+      <span class="ed-unlock-pips" aria-hidden="true">${Array.from(
+        { length: MIN_GROUP_PLAYERS },
+        (_, i) => `<i class="${i < groupSize ? "on" : ""}"></i>`
+      ).join("")}</span>
+      <span><strong>Group comparisons unlock at ${MIN_GROUP_PLAYERS} players.</strong> Score Spread and Better Than Usual appear once ${left} more ${left === 1 ? "person finishes" : "people finish"} a Daily.</span>
+    </div>
+  `;
+}
+
 export function createEraDashboard(container, options = {}) {
   let data = null;
   let selectedDate = null;
@@ -199,6 +269,7 @@ export function createEraDashboard(container, options = {}) {
   let monthSort = "total"; // "total" | "avg"
   let spreadSort = "median"; // "median" | "best" | "steadiest"
   let spreadScope = "month"; // "month" | "allTime"
+  let spreadScopePicked = false;
   let spreadOpen = true;
   let loading = false;
 
@@ -218,10 +289,12 @@ export function createEraDashboard(container, options = {}) {
       data = await res.json();
       selectedDate = data.today.dateKey;
       selectedMonth = data.month.monthKey;
-      // Default Score Spread to allTime automatically if month has no 4-day players yet but allTime does
+      // Default Score Spread to allTime when this month is too thin to compare anyone
       if (
-        (data.scoreSpread?.month?.qualified?.length || 0) === 0 &&
-        (data.scoreSpread?.allTime?.qualified?.length || 0) > 0
+        !spreadScopePicked &&
+        ((data.activePlayerCount?.month ?? 0) < MIN_GROUP_PLAYERS ||
+          ((data.scoreSpread?.month?.qualified?.length || 0) === 0 &&
+            (data.scoreSpread?.allTime?.qualified?.length || 0) > 0))
       ) {
         spreadScope = "allTime";
       }
@@ -250,6 +323,8 @@ export function createEraDashboard(container, options = {}) {
 
     const bestRoundAvg = Math.max(1, ...t.roundSummary.map((r) => r.avgScore || 0));
     const maxDelta = Math.max(1, ...(t.betterThanUsual?.positive || []).map((b) => b.delta || 0));
+    const groupSize = data.activePlayerCount?.allTime ?? 0;
+    const showGroupAnalytics = groupSize >= MIN_GROUP_PLAYERS;
     const activeSpread = spreadScope === "allTime" ? data.scoreSpread?.allTime : data.scoreSpread?.month;
 
     container.innerHTML = `
@@ -268,7 +343,7 @@ export function createEraDashboard(container, options = {}) {
                 <button class="ed-nav-btn" id="ed-day-next" ${t.nextDateKey ? "" : "disabled"} title="Next day">▶</button>
               </div>
             </div>
-            <div class="ed-tbl-scroll">
+            <div class="scroll-cue"><div class="ed-tbl-scroll scroll-cue-body">
               <table class="hist-tbl ed-tbl">
                 <thead>
                   <tr>
@@ -305,7 +380,7 @@ export function createEraDashboard(container, options = {}) {
                                     if (!rd) return `<td class="hist-num muted">—</td>`;
                                     const col = scoreColor(rd.score);
                                     const title = `${rd.diff === 0 ? "Exact!" : `${rd.diff}y off`}${rd.hintUsed ? " · Hint (−35%)" : ""}`;
-                                    return `<td class="hist-num ed-rscore" style="color:${col}" title="${escapeHtml(title)}">${rd.score}${rd.hintUsed ? `<sup class="ed-hint-sup">💡</sup>` : ""}</td>`;
+                                    return `<td class="hist-num ed-rscore" style="color:${col}" title="${escapeHtml(title)}">${rd.hintUsed ? `<sup class="ed-hint-sup">💡</sup>` : ""}${rd.score}</td>`;
                                   })
                                   .join("")}
                                 <td class="hist-num hi ed-total-col">${r.totalScore.toLocaleString()}</td>
@@ -316,7 +391,7 @@ export function createEraDashboard(container, options = {}) {
                   }
                 </tbody>
                 ${
-                  t.playedCount > 0
+                  t.playedCount > 1
                     ? `
                       <tfoot>
                         <tr class="ed-foot-row">
@@ -331,7 +406,7 @@ export function createEraDashboard(container, options = {}) {
                     : ""
                 }
               </table>
-            </div>
+            </div></div>
           </div>
 
           <!-- Right: Monthly Standings -->
@@ -347,7 +422,7 @@ export function createEraDashboard(container, options = {}) {
                 <button class="ed-nav-btn" id="ed-month-next" ${m.nextMonthKey ? "" : "disabled"} title="Next month">▶</button>
               </div>
             </div>
-            <div class="ed-tbl-scroll">
+            <div class="scroll-cue"><div class="ed-tbl-scroll scroll-cue-body">
               <table class="hist-tbl ed-tbl">
                 <thead>
                   <tr>
@@ -386,7 +461,7 @@ export function createEraDashboard(container, options = {}) {
                   }
                 </tbody>
                 ${
-                  sortedStandings.length > 0
+                  sortedStandings.length > 1
                     ? `
                       <tfoot>
                         <tr class="ed-foot-row">
@@ -403,7 +478,7 @@ export function createEraDashboard(container, options = {}) {
                     : ""
                 }
               </table>
-            </div>
+            </div></div>
           </div>
         </div>
 
@@ -485,7 +560,7 @@ export function createEraDashboard(container, options = {}) {
             <div class="ed-today-top">
               <div class="ed-subhead">${isToday ? "TODAY" : "DAILY"} · ${escapeHtml(formatLongDate(t.dateKey).toUpperCase())}</div>
               <div class="ed-today-meta">
-                <strong>${t.playedCount}</strong>${t.memberCount > t.playedCount ? ` of ${t.memberCount}` : ""} played · group avg <strong>${t.groupAvg.toLocaleString()}</strong> · total <strong>${t.groupTotal.toLocaleString()}</strong>
+                <strong>${t.playedCount}</strong>${t.memberCount > t.playedCount ? ` of ${t.memberCount}` : ""} played${t.playedCount > 1 ? ` · group avg <strong>${t.groupAvg.toLocaleString()}</strong> · total <strong>${t.groupTotal.toLocaleString()}</strong>` : ""}
               </div>
             </div>
 
@@ -526,60 +601,38 @@ export function createEraDashboard(container, options = {}) {
                 `
             }
 
-            <div class="ed-subhead" style="margin-top:10px">BETTER THAN USUAL · VS. LAST 30 DAYS</div>
-            ${
-              t.betterThanUsual?.positive?.length
-                ? `
-                  <div class="ed-btu-list">
-                    ${t.betterThanUsual.positive
-                      .map((b) => {
-                        const wPct = Math.max(12, Math.round((b.delta / maxDelta) * 100));
-                        return `
-                          <div class="ed-btu-row">
-                            <div class="ed-btu-name">${renderAvatar(b.avatarUrl, b.name)}<strong>${escapeHtml(b.name)}</strong></div>
-                            <div class="ed-btu-nums"><strong>${b.score.toLocaleString()}</strong> <span>usually ${b.usual.toLocaleString()}</span></div>
-                            <div class="ed-btu-bar-bg"><div class="ed-btu-bar-fill" style="width:${wPct}%"></div></div>
-                            <div class="ed-btu-delta">+${b.delta.toLocaleString()}</div>
-                          </div>
-                        `;
-                      })
-                      .join("")}
-                  </div>
-                  ${
-                    t.betterThanUsual.belowCount > 0
-                      ? `<div class="muted" style="font-size:0.74rem;margin-top:4px">${t.betterThanUsual.belowCount} below their usual</div>`
-                      : ""
-                  }
-                `
-                : `<div class="muted" style="font-size:0.8rem">${
-                    t.betterThanUsual?.belowCount > 0
-                      ? `${t.betterThanUsual.belowCount} player${t.betterThanUsual.belowCount === 1 ? "" : "s"} below their 30-day usual today — tough set!`
-                      : "Players with 2+ daily runs get compared against their 30-day baseline here."
-                  }</div>`
-            }
+            ${showGroupAnalytics ? renderBetterThanUsual(t.betterThanUsual, maxDelta) : ""}
           </div>
         </div>
 
-        <!-- ROW 3: Score Spread Box-and-Whisker Plot -->
-        <div class="panel ed-card">
-          <div class="ed-card-head">
-            <button class="ed-collapse-btn" id="ed-spread-toggle">
-              <span class="ed-section-title">SCORE SPREAD</span>
-              <span class="muted">${spreadOpen ? "▾" : "▸"}</span>
-            </button>
-            <div class="ed-nav-group">
-              <button class="ed-sort-chip ${spreadScope === "month" ? "active" : ""}" data-sscope="month">${escapeHtml(m.monthLabel.split(" ")[0])}</button>
-              <button class="ed-sort-chip ${spreadScope === "allTime" ? "active" : ""}" data-sscope="allTime">All-Time</button>
-              <span class="ed-sep"></span>
-              <button class="ed-sort-chip ${spreadSort === "median" ? "active" : ""}" data-ssort="median">Median</button>
-              <button class="ed-sort-chip ${spreadSort === "best" ? "active" : ""}" data-ssort="best">Best</button>
-              <button class="ed-sort-chip ${spreadSort === "steadiest" ? "active" : ""}" data-ssort="steadiest">Steadiest</button>
-            </div>
-          </div>
-          ${spreadOpen ? renderScoreSpreadSvg(activeSpread, { sortMode: spreadSort, currentPlayerId: pid }) : ""}
-        </div>
+        <!-- ROW 3: Score Spread plot, or a short note while the group is too small to compare -->
+        ${
+          showGroupAnalytics
+            ? `
+              <div class="panel ed-card">
+                <div class="ed-card-head">
+                  <button class="ed-collapse-btn" id="ed-spread-toggle">
+                    <span class="ed-section-title">SCORE SPREAD</span>
+                    <span class="muted">${spreadOpen ? "▾" : "▸"}</span>
+                  </button>
+                  <div class="ed-nav-group">
+                    <button class="ed-sort-chip ${spreadScope === "month" ? "active" : ""}" data-sscope="month">${escapeHtml(m.monthLabel.split(" ")[0])}</button>
+                    <button class="ed-sort-chip ${spreadScope === "allTime" ? "active" : ""}" data-sscope="allTime">All-Time</button>
+                    <span class="ed-sep"></span>
+                    <button class="ed-sort-chip ${spreadSort === "median" ? "active" : ""}" data-ssort="median">Median</button>
+                    <button class="ed-sort-chip ${spreadSort === "best" ? "active" : ""}" data-ssort="best">Best</button>
+                    <button class="ed-sort-chip ${spreadSort === "steadiest" ? "active" : ""}" data-ssort="steadiest">Steadiest</button>
+                  </div>
+                </div>
+                ${spreadOpen ? renderScoreSpreadSvg(activeSpread, { sortMode: spreadSort, currentPlayerId: pid }) : ""}
+              </div>
+            `
+            : renderSmallGroupNote(groupSize)
+        }
       </div>
     `;
+
+    attachScrollCues(container);
 
     // Wire interactive controls
     container.querySelector("#ed-day-prev")?.addEventListener("click", () => {
@@ -609,6 +662,7 @@ export function createEraDashboard(container, options = {}) {
     container.querySelectorAll("[data-sscope]").forEach((btn) => {
       btn.addEventListener("click", () => {
         spreadScope = btn.dataset.sscope;
+        spreadScopePicked = true;
         render();
       });
     });
