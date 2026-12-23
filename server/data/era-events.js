@@ -2,6 +2,9 @@ import { ANCIENT_EVENTS } from "./era-pack-ancient.js";
 import { MODERN_EVENTS } from "./era-pack-modern.js";
 import { CONTEMPORARY_EVENTS } from "./era-pack-contemporary.js";
 import { ICONIC_EVENTS } from "./era-pack-iconic.js";
+import { EXP_ANCIENT_EVENTS } from "./era-pack-exp-ancient.js";
+import { EXP_MODERN_EVENTS } from "./era-pack-exp-modern.js";
+import { EXP_CONTEMPORARY_EVENTS } from "./era-pack-exp-contemporary.js";
 import { ERA_MEDIA } from "./era-media.js";
 import { ERA_CALIBRATION } from "./era-calibration.js";
 import { DAILY_THEMES, ERA_THEMES } from "./era-themes.js";
@@ -31,12 +34,18 @@ export const VALID_CATEGORIES = new Set([
 
 export const VALID_THEMES = new Set(DAILY_THEMES);
 
-export const ERA_EVENTS = [
+/** Every authored event, before calibration, themes and media are attached. */
+export const ERA_SOURCE_EVENTS = [
   ...ICONIC_EVENTS,
   ...ANCIENT_EVENTS,
   ...MODERN_EVENTS,
   ...CONTEMPORARY_EVENTS,
-].map((ev) => {
+  ...EXP_ANCIENT_EVENTS,
+  ...EXP_MODERN_EVENTS,
+  ...EXP_CONTEMPORARY_EVENTS,
+];
+
+export const ERA_EVENTS = ERA_SOURCE_EVENTS.map((ev) => {
   const cal = ERA_CALIBRATION[ev.id] || null;
   const curatedThemes = ERA_THEMES[ev.id];
   const approx = Boolean(ev.approx);
