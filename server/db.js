@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { generateGuestName } from "../public/guest-name.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = path.join(__dirname, "..", "data");
@@ -224,7 +225,7 @@ function migrateLegacyEraJson() {
           insertSession.run(
             dateKey,
             s.playerId,
-            s.playerName || "Time Traveler",
+            s.playerName || generateGuestName(s.playerId),
             s.startedAt || new Date().toISOString(),
             s.completedAt || null,
             s.totalScore || 0,

@@ -4,6 +4,7 @@
 
 import { createEraDashboard, attachScrollCues } from "./era-dashboard.js";
 import { getSavedRun, saveRun, clearSavedRun } from "./era-session.js";
+import { getOrCreateGuestName, isAutoGuestName, saveCustomGuestName } from "../guest-name.js";
 
 const MIN_YEAR = -3500;
 const MAX_YEAR = 2026;
@@ -1457,18 +1458,17 @@ export function createClient() {
 
   function getPlayerName() {
     const el = document.getElementById("player-name");
-    return (el?.value || localStorage.getItem("hub_player_name") || "").trim();
+    return (el?.value || "").trim() || getOrCreateGuestName();
   }
 
   async function saveDisplayName(rawName) {
-    const cleaned = String(rawName || "").trim().slice(0, 20);
+    const cleaned = saveCustomGuestName(rawName);
     if (!cleaned) {
       toast("Enter a name first.");
       return false;
     }
     const nameEl = document.getElementById("player-name");
     if (nameEl) nameEl.value = cleaned;
-    localStorage.setItem("hub_player_name", cleaned);
 
     if (ctxOpts?.setPlayerName) {
       await ctxOpts.setPlayerName(cleaned);
@@ -1896,7 +1896,7 @@ export function createClient() {
              <input id="era-tb-name-input" type="text" maxlength="20" value="${escapeHtml(currentName)}" placeholder="Your name…" />
              <button type="submit" class="era-mini-btn save">Save</button>
            </form>`
-        : `<button class="btn ghost sm era-name-chip ${currentName ? "" : "unset"}" id="era-name-chip" title="Set display name for leaderboards">
+        : `<button class="btn ghost sm era-name-chip ${currentName && !isAutoGuestName() ? "" : "unset"}" id="era-name-chip" title="Set display name for leaderboards">
              👤 ${escapeHtml(currentName || "Set name")}
            </button>`;
 
@@ -2648,7 +2648,9 @@ export function createClient() {
     const signedInUser = ctxOpts?.getUser?.() || null;
     const hasDiscordAuth = Boolean(ctxOpts?.getAuthProviders?.()?.discord);
     const savedName = signedInUser ? signedInUser.displayName : getPlayerName();
-    const needsClaimName = isDaily && !signedInUser && (!savedName || myLbRow?.name === "Time Traveler" || hasDiscordAuth);
+    const displayGuestName = myLbRow?.name || savedName;
+    const isAutoName = isAutoGuestName() || myLbRow?.name === "Time Traveler";
+    const needsClaimName = isDaily && !signedInUser && (!savedName || isAutoName || hasDiscordAuth);
 
     root.innerHTML = `
       <div class="era-summary-scroll">
@@ -2661,7 +2663,7 @@ export function createClient() {
                     <strong>${hasDiscordAuth ? "Sync your score & streak across devices" : "Claim your leaderboard name"}</strong>
                     <span>${
                       hasDiscordAuth
-                        ? `Playing as guest (${escapeHtml(myLbRow?.name || savedName || "Time Traveler")}). Sign in with Discord to claim this run, or set a guest name.`
+                        ? `Playing as guest (${escapeHtml(displayGuestName)}). Sign in with Discord to claim this run, or set a guest name.`
                         : `You're currently listed as <em>${escapeHtml(myLbRow?.name || "Time Traveler")}</em> — set your name so friends recognize your score.`
                     }</span>
                   </div>
@@ -2671,7 +2673,7 @@ export function createClient() {
                         ? `<a class="btn-discord" href="${escapeHtml(ctxOpts.getDiscordLoginUrl())}">Sign in with Discord</a>`
                         : ""
                     }
-                    <input id="era-claim-input" type="text" maxlength="20" value="${escapeHtml(savedName)}" placeholder="Guest name…" />
+                    <input id="era-claim-input" type="text" maxlength="20" value="${escapeHtml(isAutoName ? "" : savedName)}" placeholder="${escapeHtml(displayGuestName)}" />
                     <button type="submit" class="btn secondary sm">Save Name</button>
                   </div>
                 </form>

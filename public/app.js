@@ -1,5 +1,6 @@
 import { createEraDashboard } from "./games/era-dashboard.js";
 import { getSavedRun } from "./games/era-session.js";
+import { getOrCreateGuestName, isAutoGuestName, saveCustomGuestName } from "./guest-name.js";
 
 const $ = (id) => document.getElementById(id);
 let eraHomeDashboard = null;
@@ -29,13 +30,18 @@ const joinCodeInput = $("join-code");
 const connStatus = $("conn-status");
 const toastEl = $("toast");
 
-nameInput.value = localStorage.getItem("hub_player_name") || "";
+nameInput.value = getOrCreateGuestName();
 function syncNameHighlight() {
-  nameInput.classList.toggle("needs-name", !nameInput.value.trim());
+  nameInput.classList.toggle("needs-name", !nameInput.value.trim() || isAutoGuestName());
 }
 syncNameHighlight();
 nameInput.addEventListener("input", () => {
-  localStorage.setItem("hub_player_name", nameInput.value);
+  const trimmed = nameInput.value.trim();
+  if (trimmed) {
+    saveCustomGuestName(trimmed);
+  } else {
+    localStorage.setItem("hub_player_name", "");
+  }
   syncNameHighlight();
 });
 
@@ -131,7 +137,7 @@ async function syncEraProfileName(newName) {
   const cleaned = String(newName || "").trim().slice(0, 20);
   if (!cleaned || !state.playerId) return false;
   nameInput.value = cleaned;
-  localStorage.setItem("hub_player_name", cleaned);
+  saveCustomGuestName(cleaned);
   syncNameHighlight();
   try {
     const res = await fetch("./api/era/profile", {
@@ -158,7 +164,12 @@ async function syncEraProfileName(newName) {
 }
 
 nameInput.addEventListener("change", () => {
-  if (nameInput.value.trim()) syncEraProfileName(nameInput.value);
+  if (nameInput.value.trim()) {
+    syncEraProfileName(nameInput.value);
+  } else {
+    nameInput.value = getOrCreateGuestName();
+    syncNameHighlight();
+  }
 });
 
 let toastTimer = null;
@@ -217,7 +228,7 @@ function connect() {
         if (msg.authProviders) state.authProviders = msg.authProviders;
         if (state.user?.displayName) {
           nameInput.value = state.user.displayName;
-          localStorage.setItem("hub_player_name", state.user.displayName);
+          saveCustomGuestName(state.user.displayName);
           syncNameHighlight();
         }
         renderAuthSlot();

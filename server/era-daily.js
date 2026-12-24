@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { db, runInTransaction } from "./db.js";
+import { generateGuestName } from "../public/guest-name.js";
 import {
   ERA_EVENTS,
   ERA_EVENT_MAP,
@@ -722,12 +723,12 @@ export function createRandomDeck() {
   return createRandomBundle().events;
 }
 
-function sanitizePlayerName(raw) {
+function sanitizePlayerName(raw, playerId = null) {
   const cleaned = String(raw || "")
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 20);
-  return cleaned || "Time Traveler";
+  return cleaned || generateGuestName(playerId);
 }
 
 function sanitizePlayerId(raw) {
@@ -775,9 +776,9 @@ function loadDailySession(dateKey, pid) {
 function ensureDailySession(dateKey, pid, playerName) {
   let row = stmtGetSession.get(dateKey, pid);
   if (!row) {
-    stmtInsertSession.run(dateKey, pid, sanitizePlayerName(playerName), new Date().toISOString());
+    stmtInsertSession.run(dateKey, pid, sanitizePlayerName(playerName, pid), new Date().toISOString());
   } else if (playerName && String(playerName).trim()) {
-    const nextName = sanitizePlayerName(playerName);
+    const nextName = sanitizePlayerName(playerName, pid);
     if (row.player_name !== nextName) {
       stmtUpdateSessionName.run(nextName, dateKey, pid);
     }
@@ -839,7 +840,7 @@ function serializeRevealed(ev, roundIdx, guessRecord, groupGuesses = null) {
 function loadGroupGuesses(dateKey, roundIdx, eventId, playerId) {
   return stmtGroupGuesses.all(dateKey, roundIdx, eventId, playerId || "").map((r) => ({
     playerId: r.player_id,
-    name: r.player_name || "Time Traveler",
+    name: r.player_name || generateGuestName(r.player_id),
     avatarUrl: r.avatar_url || null,
     guessYear: r.guess_year,
     diff: r.diff,
@@ -911,7 +912,7 @@ export function getDailyState(playerIdRaw, playerNameRaw = "", requestedDate = n
   const session = pid ? loadDailySession(dateKey, pid) : null;
 
   if (session && playerNameRaw && String(playerNameRaw).trim()) {
-    const nextName = sanitizePlayerName(playerNameRaw);
+    const nextName = sanitizePlayerName(playerNameRaw, pid);
     if (session.playerName !== nextName) {
       stmtUpdateSessionName.run(nextName, dateKey, pid);
       session.playerName = nextName;
@@ -1328,7 +1329,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
 
   const daily = dailyRows.map((r) => ({
     playerId: r.player_id,
-    name: r.player_name || "Time Traveler",
+    name: r.player_name || generateGuestName(r.player_id),
     avatarUrl: r.avatar_url || null,
     totalScore: r.total_score || 0,
     exactCount: r.exact_count || 0,
@@ -1349,7 +1350,7 @@ export function getEraLeaderboard(dateKey = getTodayKey()) {
     if (!p) {
       p = {
         playerId: r.player_id,
-        name: r.player_name || "Time Traveler",
+        name: r.player_name || generateGuestName(r.player_id),
         avatarUrl: r.avatar_url || null,
         dailiesPlayed: 0,
         totalPoints: 0,
@@ -1474,7 +1475,7 @@ function buildSpreadFromRows(completedRows) {
     if (!p) {
       p = {
         playerId: r.player_id,
-        name: r.player_name || "Time Traveler",
+        name: r.player_name || generateGuestName(r.player_id),
         avatarUrl: r.avatar_url || null,
         points: [],
       };
@@ -1582,7 +1583,7 @@ export function getEraDashboard(requestedDate = null, requestedMonth = null) {
     playedIds.add(r.player_id);
     return {
       playerId: r.player_id,
-      name: r.player_name || "Time Traveler",
+      name: r.player_name || generateGuestName(r.player_id),
       avatarUrl: r.avatar_url || null,
       isSignedIn: Boolean(r.is_signed_in),
       played: true,
@@ -1694,7 +1695,7 @@ export function getEraDashboard(requestedDate = null, requestedMonth = null) {
       if (!p) {
         p = {
           playerId: r.player_id,
-          name: r.player_name || "Time Traveler",
+          name: r.player_name || generateGuestName(r.player_id),
           avatarUrl: r.avatar_url || null,
           totalScore: 0,
           games: 0,
