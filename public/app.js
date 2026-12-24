@@ -470,6 +470,16 @@ async function refreshEraLeaderboard() {
   }
 }
 
+function formatShortDate(dateKey) {
+  if (!dateKey) return "";
+  try {
+    const d = new Date(`${dateKey}T12:00:00Z`);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  } catch {
+    return dateKey;
+  }
+}
+
 // ================= 1. CLEAN MAIN HUB =================
 function renderHub() {
   unmountGame();
@@ -501,11 +511,11 @@ function renderHub() {
     if (g.id === "era") {
       const era = state.eraSummary;
       const myToday = era?.daily?.find((r) => r.playerId === state.playerId);
-      const pNum = era?.puzzleNumber || 1;
+      const dateLabel = formatShortDate(era?.dateKey) || "Daily";
       const themeTxt = era?.theme ? ` · ${escapeHtml(era.theme)}` : "";
       const badgeHtml = myToday
-        ? `<span class="daily-badge-pill done">✓ Daily #${pNum}: ${myToday.totalScore.toLocaleString()}</span>`
-        : `<span class="daily-badge-pill">Daily #${pNum}${themeTxt}</span>`;
+        ? `<span class="daily-badge-pill done">✓ ${escapeHtml(dateLabel)}: ${myToday.totalScore.toLocaleString()}</span>`
+        : `<span class="daily-badge-pill">${escapeHtml(dateLabel)}${themeTxt}</span>`;
 
       card.innerHTML = `
         <div class="game-card-head">
@@ -580,7 +590,7 @@ function renderEraHero() {
     dailyStats: { playersFinished: 0, avgScore: 0 },
   };
   const myToday = era.daily?.find((r) => r.playerId === state.playerId);
-  const pNum = era.puzzleNumber || 1;
+  const dateLabel = formatShortDate(era.dateKey) || "Today";
   const finishedCount = era.dailyStats?.playersFinished || 0;
   const savedPractice = getSavedRun("practice");
   const canResume = Boolean(savedPractice && !savedPractice.finished);
@@ -591,8 +601,8 @@ function renderEraHero() {
       <div class="gp-hero-eyebrow">
         <span class="daily-badge-pill ${myToday ? "done" : ""}">${
           myToday
-            ? `✓ Completed Daily #${pNum}: ${myToday.totalScore.toLocaleString()} / 5,000`
-            : `Daily #${pNum}${era.dateKey ? ` · ${era.dateKey}` : ""}`
+            ? `✓ Completed ${escapeHtml(dateLabel)}: ${myToday.totalScore.toLocaleString()} / 5,000`
+            : `Daily · ${escapeHtml(dateLabel)}`
         }</span>
         ${era.theme ? `<span class="era-theme-pill" style="display:inline-flex">Today's Theme: ✦ ${escapeHtml(era.theme)}</span>` : ""}
       </div>
@@ -606,7 +616,7 @@ function renderEraHero() {
       }</p>
     </div>
     <div class="gp-hero-actions era-hero-actions">
-      <button class="btn era-gold-btn" id="era-home-play-daily">${myToday ? "View Today's Run" : `Play Daily #${pNum}`}</button>
+      <button class="btn era-gold-btn" id="era-home-play-daily">${myToday ? "View Today's Run" : "Play Today's Daily"}</button>
       ${canResume ? `<button class="btn secondary" id="era-home-resume-practice">Resume Practice</button>` : ""}
       <button class="btn secondary" id="era-home-play-practice">${canResume ? "New Practice" : "Practice"}</button>
       <button class="btn secondary" id="era-home-archive">Past Dailies</button>

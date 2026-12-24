@@ -1491,7 +1491,7 @@ input[type="text"]:focus {
 
 .era-arc-row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto 84px;
+  grid-template-columns: 64px minmax(0, 1fr) auto 84px;
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
@@ -1502,8 +1502,10 @@ input[type="text"]:focus {
 
 .era-arc-num {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .era-arc-main {
@@ -2612,7 +2614,7 @@ input[type="text"]:focus {
   }
 
   .era-arc-row {
-    grid-template-columns: 30px minmax(0, 1fr) 80px;
+    grid-template-columns: 58px minmax(0, 1fr) 80px;
     gap: 6px 10px;
     padding: 10px 12px;
   }

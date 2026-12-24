@@ -335,7 +335,7 @@ export function createEraDashboard(container, options = {}) {
           <div class="panel ed-card">
             <div class="ed-card-head">
               <div class="ed-head-left">
-                <span class="ed-pill-title">${isToday ? "Today" : formatShortDate(t.dateKey)} · #${t.puzzleNumber}</span>
+                <span class="ed-pill-title">${isToday ? `Today · ${formatShortDate(t.dateKey)}` : formatShortDate(t.dateKey)}</span>
                 <span class="ed-theme-sub">✦ ${escapeHtml(t.theme)}</span>
               </div>
               <div class="ed-nav-group">

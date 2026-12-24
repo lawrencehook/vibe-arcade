@@ -1672,7 +1672,7 @@ export function createClient() {
     let header = "Era Practice";
     if (mode === "daily" || mode === "archive") {
       const date = formatDateBadge(runData.dateKey, { year: "numeric" });
-      header = `Era ${mode === "daily" ? "Daily" : "Archive"} #${runData.puzzleNumber} · ${date}`;
+      header = `Era ${mode === "daily" ? "Daily" : "Archive"} · ${date}`;
     }
     if (mode === "archive") {
       url.searchParams.set("mode", "archive");
@@ -1745,18 +1745,28 @@ export function createClient() {
           : "";
         const action = inProgress ? "Resume" : p.playedLive || finished ? "Replay" : "Play";
         const tone = p.playedLive ? "live" : finished ? "archived" : inProgress ? "progress" : "";
+        const shortDate = formatDateBadge(p.dateKey);
+        const weekdayYear = (() => {
+          try {
+            const d = new Date(`${p.dateKey}T12:00:00Z`);
+            const wd = d.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+            return `${wd} · ${p.dateKey.slice(0, 4)}`;
+          } catch {
+            return p.dateKey;
+          }
+        })();
         return `
           <div class="era-arc-row">
-            <span class="era-arc-num">#${p.puzzleNumber}</span>
+            <span class="era-arc-num">${escapeHtml(shortDate)}</span>
             <div class="era-arc-main">
               <strong>✦ ${escapeHtml(p.theme)}</strong>
-              <span>${escapeHtml(formatDateBadge(p.dateKey, { weekday: "short" }))}</span>
+              <span>${escapeHtml(weekdayYear)}</span>
             </div>
             <div class="era-arc-status">
               <span class="era-arc-chip ${tone}">${escapeHtml(status)}</span>
               ${extra ? `<span class="era-arc-extra">${escapeHtml(extra)}</span>` : ""}
             </div>
-            <button class="btn ${action === "Replay" ? "secondary" : "era-gold-btn"} sm" data-date="${escapeHtml(p.dateKey)}" data-restart="${finished}" aria-label="${action} Daily #${p.puzzleNumber}">${action}</button>
+            <button class="btn ${action === "Replay" ? "secondary" : "era-gold-btn"} sm" data-date="${escapeHtml(p.dateKey)}" data-restart="${finished}" aria-label="${action} ${escapeHtml(shortDate)} daily">${action}</button>
           </div>
         `;
       })
@@ -1858,10 +1868,10 @@ export function createClient() {
 
   function renderModeBadge({ compact = false } = {}) {
     if (mode === "daily") {
-      return `<span class="era-mode-pill daily">Daily #${runData.puzzleNumber}${compact ? "" : ` · ${formatDateBadge(runData.dateKey)}`}</span>`;
+      return `<span class="era-mode-pill daily">${compact ? formatDateBadge(runData.dateKey) : `Daily · ${formatDateBadge(runData.dateKey)}`}</span>`;
     }
     if (mode === "archive") {
-      return `<span class="era-mode-pill archive">Archive ${compact ? `#${runData.puzzleNumber}` : `#${runData.puzzleNumber} · ${formatDateBadge(runData.dateKey)} · Unranked`}</span>`;
+      return `<span class="era-mode-pill archive">${compact ? `Archive · ${formatDateBadge(runData.dateKey)}` : `Archive · ${formatDateBadge(runData.dateKey)} · Unranked`}</span>`;
     }
     if (mode === "practice") return `<span class="era-mode-pill practice">Practice</span>`;
     const timerTxt = runData.phase === "guessing" ? ` · ${runData.timeLeft}s` : "";
@@ -2673,9 +2683,9 @@ export function createClient() {
               <div class="era-sum-eyebrow">
                 ${
                   isDaily
-                    ? `Daily #${runData.puzzleNumber} · ${runData.dateKey}${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
+                    ? `Daily · ${formatDateBadge(runData.dateKey, { year: "numeric" })}${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                     : isArchive
-                      ? `Archive #${runData.puzzleNumber} · ${runData.dateKey} · Unranked${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
+                      ? `Archive · ${formatDateBadge(runData.dateKey, { year: "numeric" })} · Unranked${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                     : isPractice
                       ? `Practice Run Complete${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
                       : `Live Versus Final${runData.theme ? ` · Theme: ${escapeHtml(runData.theme)}` : ""}`
@@ -2775,7 +2785,7 @@ export function createClient() {
               ? `
                 <div class="era-sum-lbs">
                   <div class="panel history-card">
-                    <div class="history-card-title">Today's Daily #${runData.puzzleNumber} Leaderboard (${(runData.leaderboard || []).length})</div>
+                    <div class="history-card-title">Daily Leaderboard · ${formatDateBadge(runData.dateKey)} (${(runData.leaderboard || []).length})</div>
                     ${(() => {
                       const prev = lbTab;
                       lbTab = "daily";
