@@ -486,4 +486,147 @@ export function mountAuthRoutes(app, { onLeaderboardChanged } = {}) {
       res.redirect("/?auth_error=server_error");
     }
   });
+
+  // --- Google OAuth2 (OpenID Connect) ---
+  app.get("/auth/google", (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.status(503).send("Google sign-in is not configured on this server.");
+    }
+
+    const nonce = crypto.randomBytes(16).toString("base64url");
+    const guestPid = sanitizeGuestPid(req.query.guestPid);
+    const returnTo = sanitizeReturnTo(req.query.returnTo);
+    const payload = JSON.stringify({ nonce, guestPid, returnTo });
+
+    appendCookie(
+      res,
+      serializeCookie(OAUTH_STATE_COOKIE, Buffer.from(payload).toString("base64url"), {
+        maxAge: 600,
+        httpOnly: true,
+        sameSite: "Lax",
+        secure: isHttpsRequest(req),
+      })
+    );
+
+    const redirectUri = `${getOrigin(req)}/auth/google/callback`;
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "openid email profile",
+      state: nonce,
+      prompt: "select_account",
+    });
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  });
+
+  app.get("/auth/google/callback", async (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      return res.status(503).send("Google sign-in is not configured.");
+    }
+
+    const cookies = parseCookies(req.headers.cookie);
+    const rawStateCookie = cookies[OAUTH_STATE_COOKIE];
+    appendCookie(
+      res,
+      serializeCookie(OAUTH_STATE_COOKIE, "", {
+        maxAge: 0,
+        httpOnly: true,
+        sameSite: "Lax",
+        secure: isHttpsRequest(req),
+      })
+    );
+
+    if (req.query.error) {
+      return res.redirect("/?auth_error=cancelled");
+    }
+
+    const code = String(req.query.code || "");
+    const returnedState = String(req.query.state || "");
+    if (!code || !returnedState || !rawStateCookie) {
+      return res.redirect("/?auth_error=invalid_state");
+    }
+
+    let stateObj = null;
+    try {
+      stateObj = JSON.parse(Buffer.from(rawStateCookie, "base64url").toString("utf8"));
+    } catch {
+      return res.redirect("/?auth_error=invalid_state");
+    }
+
+    if (!stateObj?.nonce || stateObj.nonce !== returnedState) {
+      return res.redirect("/?auth_error=state_mismatch");
+    }
+
+    const redirectUri = `${getOrigin(req)}/auth/google/callback`;
+
+    try {
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: clientId,
+          client_secret: clientSecret,
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri,
+        }),
+      });
+
+      if (!tokenRes.ok) {
+        console.warn("[auth/google] Token exchange failed:", tokenRes.status);
+        return res.redirect("/?auth_error=token_failed");
+      }
+
+      const tokenData = await tokenRes.json();
+      const accessToken = tokenData.access_token;
+      if (!accessToken) {
+        return res.redirect("/?auth_error=token_failed");
+      }
+
+      const userRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!userRes.ok) {
+        console.warn("[auth/google] User fetch failed:", userRes.status);
+        return res.redirect("/?auth_error=profile_failed");
+      }
+
+      const googleUser = await userRes.json();
+      if (!googleUser?.sub) {
+        return res.redirect("/?auth_error=profile_failed");
+      }
+
+      const currentUser = getSessionUser(req);
+      const fallbackName = googleUser.email ? googleUser.email.split("@")[0] : "Google Player";
+
+      const { userId, mergeStats } = finishProviderLogin({
+        provider: "google",
+        providerSub: String(googleUser.sub),
+        displayName: googleUser.name || googleUser.given_name || fallbackName,
+        username: googleUser.email || null,
+        email: googleUser.email || null,
+        avatarUrl: googleUser.picture || null,
+        currentUserId: currentUser?.id || null,
+        guestPid: stateObj.guestPid || null,
+      });
+
+      createSessionCookie(req, res, userId);
+
+      if (
+        (mergeStats.eraMerged > 0 || mergeStats.eraDroppedDupes > 0 || mergeStats.sprawlMerged) &&
+        typeof onLeaderboardChanged === "function"
+      ) {
+        onLeaderboardChanged();
+      }
+
+      res.redirect(sanitizeReturnTo(stateObj.returnTo));
+    } catch (err) {
+      console.error("[auth/google] Callback error:", err.message);
+      res.redirect("/?auth_error=server_error");
+    }
+  });
 }

@@ -2662,13 +2662,18 @@ input[type="text"]:focus {
   position: relative;
 }
 
-.btn-discord {
+.auth-btn-group {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #5865f2;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.btn-discord,
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border-radius: 8px;
   padding: 5px 10px;
   font-size: 0.78rem;
@@ -2679,16 +2684,35 @@ input[type="text"]:focus {
   transition: filter 0.14s ease, transform 0.06s ease;
 }
 
-.btn-discord:hover {
-  filter: brightness(1.1);
+.btn-discord {
+  background: #5865f2;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.btn-discord:active {
+.btn-google {
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.btn-discord:hover,
+.btn-google:hover {
+  filter: brightness(1.06);
+}
+
+.btn-discord:active,
+.btn-google:active {
   transform: translateY(1px);
 }
 
-.btn-discord-short {
+.btn-discord-short,
+.btn-auth-short {
   display: none;
+}
+
+.auth-link-btn {
+  width: 100%;
 }
 
 .auth-icon {
@@ -2795,11 +2819,13 @@ input[type="text"]:focus {
 }
 
 @media (max-width: 780px) {
-  .btn-discord-full {
+  .btn-discord-full,
+  .btn-auth-full {
     display: none;
   }
 
-  .btn-discord-short {
+  .btn-discord-short,
+  .btn-auth-short {
     display: inline;
   }
 

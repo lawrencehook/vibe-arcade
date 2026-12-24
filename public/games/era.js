@@ -2647,10 +2647,18 @@ export function createClient() {
     const myLbRow = isDaily ? (runData.leaderboard || []).find((r) => r.playerId === ctxOpts.playerId) : null;
     const signedInUser = ctxOpts?.getUser?.() || null;
     const hasDiscordAuth = Boolean(ctxOpts?.getAuthProviders?.()?.discord);
+    const hasGoogleAuth = Boolean(ctxOpts?.getAuthProviders?.()?.google);
+    const hasAnyAuth = hasDiscordAuth || hasGoogleAuth;
     const savedName = signedInUser ? signedInUser.displayName : getPlayerName();
     const displayGuestName = myLbRow?.name || savedName;
     const isAutoName = isAutoGuestName() || myLbRow?.name === "Time Traveler";
-    const needsClaimName = isDaily && !signedInUser && (!savedName || isAutoName || hasDiscordAuth);
+    const needsClaimName = isDaily && !signedInUser && (!savedName || isAutoName || hasAnyAuth);
+    const authSignInLabel =
+      hasGoogleAuth && hasDiscordAuth
+        ? "Sign in with Google or Discord"
+        : hasGoogleAuth
+          ? "Sign in with Google"
+          : "Sign in with Discord";
 
     root.innerHTML = `
       <div class="era-summary-scroll">
@@ -2660,14 +2668,19 @@ export function createClient() {
               ? `
                 <form class="era-claim-banner" id="era-claim-form">
                   <div class="era-claim-text">
-                    <strong>${hasDiscordAuth ? "Sync your score & streak across devices" : "Claim your leaderboard name"}</strong>
+                    <strong>${hasAnyAuth ? "Sync your score & streak across devices" : "Claim your leaderboard name"}</strong>
                     <span>${
-                      hasDiscordAuth
-                        ? `Playing as guest (${escapeHtml(displayGuestName)}). Sign in with Discord to claim this run, or set a guest name.`
-                        : `You're currently listed as <em>${escapeHtml(myLbRow?.name || "Time Traveler")}</em> — set your name so friends recognize your score.`
+                      hasAnyAuth
+                        ? `Playing as guest (${escapeHtml(displayGuestName)}). ${authSignInLabel} to claim this run, or set a guest name.`
+                        : `You're currently listed as <em>${escapeHtml(displayGuestName)}</em> — set your name so friends recognize your score.`
                     }</span>
                   </div>
                   <div class="era-claim-controls">
+                    ${
+                      hasGoogleAuth && ctxOpts?.getGoogleLoginUrl
+                        ? `<a class="btn-google" href="${escapeHtml(ctxOpts.getGoogleLoginUrl())}">Sign in with Google</a>`
+                        : ""
+                    }
                     ${
                       hasDiscordAuth && ctxOpts?.getDiscordLoginUrl
                         ? `<a class="btn-discord" href="${escapeHtml(ctxOpts.getDiscordLoginUrl())}">Sign in with Discord</a>`
