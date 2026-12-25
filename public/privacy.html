@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Privacy Policy — Vibe Arcade</title>
+    <link rel="stylesheet" href="./style.css" />
+    <style>
+      .legal-page {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 36px 20px 64px;
+        line-height: 1.65;
+      }
+      .legal-card {
+        background: var(--panel, rgba(255, 255, 255, 0.04));
+        border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+        border-radius: 16px;
+        padding: 28px 32px;
+      }
+      .legal-card h1 {
+        margin: 0 0 6px;
+        font-size: 1.75rem;
+      }
+      .legal-card h2 {
+        margin: 24px 0 8px;
+        font-size: 1.05rem;
+      }
+      .legal-card p,
+      .legal-card li {
+        color: var(--muted, #b8c0cc);
+        margin: 0 0 10px;
+      }
+      .legal-card ul {
+        padding-left: 20px;
+        margin: 0 0 12px;
+      }
+      .legal-back {
+        display: inline-block;
+        margin-bottom: 18px;
+        color: inherit;
+        text-decoration: none;
+        opacity: 0.8;
+      }
+      .legal-back:hover {
+        opacity: 1;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="legal-page">
+      <a class="legal-back" href="/">← Back to Vibe Arcade</a>
+      <article class="legal-card">
+        <h1>Privacy Policy</h1>
+        <p class="muted">Last updated: December 24, 2026</p>
+
+        <p>
+          Vibe Arcade is a small personal web arcade for playing casual multiplayer and daily games
+          with friends. This page explains what information is collected and how it is used.
+        </p>
+
+        <h2>Information We Collect</h2>
+        <ul>
+          <li>
+            <strong>Guest play:</strong> If you play without signing in, your browser stores a
+            randomly generated guest identifier and your chosen display name in
+            <code>localStorage</code> so your scores and daily runs persist on that device.
+          </li>
+          <li>
+            <strong>Optional sign-in (Google or Discord):</strong> If you choose to sign in with
+            Google or Discord, we receive your basic profile information from that provider:
+            account identifier, display name, avatar image URL, and email address (when provided by
+            the OAuth scope).
+          </li>
+          <li>
+            <strong>Gameplay data:</strong> We store your game runs, guesses, match history, and
+            leaderboard entries associated with your player or account ID.
+          </li>
+          <li>
+            <strong>Cookies:</strong> When signed in, we set an <code>HttpOnly</code> session cookie
+            (<code>va_session</code>) to keep you logged in and a short-lived cookie
+            (<code>va_oauth_state</code>) to protect OAuth sign-in against CSRF attacks.
+          </li>
+        </ul>
+
+        <h2>How We Use Information</h2>
+        <ul>
+          <li>Authenticate your account and link optional sign-in providers (Google and Discord).</li>
+          <li>Save your daily game progress, match history, and leaderboard display name across devices.</li>
+          <li>Display your chosen display name and avatar on game leaderboards and active rooms.</li>
+        </ul>
+
+        <h2>Sharing &amp; Retention</h2>
+        <p>
+          We do not sell, rent, or share your personal information with advertisers or third-party
+          data brokers. Data is stored in the Vibe Arcade application database solely to operate the
+          site.
+        </p>
+
+        <h2>Your Choices &amp; Deletion</h2>
+        <p>
+          You can play as a guest without connecting Google or Discord, edit your display name at
+          any time, or sign out to clear your session cookie. To request deletion of your account or
+          associated records, contact the site administrator at
+          <a href="mailto:lawrencehook@gmail.com">lawrencehook@gmail.com</a>.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>

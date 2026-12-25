@@ -70,6 +70,10 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, rooms: rooms.size, games: getGameList().length });
 });
 
+app.get("/privacy", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "privacy.html"));
+});
+
 app.get("/api/games", (_req, res) => {
   res.json({ games: getGameList() });
 });
